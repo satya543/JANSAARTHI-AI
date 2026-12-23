@@ -6,15 +6,15 @@ All 4 members work in parallel on dedicated branches and coordinate via `docs/co
 ---
 
 ## 1. 24501A0580 — Frontend Architect & Foundation Owner (`feature/frontend`)
-**Status:** `In Progress`
+**Status:** `Frontend Complete (Mock-Ready for Integration)`
 
 ### Responsibilities
 - [x] Inspect repository & initialize shared foundation (`AGENTS.md`, `TASK.md`, `README.md`, `.gitignore`, `.env.example`, `docs/`).
-- [ ] Push initial foundation to `main` and switch to `feature/frontend`.
-- [ ] Scaffold `frontend/` with React, Vite, Tailwind CSS, React Router, Axios, Lucide React, React Hook Form, Zod, Recharts, React Hot Toast.
-- [ ] Implement core architecture: AuthContext, LanguageContext (EN/HI/TE), Axios API client, isolated mock service layer, ErrorBoundary.
-- [ ] Build reusable UI components: Navbar, Sidebar, DashboardCards, FileUploader, PdfPreview, Chatbot, ChatHistory, MessageCitations, EligibilityCards, DocumentChecklist, ProgressTracker, FormField, SchemeComparisonTable, LanguageSelector, Skeleton, EmptyState.
-- [ ] Implement all 15 pages:
+- [x] Push initial foundation to `main` and switch to `feature/frontend`.
+- [x] Scaffold `frontend/` with React, Vite, Tailwind CSS, React Router, Axios, Lucide React, React Hook Form, Zod, Recharts, React Hot Toast.
+- [x] Implement core architecture: AuthContext, LanguageContext (EN/HI/TE), Axios API client, isolated mock service layer, ErrorBoundary.
+- [x] Build reusable UI components: Navbar, Sidebar, DashboardCards, FileUploader, PdfPreview, Chatbot, ChatHistory, MessageCitations, EligibilityCards, DocumentChecklist, ProgressTracker, FormField, SchemeComparisonTable, LanguageSelector, Skeleton, EmptyState.
+- [x] Implement all 15 pages:
   1. Landing page (`/`)
   2. Login page (`/login`)
   3. Registration page (`/register`)
@@ -30,8 +30,8 @@ All 4 members work in parallel on dedicated branches and coordinate via `docs/co
   13. Scheme comparison (`/compare`)
   14. User profile & settings (`/profile`)
   15. Document history (`/documents/history`)
-- [ ] Write & pass ESLint, Vitest + React Testing Library tests, and production build.
-- [ ] Update `docs/coordination/24501A0580.md` and push `feature/frontend`.
+- [x] Write & pass ESLint, Vitest + React Testing Library tests, and production build.
+- [x] Update `docs/coordination/24501A0580.md` and push `feature/frontend`.
 
 ### Dependencies
 - Backend APIs from `24501A05B6` (Auth, Documents, Schemes) — mocked in `mockService.js` until live.

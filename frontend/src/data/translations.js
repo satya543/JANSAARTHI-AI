@@ -1,0 +1,107 @@
+export const LANGUAGES = [
+  { code: 'en', label: 'English', native: 'English' },
+  { code: 'hi', label: 'Hindi', native: 'हिन्दी' },
+  { code: 'te', label: 'Telugu', native: 'తెలుగు' },
+];
+
+export const TRANSLATIONS = {
+  en: {
+    brand: 'JANSAARTHI-AI',
+    tagline: 'Unified Indian Citizen Document & Scheme Assistant',
+    nav: {
+      home: 'Home',
+      dashboard: 'Dashboard',
+      schemes: 'Schemes',
+      eligibility: 'Eligibility',
+      upload: 'Upload Docs',
+      assistant: 'AI Assistant',
+      checklist: 'Checklist',
+      apply: 'Smart Apply',
+      tracker: 'Tracker',
+      compare: 'Compare',
+      history: 'Doc History',
+      profile: 'Profile',
+      login: 'Sign In',
+      register: 'Register',
+      logout: 'Sign Out',
+    },
+    hero: {
+      badge: 'Digital Public Infrastructure • AI Citizen Assistant',
+      title: 'Every Government Scheme & Document, Simplified for Every Citizen.',
+      subtitle:
+        'Upload official documents, check eligibility in seconds, ask questions in English, Hindi, or Telugu, and prepare verified applications with official portal guidance.',
+      ctaPrimary: 'Check Your Eligibility',
+      ctaSecondary: 'Explore Schemes',
+    },
+    dashboard: {
+      welcome: 'Citizen Service Hub',
+      subtitle: 'Track your documents, matched welfare schemes, and active applications.',
+    },
+  },
+  hi: {
+    brand: 'जनसारथी-AI',
+    tagline: 'भारतीय नागरिक दस्तावेज़ और योजना सहायक',
+    nav: {
+      home: 'होम',
+      dashboard: 'डैशबोर्ड',
+      schemes: 'योजनाएं',
+      eligibility: 'पात्रता जांच',
+      upload: 'दस्तावेज़ अपलोड',
+      assistant: 'AI सहायक',
+      checklist: 'दस्तावेज़ सूची',
+      apply: 'स्मार्ट आवेदन',
+      tracker: 'आवेदन स्थिति',
+      compare: 'तुलना करें',
+      history: 'दस्तावेज़ इतिहास',
+      profile: 'प्रोफ़ाइल',
+      login: 'लॉग इन',
+      register: 'पंजीकरण',
+      logout: 'लॉग आउट',
+    },
+    hero: {
+      badge: 'डिजिटल जन सेवा • AI नागरिक सहायक',
+      title: 'हर सरकारी योजना और दस्तावेज़, हर नागरिक के लिए सरल।',
+      subtitle:
+        'आधिकारिक दस्तावेज़ अपलोड करें, सेकंडों में पात्रता जांचें, हिंदी, अंग्रेजी या तेलुगु में प्रश्न पूछें और सत्यापित आवेदन तैयार करें।',
+      ctaPrimary: 'पात्रता जांचें',
+      ctaSecondary: 'योजनाएं देखें',
+    },
+    dashboard: {
+      welcome: 'नागरिक सेवा केंद्र',
+      subtitle: 'अपने दस्तावेज़ों, पात्र योजनाओं और सक्रिय आवेदनों की स्थिति देखें।',
+    },
+  },
+  te: {
+    brand: 'జనసారథి-AI',
+    tagline: 'భారతీయ పౌర పత్రాలు మరియు పథకాల సహాయకుడు',
+    nav: {
+      home: 'హోమ్',
+      dashboard: 'డ్యాష్‌బోర్డ్',
+      schemes: 'పథకాలు',
+      eligibility: 'అర్హత తనిఖీ',
+      upload: 'పత్రాల అప్‌లోడ్',
+      assistant: 'AI సహాయకుడు',
+      checklist: 'పత్రాల జాబితా',
+      apply: 'స్మార్ట్ దరఖాస్తు',
+      tracker: 'దరఖాస్తు స్థితి',
+      compare: 'పోల్చండి',
+      history: 'పత్రాల చరిత్ర',
+      profile: 'ప్రొఫైల్',
+      login: 'సైన్ ఇన్',
+      register: 'నమోదు',
+      logout: 'లాగ్ అవుట్',
+    },
+    hero: {
+      badge: 'డిజిటల్ పౌర సేవ • AI సహాయకుడు',
+      title: 'ప్రతి ప్రభుత్వ పథకం మరియు పత్రం, ప్రతి పౌరుడికి సులభం.',
+      subtitle:
+        'అధికారిక పత్రాలను అప్‌లోడ్ చేయండి, క్షణాల్లో అర్హతను తనిఖీ చేయండి, తెలుగు, హిందీ లేదా ఇంగ్లీష్‌లో ప్రశ్నలు అడగండి.',
+      ctaPrimary: 'అర్హత తనిఖీ చేయండి',
+      ctaSecondary: 'పథకాలను చూడండి',
+    },
+    dashboard: {
+      welcome: 'పౌర సేవా కేంద్రం',
+      subtitle: 'మీ పత్రాలు, అర్హత గల పథకాలు మరియు దరఖాస్తుల స్థితిని ట్రాక్ చేయండి.',
+    },
+  },
+};
