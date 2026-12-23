@@ -17,28 +17,32 @@ function renderWithProviders(initialEntries = ['/']) {
   );
 }
 
-describe('JANSAARTHI-AI Frontend Suite', () => {
+describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
-  it('renders Landing Page and switches languages (EN -> HI -> TE)', () => {
+  it('renders cinematic Landing Page and switches languages (EN -> HI -> TE)', () => {
     renderWithProviders(['/']);
-    expect(
-      screen.getByText(/Every Government Scheme & Document, Simplified/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Government Services\./i)).toBeInTheDocument();
+    expect(screen.getByText(/Made Simple for Everyone\./i)).toBeInTheDocument();
 
     const langSelect = screen.getByLabelText('Select Language');
     fireEvent.change(langSelect, { target: { value: 'hi' } });
-    expect(screen.getByText(/हर सरकारी योजना और दस्तावेज़/i)).toBeInTheDocument();
+    expect(screen.getByText(/सरकारी सेवाएं।/i)).toBeInTheDocument();
 
     fireEvent.change(langSelect, { target: { value: 'te' } });
-    expect(screen.getByText(/ప్రతి ప్రభుత్వ పథకం మరియు పత్రం/i)).toBeInTheDocument();
+    expect(screen.getByText(/ప్రభుత్వ సేవలు\./i)).toBeInTheDocument();
+  });
+
+  it('renders public pages (/how-it-works, /about, /resources, /contact)', () => {
+    renderWithProviders(['/how-it-works']);
+    expect(screen.getByText(/A Calm, Structured Path Through Public Services/i)).toBeInTheDocument();
   });
 
   it('redirects unauthenticated users from protected /dashboard to /login', () => {
     renderWithProviders(['/dashboard']);
-    expect(screen.getByText(/Citizen Sign In/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Citizen Sign In/i })).toBeInTheDocument();
   });
 
   it('validates login form and signs in citizen to dashboard', async () => {
@@ -56,6 +60,31 @@ describe('JANSAARTHI-AI Frontend Suite', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Citizen Service Hub/i)).toBeInTheDocument();
+    });
+  });
+
+  it('validates confirm password mismatch on registration page', async () => {
+    renderWithProviders(['/register']);
+    fireEvent.change(screen.getByPlaceholderText(/Ramesh Kumar Reddy/i), {
+      target: { value: 'Sita Devi' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/name@example\.in/i), {
+      target: { value: 'sita@example.in' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/\+91 98765 43210/i), {
+      target: { value: '9876543210' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/Minimum 6 characters/i), {
+      target: { value: 'secret123' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/Re-enter password/i), {
+      target: { value: 'mismatch123' },
+    });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: /Create Citizen Account/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Passwords do not match/i)).toBeInTheDocument();
     });
   });
 

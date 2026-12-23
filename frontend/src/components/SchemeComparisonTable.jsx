@@ -10,10 +10,7 @@ export default function SchemeComparisonTable({ schemes = [] }) {
     { label: 'Category', render: (s) => s.category },
     { label: 'Key Benefit', render: (s) => s.benefitSummary },
     { label: 'Avg. Processing', render: (s) => `${s.processingDays} days` },
-    {
-      label: 'Required Docs',
-      render: (s) => s.requiredDocuments.join(', '),
-    },
+    { label: 'Required Docs', render: (s) => s.requiredDocuments.join(', ') },
     {
       label: 'Official Portal',
       render: (s) => (
@@ -21,7 +18,7 @@ export default function SchemeComparisonTable({ schemes = [] }) {
           href={s.officialUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:underline"
+          className="inline-flex items-center gap-1 font-semibold text-[#405B43] hover:underline"
         >
           Visit Portal <ExternalLink className="h-3.5 w-3.5" />
         </a>
@@ -30,9 +27,9 @@ export default function SchemeComparisonTable({ schemes = [] }) {
   ];
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-2xs">
-      <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-        <thead className="bg-navy-800 text-white">
+    <div className="overflow-x-auto rounded-2xl border border-[#B7C5A5] bg-[#F5F2E8]">
+      <table className="min-w-full divide-y divide-[#D8D0BD] text-left text-sm">
+        <thead className="bg-[#293F30] text-[#F5F2E8]">
           <tr>
             <th className="px-4 py-3.5 text-xs font-bold uppercase tracking-wider w-44">
               Criteria
@@ -44,14 +41,14 @@ export default function SchemeComparisonTable({ schemes = [] }) {
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-200">
+        <tbody className="divide-y divide-[#D8D0BD]">
           {rows.map((row) => (
-            <tr key={row.label} className="hover:bg-slate-50/70">
-              <td className="px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-500 bg-slate-50/60">
+            <tr key={row.label} className="hover:bg-[#E8EDDC]/50">
+              <td className="px-4 py-3 text-xs font-bold uppercase tracking-wide text-[#405B43] bg-[#E8EDDC]/40">
                 {row.label}
               </td>
               {schemes.map((s) => (
-                <td key={s.id} className="px-4 py-3 text-xs text-slate-700 leading-relaxed">
+                <td key={s.id} className="px-4 py-3 text-xs text-[#30352F] leading-relaxed">
                   {row.render(s)}
                 </td>
               ))}

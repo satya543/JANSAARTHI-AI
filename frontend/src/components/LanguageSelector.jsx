@@ -6,8 +6,8 @@ export default function LanguageSelector({ compact = false }) {
   const { language, changeLanguage } = useLanguage();
 
   return (
-    <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 shadow-xs">
-      <Globe className="h-4 w-4 text-teal-600 shrink-0" aria-hidden="true" />
+    <div className="inline-flex items-center gap-1.5 rounded-full border border-[#B7C5A5] bg-[#F5F2E8] px-3 py-1.5 transition-colors hover:border-[#405B43]">
+      <Globe className="h-3.5 w-3.5 text-[#405B43] shrink-0" aria-hidden="true" />
       <label htmlFor="language-select" className="sr-only">
         Select Language
       </label>
@@ -16,10 +16,10 @@ export default function LanguageSelector({ compact = false }) {
         aria-label="Select Language"
         value={language}
         onChange={(e) => changeLanguage(e.target.value)}
-        className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer"
+        className="bg-transparent text-xs font-semibold text-[#293F30] focus:outline-none cursor-pointer"
       >
         {LANGUAGES.map((lang) => (
-          <option key={lang.code} value={lang.code}>
+          <option key={lang.code} value={lang.code} className="bg-[#F5F2E8] text-[#293F30]">
             {compact ? lang.code.toUpperCase() : `${lang.native} (${lang.label})`}
           </option>
         ))}

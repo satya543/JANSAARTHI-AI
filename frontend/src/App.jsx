@@ -6,6 +6,10 @@ import ErrorBoundary from './components/ErrorBoundary';
 import ProtectedRoute from './components/ProtectedRoute';
 
 import LandingPage from './pages/LandingPage';
+import HowItWorksPage from './pages/HowItWorksPage';
+import AboutPage from './pages/AboutPage';
+import ResourcesPage from './pages/ResourcesPage';
+import ContactPage from './pages/ContactPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
@@ -24,14 +28,22 @@ import DocumentHistoryPage from './pages/DocumentHistoryPage';
 export function AppRoutes() {
   return (
     <Routes>
+      {/* 7 Public Navigation Destinations & Core Public Pages */}
       <Route path="/" element={<LandingPage />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
       <Route path="/schemes" element={<SchemesPage />} />
       <Route path="/schemes/:id" element={<SchemeDetailsPage />} />
+      <Route path="/how-it-works" element={<HowItWorksPage />} />
+      <Route path="/about" element={<AboutPage />} />
+      <Route path="/resources" element={<ResourcesPage />} />
+      <Route path="/contact" element={<ContactPage />} />
       <Route path="/eligibility" element={<EligibilityWizardPage />} />
       <Route path="/compare" element={<ComparePage />} />
 
+      {/* Auth Pages */}
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+
+      {/* Authenticated Citizen Workspace */}
       <Route
         path="/dashboard"
         element={
@@ -107,7 +119,17 @@ export default function App() {
       <LanguageProvider>
         <AuthProvider>
           <BrowserRouter>
-            <Toaster position="top-right" />
+            <Toaster
+              position="top-right"
+              toastOptions={{
+                style: {
+                  background: '#293F30',
+                  color: '#F5F2E8',
+                  borderRadius: '9999px',
+                  fontSize: '13px',
+                },
+              }}
+            />
             <AppRoutes />
           </BrowserRouter>
         </AuthProvider>

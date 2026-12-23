@@ -1,0 +1,39 @@
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-body);
+    color: var(--text-body);
+    background-color: var(--color-warm-ivory);
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: var(--color-warm-ivory);
+    color: var(--color-muted-charcoal);
+  }
+
+  h1, h2, h3, .font-heading {
+    font-family: var(--font-heading);
+    color: var(--color-deep-forest);
+    letter-spacing: -0.01em;
+  }
+
+  .font-editorial {
+    font-family: var(--font-editorial);
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--color-deep-forest);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

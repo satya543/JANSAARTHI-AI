@@ -83,8 +83,13 @@ export default function AssistantPage() {
     <AppLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-extrabold text-navy-800">AI Document &amp; Scheme Assistant</h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#405B43]">
+            Multilingual Copilot
+          </p>
+          <h1 className="font-heading mt-1 text-3xl font-extrabold uppercase text-[#293F30] sm:text-4xl">
+            AI Document &amp; Scheme Assistant
+          </h1>
+          <p className="text-sm text-[#30352F]/80">
             Grounded answers with verified official portal citations in English, Hindi, and Telugu.
           </p>
         </div>

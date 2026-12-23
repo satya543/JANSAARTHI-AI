@@ -19,7 +19,9 @@ const applySchema = z.object({
   state: z.string().min(2),
   district: z.string().min(2, 'District is required'),
   bankAccount: z.string().min(8, 'Enter valid bank account number'),
-  ifscCode: z.string().regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, 'Enter valid 11-char IFSC (e.g. SBIN0001234)'),
+  ifscCode: z
+    .string()
+    .regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, 'Enter valid 11-char IFSC (e.g. SBIN0001234)'),
   declaration: z.literal(true, {
     errorMap: () => ({ message: 'Please confirm the citizen declaration' }),
   }),
@@ -80,15 +82,20 @@ export default function SmartApplyPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-extrabold text-navy-800">Smart Application Form Assistant</h1>
-            <p className="text-sm text-slate-600">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#405B43]">
+              Smart Copilot
+            </p>
+            <h1 className="font-heading mt-1 text-3xl font-extrabold uppercase text-[#293F30] sm:text-4xl">
+              Smart Application Form Assistant
+            </h1>
+            <p className="text-sm text-[#30352F]/80">
               Auto-fill verified citizen details and prepare error-free scheme submissions.
             </p>
           </div>
           <button
             type="button"
             onClick={handleAutoFillFromVault}
-            className="inline-flex items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100"
+            className="inline-flex items-center gap-2 rounded-full border border-[#405B43] bg-[#DCE3C8] px-5 py-2 text-xs font-bold text-[#293F30] hover:bg-[#B7C5A5]"
           >
             <Sparkles className="h-4 w-4" />
             {autoFilled ? 'Vault Fields Applied' : 'Auto-Fill from Vault'}
@@ -97,13 +104,13 @@ export default function SmartApplyPage() {
 
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-5"
+          className="rounded-2xl border border-[#B7C5A5] bg-[#F5F2E8] p-6 space-y-5"
           noValidate
         >
           <FormField label="Target Government Scheme" error={errors.schemeId?.message} required>
             <select
               {...register('schemeId')}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold focus:border-teal-600 focus:outline-none"
+              className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#293F30] focus:border-[#405B43] focus:outline-none"
             >
               {MOCK_SCHEMES.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -118,7 +125,7 @@ export default function SmartApplyPage() {
               <input
                 type="text"
                 {...register('applicantName')}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
               />
             </FormField>
 
@@ -127,7 +134,7 @@ export default function SmartApplyPage() {
                 type="text"
                 maxLength={4}
                 {...register('aadhaarLast4')}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
               />
             </FormField>
 
@@ -135,14 +142,14 @@ export default function SmartApplyPage() {
               <input
                 type="tel"
                 {...register('phone')}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
               />
             </FormField>
 
             <FormField label="State" error={errors.state?.message} required>
               <select
                 {...register('state')}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
               >
                 {INDIAN_STATES.map((st) => (
                   <option key={st} value={st}>
@@ -156,7 +163,7 @@ export default function SmartApplyPage() {
               <input
                 type="text"
                 {...register('district')}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
               />
             </FormField>
 
@@ -165,7 +172,7 @@ export default function SmartApplyPage() {
                 type="text"
                 {...register('bankAccount')}
                 placeholder="Enter account number"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
               />
             </FormField>
 
@@ -174,30 +181,36 @@ export default function SmartApplyPage() {
                 type="text"
                 {...register('ifscCode')}
                 placeholder="e.g. SBIN0004120"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm uppercase focus:border-[#405B43] focus:outline-none"
               />
             </FormField>
           </div>
 
-          <div className="rounded-xl bg-slate-50 p-4">
-            <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
-              <input type="checkbox" {...register('declaration')} className="mt-0.5 rounded" />
+          <div className="rounded-xl border border-[#D8D0BD] bg-[#E8EDDC]/60 p-4">
+            <label className="flex items-start gap-2.5 text-xs text-[#30352F] cursor-pointer">
+              <input
+                type="checkbox"
+                {...register('declaration')}
+                className="mt-0.5 rounded accent-[#405B43]"
+              />
               <span>
                 I hereby declare that all information provided is true and matches my official
                 documents.
               </span>
             </label>
             {errors.declaration && (
-              <p className="mt-1 text-xs font-medium text-rose-600">{errors.declaration.message}</p>
+              <p className="mt-1 text-xs font-medium text-[#8A3B32]">
+                {errors.declaration.message}
+              </p>
             )}
           </div>
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-6 py-3 text-sm font-bold text-white hover:bg-navy-700 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-full bg-[#405B43] px-6 py-3 text-sm font-semibold text-[#F5F2E8] hover:bg-[#293F30] disabled:opacity-60"
           >
-            <Send className="h-4 w-4 text-saffron-500" />
+            <Send className="h-4 w-4" />
             {isSubmitting ? 'Submitting Application...' : 'Submit Application Draft'}
           </button>
         </form>

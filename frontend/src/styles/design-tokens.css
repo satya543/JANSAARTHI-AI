@@ -1,0 +1,33 @@
+:root {
+  /* Core Editorial Palette */
+  --color-pale-sage: #DCE3C8;
+  --color-warm-ivory: #F5F2E8;
+  --color-muted-forest: #405B43;
+  --color-deep-forest: #293F30;
+  --color-soft-sage: #B7C5A5;
+  --color-light-sage: #E8EDDC;
+  --color-muted-charcoal: #30352F;
+  --color-secondary-beige: #D8D0BD;
+  --color-white: #FFFFFF;
+
+  /* Semantic Aliases */
+  --bg-primary: var(--color-pale-sage);
+  --bg-surface: var(--color-warm-ivory);
+  --bg-secondary: var(--color-light-sage);
+  --text-heading: var(--color-deep-forest);
+  --text-body: var(--color-muted-charcoal);
+  --btn-primary: var(--color-muted-forest);
+  --btn-primary-hover: var(--color-deep-forest);
+  --border-subtle: var(--color-soft-sage);
+  --border-warm: var(--color-secondary-beige);
+
+  /* Typography */
+  --font-heading: 'Barlow Condensed', system-ui, sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-editorial: 'Cormorant Garamond', Georgia, serif;
+
+  /* Motion Curves */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-slow: 800ms;
+  --duration-medium: 450ms;
+}

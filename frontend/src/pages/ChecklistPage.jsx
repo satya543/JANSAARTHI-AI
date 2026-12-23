@@ -39,8 +39,13 @@ export default function ChecklistPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-extrabold text-navy-800">Personalized Document Checklist</h1>
-            <p className="text-sm text-slate-600">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#405B43]">
+              Preparation
+            </p>
+            <h1 className="font-heading mt-1 text-3xl font-extrabold uppercase text-[#293F30] sm:text-4xl">
+              Personalized Document Checklist
+            </h1>
+            <p className="text-sm text-[#30352F]/80">
               Automatically cross-checked against your uploaded Citizen Document Vault.
             </p>
           </div>
@@ -48,7 +53,7 @@ export default function ChecklistPage() {
             value={schemeId}
             onChange={(e) => handleSchemeChange(e.target.value)}
             aria-label="Select scheme for checklist"
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 focus:border-teal-600 focus:outline-none"
+            className="rounded-full border border-[#B7C5A5] bg-[#F5F2E8] px-4 py-2 text-sm font-semibold text-[#293F30] focus:border-[#405B43] focus:outline-none"
           >
             {MOCK_SCHEMES.map((s) => (
               <option key={s.id} value={s.id}>
@@ -58,16 +63,18 @@ export default function ChecklistPage() {
           </select>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4">
+        <div className="rounded-2xl border border-[#B7C5A5] bg-[#F5F2E8] p-6 space-y-4">
           {loading ? (
             <SkeletonList count={4} />
           ) : (
             <>
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h2 className="text-base font-bold text-slate-900">{checklist?.schemeName}</h2>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D8D0BD] pb-3">
+                <h2 className="font-heading text-2xl font-bold text-[#293F30]">
+                  {checklist?.schemeName}
+                </h2>
                 <Link
                   to={`/apply?scheme=${schemeId}`}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-navy-800 px-4 py-2 text-xs font-bold text-white hover:bg-navy-700"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#405B43] px-5 py-2 text-xs font-semibold text-[#F5F2E8] hover:bg-[#293F30]"
                 >
                   Proceed to Smart Apply <ArrowRight className="h-3.5 w-3.5" />
                 </Link>

@@ -52,22 +52,27 @@ export default function EligibilityWizardPage() {
     <AppLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-extrabold text-navy-800">Eligibility Assessment Wizard</h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#405B43]">
+            Rule-Based Matching
+          </p>
+          <h1 className="font-heading mt-1 text-3xl font-extrabold uppercase text-[#293F30] sm:text-4xl">
+            Eligibility Assessment Wizard
+          </h1>
+          <p className="text-sm text-[#30352F]/80">
             Enter your socio-economic profile to find matching Central and State schemes.
           </p>
         </div>
 
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-5"
+          className="rounded-2xl border border-[#B7C5A5] bg-[#F5F2E8] p-6 space-y-5"
         >
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <FormField label="Age (Years)" error={errors.age?.message} required>
               <input
                 type="number"
                 {...register('age')}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm text-[#293F30] focus:border-[#405B43] focus:outline-none"
               />
             </FormField>
 
@@ -75,14 +80,14 @@ export default function EligibilityWizardPage() {
               <input
                 type="number"
                 {...register('annualIncome')}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm text-[#293F30] focus:border-[#405B43] focus:outline-none"
               />
             </FormField>
 
             <FormField label="State / UT" error={errors.state?.message} required>
               <select
                 {...register('state')}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm text-[#293F30] focus:border-[#405B43] focus:outline-none"
               >
                 {INDIAN_STATES.map((st) => (
                   <option key={st} value={st}>
@@ -95,7 +100,7 @@ export default function EligibilityWizardPage() {
             <FormField label="Social Category" error={errors.category?.message} required>
               <select
                 {...register('category')}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm text-[#293F30] focus:border-[#405B43] focus:outline-none"
               >
                 {['General', 'OBC', 'SC', 'ST', 'EWS'].map((c) => (
                   <option key={c} value={c}>
@@ -108,7 +113,7 @@ export default function EligibilityWizardPage() {
             <FormField label="Primary Occupation" error={errors.occupation?.message} required>
               <select
                 {...register('occupation')}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm text-[#293F30] focus:border-[#405B43] focus:outline-none"
               >
                 {['Farmer', 'Student', 'MSME', 'Daily Wage', 'Salaried', 'Unemployed'].map((o) => (
                   <option key={o} value={o}>
@@ -122,16 +127,16 @@ export default function EligibilityWizardPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex items-center gap-2 rounded-xl bg-navy-800 px-6 py-3 text-sm font-bold text-white hover:bg-navy-700 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-full bg-[#405B43] px-6 py-3 text-sm font-semibold text-[#F5F2E8] hover:bg-[#293F30] disabled:opacity-60"
           >
-            <CheckCircle2 className="h-4 w-4 text-saffron-500" />
+            <CheckCircle2 className="h-4 w-4" />
             {isSubmitting ? 'Evaluating Eligibility...' : 'Evaluate Eligible Schemes'}
           </button>
         </form>
 
         {results && (
           <div className="space-y-4">
-            <h2 className="text-lg font-bold text-slate-900">
+            <h2 className="font-heading text-2xl font-bold text-[#293F30]">
               Assessment Results ({results.length} Schemes Evaluated)
             </h2>
             <div className="grid gap-4 md:grid-cols-2">

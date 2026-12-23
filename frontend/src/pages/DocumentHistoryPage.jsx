@@ -36,16 +36,21 @@ export default function DocumentHistoryPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-extrabold text-navy-800">Document History</h1>
-            <p className="text-sm text-slate-600">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#405B43]">
+              Citizen Vault
+            </p>
+            <h1 className="font-heading mt-1 text-3xl font-extrabold uppercase text-[#293F30] sm:text-4xl">
+              Document History
+            </h1>
+            <p className="text-sm text-[#30352F]/80">
               Review all uploaded certificates, OCR verification status, and extracted fields.
             </p>
           </div>
           <Link
             to="/documents/upload"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-navy-800 px-4 py-2 text-xs font-bold text-white hover:bg-navy-700"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#405B43] px-5 py-2.5 text-xs font-semibold text-[#F5F2E8] hover:bg-[#293F30]"
           >
-            <Upload className="h-4 w-4 text-teal-400" /> Upload New
+            <Upload className="h-4 w-4" /> Upload New
           </Link>
         </div>
 
@@ -59,7 +64,7 @@ export default function DocumentHistoryPage() {
             action={
               <Link
                 to="/documents/upload"
-                className="rounded-xl bg-navy-800 px-4 py-2 text-xs font-bold text-white"
+                className="rounded-full bg-[#405B43] px-5 py-2.5 text-xs font-semibold text-[#F5F2E8]"
               >
                 Upload First Document
               </Link>
@@ -73,17 +78,17 @@ export default function DocumentHistoryPage() {
                   key={doc.id}
                   className={`flex items-center justify-between gap-3 rounded-2xl border p-4 transition-all ${
                     selectedDoc?.id === doc.id
-                      ? 'border-teal-500 bg-teal-50/40'
-                      : 'border-slate-200 bg-white'
+                      ? 'border-[#405B43] bg-[#DCE3C8]/65'
+                      : 'border-[#B7C5A5] bg-[#F5F2E8]'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy-800/10 text-navy-800">
-                      <FileText className="h-5 w-5" />
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E8EDDC] text-[#293F30]">
+                      <FileText className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-slate-900">{doc.fileName}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="truncate text-sm font-bold text-[#293F30]">{doc.fileName}</p>
+                      <p className="text-xs text-[#30352F]/70">
                         {doc.documentType} • {new Date(doc.uploadedAt).toLocaleDateString('en-IN')}
                       </p>
                     </div>
@@ -92,7 +97,7 @@ export default function DocumentHistoryPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedDoc(doc)}
-                      className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"
+                      className="rounded-full p-2 text-[#405B43] hover:bg-[#DCE3C8]"
                       aria-label={`Preview ${doc.fileName}`}
                     >
                       <Eye className="h-4 w-4" />
@@ -100,7 +105,7 @@ export default function DocumentHistoryPage() {
                     <button
                       type="button"
                       onClick={() => handleDelete(doc.id)}
-                      className="rounded-lg p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                      className="rounded-full p-2 text-[#8A3B32] hover:bg-[#D8D0BD]"
                       aria-label={`Delete ${doc.fileName}`}
                     >
                       <Trash2 className="h-4 w-4" />

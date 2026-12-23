@@ -5,7 +5,11 @@ import { MOCK_SCHEMES } from '../services/mockData';
 import { schemeService } from '../services/domainServices';
 
 export default function ComparePage() {
-  const [selectedIds, setSelectedIds] = useState(['pm-kisan', 'ayushman-bharat', 'ysr-rythu-bharosa']);
+  const [selectedIds, setSelectedIds] = useState([
+    'pm-kisan',
+    'ayushman-bharat',
+    'ysr-rythu-bharosa',
+  ]);
   const [compared, setCompared] = useState([]);
 
   useEffect(() => {
@@ -28,8 +32,13 @@ export default function ComparePage() {
     <AppLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-extrabold text-navy-800">Scheme Comparison</h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#405B43]">
+            Side-by-Side
+          </p>
+          <h1 className="font-heading mt-1 text-3xl font-extrabold uppercase text-[#293F30] sm:text-4xl">
+            Scheme Comparison
+          </h1>
+          <p className="text-sm text-[#30352F]/80">
             Select up to 3 Central or State schemes to compare benefits, documents, and timelines.
           </p>
         </div>
@@ -42,10 +51,10 @@ export default function ComparePage() {
                 key={s.id}
                 type="button"
                 onClick={() => toggleScheme(s.id)}
-                className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
+                className={`rounded-full px-4 py-2 text-xs font-bold transition-colors ${
                   active
-                    ? 'bg-navy-800 text-white shadow-xs'
-                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    ? 'bg-[#405B43] text-[#F5F2E8]'
+                    : 'border border-[#B7C5A5] bg-[#F5F2E8] text-[#293F30] hover:bg-[#DCE3C8]'
                 }`}
               >
                 {s.code}

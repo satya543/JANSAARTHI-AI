@@ -52,8 +52,13 @@ export default function DocumentUploadPage() {
     <AppLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-extrabold text-navy-800">Government Document Upload</h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#405B43]">
+            Citizen Vault
+          </p>
+          <h1 className="font-heading mt-1 text-3xl font-extrabold uppercase text-[#293F30] sm:text-4xl">
+            Government Document Upload
+          </h1>
+          <p className="text-sm text-[#30352F]/80">
             Upload official certificates for AI OCR extraction and instant scheme matching.
           </p>
         </div>
@@ -61,13 +66,13 @@ export default function DocumentUploadPage() {
         <div className="grid gap-6 lg:grid-cols-12">
           <form
             onSubmit={handleUpload}
-            className="lg:col-span-6 space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs"
+            className="lg:col-span-6 space-y-5 rounded-2xl border border-[#B7C5A5] bg-[#F5F2E8] p-6"
           >
             <FormField label="Document Category" required>
               <select
                 value={documentType}
                 onChange={(e) => setDocumentType(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm text-[#293F30] focus:border-[#405B43] focus:outline-none"
               >
                 {DOC_TYPES.map((dt) => (
                   <option key={dt} value={dt}>
@@ -85,14 +90,14 @@ export default function DocumentUploadPage() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Any reference details..."
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm text-[#293F30] focus:border-[#405B43] focus:outline-none"
               />
             </FormField>
 
             <button
               type="submit"
               disabled={uploading || !selectedFile}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-navy-800 py-3 text-sm font-bold text-white hover:bg-navy-700 disabled:opacity-50 transition-colors"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#405B43] py-3 text-sm font-semibold text-[#F5F2E8] hover:bg-[#293F30] disabled:opacity-50 transition-colors"
             >
               <Upload className="h-4 w-4" />
               {uploading ? 'Uploading & Running OCR...' : 'Upload & Extract Fields'}
@@ -100,7 +105,7 @@ export default function DocumentUploadPage() {
           </form>
 
           <div className="lg:col-span-6 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-700">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#405B43]">
               <Sparkles className="h-4 w-4" />
               <span>AI Document Preview &amp; Extracted Data</span>
             </div>

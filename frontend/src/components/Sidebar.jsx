@@ -33,21 +33,26 @@ export default function Sidebar({ open, onClose }) {
   ];
 
   const navContent = (
-    <div className="flex h-full flex-col justify-between py-4 px-3">
+    <div className="flex h-full flex-col justify-between py-5 px-3.5 bg-[#F5F2E8]">
       <div className="space-y-1">
-        <div className="mb-3 flex items-center justify-between px-3 lg:hidden">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Citizen Menu
+        <div className="mb-4 flex items-center justify-between px-3 lg:hidden">
+          <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#405B43]">
+            Citizen Workspace
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+            className="rounded-full p-1 text-[#293F30] hover:bg-[#DCE3C8]"
             aria-label="Close sidebar"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
+
+        <p className="hidden lg:block px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#405B43]/80">
+          Citizen Workspace
+        </p>
+
         {links.map((item) => {
           const Icon = item.icon;
           return (
@@ -56,10 +61,10 @@ export default function Sidebar({ open, onClose }) {
               to={item.to}
               onClick={onClose}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-medium transition-all ${
                   isActive
-                    ? 'bg-navy-800 text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-navy-800'
+                    ? 'bg-[#405B43] text-[#F5F2E8] shadow-xs'
+                    : 'text-[#30352F] hover:bg-[#E8EDDC] hover:text-[#293F30]'
                 }`
               }
             >
@@ -70,10 +75,11 @@ export default function Sidebar({ open, onClose }) {
         })}
       </div>
 
-      <div className="mt-6 rounded-xl border border-teal-100 bg-teal-50/70 p-3 text-xs text-teal-900">
+      <div className="mt-6 rounded-2xl border border-[#B7C5A5] bg-[#E8EDDC] p-4 text-xs text-[#293F30]">
         <p className="font-semibold">Official Verification</p>
-        <p className="mt-1 text-teal-700 leading-relaxed">
-          Always verify final submission links on official <code className="font-mono">.gov.in</code> portals.
+        <p className="mt-1 text-[#30352F]/85 leading-relaxed">
+          Always confirm final submissions on official{' '}
+          <code className="font-mono font-semibold">.gov.in</code> portals.
         </p>
       </div>
     </div>
@@ -81,20 +87,18 @@ export default function Sidebar({ open, onClose }) {
 
   return (
     <>
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-slate-200 bg-white">
+      <aside className="hidden lg:block w-64 shrink-0 border-r border-[#B7C5A5]/70 bg-[#F5F2E8]">
         {navContent}
       </aside>
 
-      {/* Mobile Drawer */}
       {open && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#293F30]/35 backdrop-blur-xs"
             onClick={onClose}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-68 max-w-xs bg-white shadow-xl">
+          <aside className="relative z-10 w-68 max-w-xs border-r border-[#B7C5A5] bg-[#F5F2E8] shadow-2xl">
             {navContent}
           </aside>
         </div>

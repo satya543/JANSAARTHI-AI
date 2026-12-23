@@ -8,6 +8,15 @@ export const TRANSLATIONS = {
   en: {
     brand: 'JANSAARTHI-AI',
     tagline: 'Unified Indian Citizen Document & Scheme Assistant',
+    publicNav: {
+      home: 'Home',
+      schemes: 'Explore Schemes',
+      howItWorks: 'How It Works',
+      assistant: 'AI Assistant',
+      about: 'About Us',
+      resources: 'Resources',
+      contact: 'Contact',
+    },
     nav: {
       home: 'Home',
       dashboard: 'Dashboard',
@@ -26,12 +35,13 @@ export const TRANSLATIONS = {
       logout: 'Sign Out',
     },
     hero: {
-      badge: 'Digital Public Infrastructure • AI Citizen Assistant',
-      title: 'Every Government Scheme & Document, Simplified for Every Citizen.',
+      badge: 'Indian Digital Public Service • AI Citizen Assistant',
+      line1: 'Government Services.',
+      line2: 'Made Simple for Everyone.',
       subtitle:
-        'Upload official documents, check eligibility in seconds, ask questions in English, Hindi, or Telugu, and prepare verified applications with official portal guidance.',
-      ctaPrimary: 'Check Your Eligibility',
-      ctaSecondary: 'Explore Schemes',
+        'Understand schemes, prepare documents and navigate government applications with an intelligent assistant built for every Indian citizen.',
+      ctaPrimary: 'Explore Government Schemes',
+      ctaSecondary: 'Meet Your AI Assistant',
     },
     dashboard: {
       welcome: 'Citizen Service Hub',
@@ -41,6 +51,15 @@ export const TRANSLATIONS = {
   hi: {
     brand: 'जनसारथी-AI',
     tagline: 'भारतीय नागरिक दस्तावेज़ और योजना सहायक',
+    publicNav: {
+      home: 'होम',
+      schemes: 'योजनाएं देखें',
+      howItWorks: 'यह कैसे काम करता है',
+      assistant: 'AI सहायक',
+      about: 'हमारे बारे में',
+      resources: 'संसाधन',
+      contact: 'संपर्क',
+    },
     nav: {
       home: 'होम',
       dashboard: 'डैशबोर्ड',
@@ -60,11 +79,12 @@ export const TRANSLATIONS = {
     },
     hero: {
       badge: 'डिजिटल जन सेवा • AI नागरिक सहायक',
-      title: 'हर सरकारी योजना और दस्तावेज़, हर नागरिक के लिए सरल।',
+      line1: 'सरकारी सेवाएं।',
+      line2: 'हर नागरिक के लिए सरल।',
       subtitle:
-        'आधिकारिक दस्तावेज़ अपलोड करें, सेकंडों में पात्रता जांचें, हिंदी, अंग्रेजी या तेलुगु में प्रश्न पूछें और सत्यापित आवेदन तैयार करें।',
-      ctaPrimary: 'पात्रता जांचें',
-      ctaSecondary: 'योजनाएं देखें',
+        'योजनाओं को समझें, दस्तावेज़ तैयार करें और हर भारतीय नागरिक के लिए बने बुद्धिमान सहायक के साथ आवेदन करें।',
+      ctaPrimary: 'सरकारी योजनाएं देखें',
+      ctaSecondary: 'AI सहायक से मिलें',
     },
     dashboard: {
       welcome: 'नागरिक सेवा केंद्र',
@@ -74,6 +94,15 @@ export const TRANSLATIONS = {
   te: {
     brand: 'జనసారథి-AI',
     tagline: 'భారతీయ పౌర పత్రాలు మరియు పథకాల సహాయకుడు',
+    publicNav: {
+      home: 'హోమ్',
+      schemes: 'పథకాలు',
+      howItWorks: 'ఎలా పనిచేస్తుంది',
+      assistant: 'AI సహాయకుడు',
+      about: 'మా గురించి',
+      resources: 'వనరులు',
+      contact: 'సంప్రదించండి',
+    },
     nav: {
       home: 'హోమ్',
       dashboard: 'డ్యాష్‌బోర్డ్',
@@ -93,11 +122,12 @@ export const TRANSLATIONS = {
     },
     hero: {
       badge: 'డిజిటల్ పౌర సేవ • AI సహాయకుడు',
-      title: 'ప్రతి ప్రభుత్వ పథకం మరియు పత్రం, ప్రతి పౌరుడికి సులభం.',
+      line1: 'ప్రభుత్వ సేవలు.',
+      line2: 'ప్రతి ఒక్కరికీ సులభం.',
       subtitle:
-        'అధికారిక పత్రాలను అప్‌లోడ్ చేయండి, క్షణాల్లో అర్హతను తనిఖీ చేయండి, తెలుగు, హిందీ లేదా ఇంగ్లీష్‌లో ప్రశ్నలు అడగండి.',
-      ctaPrimary: 'అర్హత తనిఖీ చేయండి',
-      ctaSecondary: 'పథకాలను చూడండి',
+        'ప్రతి భారతీయ పౌరుడి కోసం రూపొందించిన తెలివైన సహాయకుడితో పథకాలను అర్థం చేసుకోండి, పత్రాలను సిద్ధం చేయండి.',
+      ctaPrimary: 'ప్రభుత్వ పథకాలను చూడండి',
+      ctaSecondary: 'AI సహాయకుడిని కలవండి',
     },
     dashboard: {
       welcome: 'పౌర సేవా కేంద్రం',
