@@ -1,0 +1,20 @@
+# Prometheus scrape configuration template for JANSAARTHI-AI
+# Note: Do not assume Prometheus is running locally. Deploy when approved by the team.
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - "alert_rules.yml"
+
+scrape_configs:
+  - job_name: "jansaarthi-backend"
+    metrics_path: "/metrics"
+    scrape_interval: 15s
+    static_configs:
+      # Replace with production/staging FastAPI service host:port once deployed.
+      - targets: ["localhost:8000"]
+        labels:
+          service: "jansaarthi-ai"
+          environment: "local-dev"
