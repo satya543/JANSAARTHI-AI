@@ -10,6 +10,7 @@ from typing import Optional
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.responses import JSONResponse
 
+from ai_engine.api.backend_compat import create_backend_compat_router
 from ai_engine.api.service import AIEngineService
 from ai_engine.models.schemas import (
     AnalyzeDocumentRequest,
@@ -119,6 +120,8 @@ def create_app(service: Optional[AIEngineService] = None) -> FastAPI:
     def draft_letter(req: DraftLetterRequest):
         res = ai_service.draft_application_letter(req)
         return res.model_dump(mode="json")
+
+    app.include_router(create_backend_compat_router(), prefix="/api/ai")
 
     return app
 
