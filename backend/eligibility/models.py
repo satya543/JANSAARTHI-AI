@@ -35,7 +35,7 @@ def utc_now() -> datetime:
 
 
 class MongoCompatibleModel(BaseModel):
-    """Base model offering clean MongoDB document conversion helpers."""
+    """Base model offering clean JSON/dict serialization compatible with Supabase and document stores."""
 
     model_config = ConfigDict(
         populate_by_name=True,
@@ -43,8 +43,23 @@ class MongoCompatibleModel(BaseModel):
         str_strip_whitespace=True,
     )
 
+    def to_record(self, id_field: str | None = None) -> dict[str, Any]:
+        """Serialize to a JSON-compatible dictionary suitable for Supabase PostgreSQL JSONB/rows."""
+        data = self.model_dump(mode="json", by_alias=False)
+        if id_field and id_field in data and id_field != "id":
+            data["id"] = data.pop(id_field)
+        return data
+
+    @classmethod
+    def from_record(cls, record: dict[str, Any], id_field: str | None = None) -> Any:
+        """Deserialize from a database record dict, mapping `id` back to `id_field`."""
+        payload = dict(record)
+        if id_field and "id" in payload and id_field not in payload:
+            payload[id_field] = str(payload.pop("id"))
+        return cls.model_validate(payload)
+
     def to_mongo_doc(self, id_field: str | None = None) -> dict[str, Any]:
-        """Serialize to a MongoDB-safe dictionary using JSON-compatible values."""
+        """Legacy alias retained for backward compatibility with existing callers."""
         data = self.model_dump(mode="json", by_alias=False)
         if id_field and id_field in data:
             data["_id"] = data.pop(id_field)
@@ -52,7 +67,7 @@ class MongoCompatibleModel(BaseModel):
 
     @classmethod
     def from_mongo_doc(cls, doc: dict[str, Any], id_field: str | None = None) -> Any:
-        """Deserialize from a MongoDB dictionary, mapping `_id` back to `id_field`."""
+        """Legacy alias retained for backward compatibility with existing callers."""
         payload = dict(doc)
         if id_field and "_id" in payload and id_field not in payload:
             payload[id_field] = str(payload.pop("_id"))

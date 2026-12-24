@@ -57,6 +57,11 @@ jobs:
         working-directory: frontend
         run: npm run lint --if-present
 
+      - name: Run frontend unit tests
+        if: steps.check_frontend.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm test --if-present
+
       - name: Build production Vite bundle
         if: steps.check_frontend.outputs.exists == 'true'
         working-directory: frontend

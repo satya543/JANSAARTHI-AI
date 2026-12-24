@@ -18,7 +18,10 @@ from backend.eligibility.models import (
     UserProfile,
 )
 from backend.eligibility.rule_engine import EligibilityEngine, evaluate_rule
-from backend.eligibility.schemes_catalog import load_scheme_from_mongo
+from backend.eligibility.schemes_catalog import (
+    load_scheme_from_mongo,
+    load_scheme_from_record,
+)
 
 
 def test_pm_kisan_eligible_farmer(eligible_farmer_profile, schemes, reference_date):
@@ -298,3 +301,9 @@ def test_mongodb_round_trip_serialization(eligible_farmer_profile, schemes, refe
     mongo_result = result.to_mongo_doc(id_field="assessment_id")
     assert "_id" in mongo_result
     assert mongo_result["status"] == "eligible"
+
+    supabase_row = scheme.to_record(id_field="scheme_id")
+    assert supabase_row["id"] == "pm-kisan"
+    assert "scheme_id" not in supabase_row
+    restored_from_supabase = load_scheme_from_record(supabase_row)
+    assert restored_from_supabase.scheme_id == "pm-kisan"

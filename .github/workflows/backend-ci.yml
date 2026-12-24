@@ -6,7 +6,7 @@ on:
     paths:
       - "backend/**"
       - "ai-engine/**"
-      - "tests/ai/**"
+      - "tests/**"
       - "requirements*.txt"
       - "monitoring/**"
       - ".github/workflows/backend-ci.yml"
@@ -15,7 +15,7 @@ on:
     paths:
       - "backend/**"
       - "ai-engine/**"
-      - "tests/ai/**"
+      - "tests/**"
       - "requirements*.txt"
       - "monitoring/**"
       - ".github/workflows/backend-ci.yml"
@@ -49,11 +49,11 @@ jobs:
           fi
 
       - name: Run Ruff lint
-        run: ruff check backend/ ai-engine/ tests/ai/
+        run: ruff check backend/ ai-engine/ tests/eligibility/ tests/ai/
 
       - name: Run unit, integration, AI, contract, and monitoring tests
         run: |
-          pytest backend/tests tests/ai \
+          pytest tests/eligibility tests/ai \
             --cov=backend/eligibility \
             --cov=backend/monitoring \
             --cov=ai-engine/jansaarthi_ai \

@@ -46,18 +46,21 @@ app.include_router(
 )
 ```
 
-### MongoDB-Compatible Collections
-Every Pydantic model inherits `MongoCompatibleModel` providing:
-- `model.to_mongo_doc(id_field="...")` -> JSON/BSON-safe dict mapping the domain ID to `_id`
-- `Model.from_mongo_doc(doc, id_field="...")` -> validates and restores `_id` to domain ID
+### Supabase PostgreSQL-Compatible Records (Primary Database)
+The team finalized **Supabase PostgreSQL** as the primary database (see `24501A05B6` on `feature/backend`). Do **not** introduce MongoDB as a competing primary database.
 
-Suggested collection mapping:
-- `schemes` -> `SchemeDefinition` (`_id = scheme_id`)
-- `eligibility_assessments` -> `EligibilityAssessmentResult` (`_id = assessment_id`)
-- `scheme_comparisons` -> `SchemeComparisonResult` (`_id = comparison_id`)
-- `document_checklists` -> `DocumentChecklistResult` (`_id = checklist_id`)
-- `application_readiness` -> `ApplicationReadinessResult` (`_id = readiness_id`)
-- `application_validations` -> `FormValidationResult` (`_id = validation_id`)
+Every Pydantic model provides:
+- `model.to_record(id_field="...")` -> JSON-compatible dict mapping the domain ID to `id` (for Supabase rows / JSONB columns)
+- `Model.from_record(record, id_field="...")` -> validates and restores `id` back to the domain ID
+- Legacy `to_mongo_doc` / `from_mongo_doc` aliases are preserved solely for backward compatibility.
+
+Suggested table mapping (aligned with `docs/DATABASE_SCHEMA.md` and Supabase migrations owned by `24501A0580`):
+- `schemes` -> `SchemeDefinition` (`id = scheme_id`)
+- `eligibility_assessments` -> `EligibilityAssessmentResult` (`id = assessment_id`)
+- `scheme_comparisons` -> `SchemeComparisonResult` (`id = comparison_id`)
+- `document_checklists` -> `DocumentChecklistResult` (`id = checklist_id`)
+- `application_readiness` -> `ApplicationReadinessResult` (`id = readiness_id`)
+- `application_validations` -> `FormValidationResult` (`id = validation_id`)
 
 ## 3. AI Extraction Service Integration (`24501A0575`)
 

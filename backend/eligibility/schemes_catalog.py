@@ -640,6 +640,11 @@ def get_scheme_by_id(
     return active_catalog.get(scheme_id)
 
 
+def load_scheme_from_record(record: dict) -> SchemeDefinition:
+    """Convert a Supabase/PostgreSQL `schemes` row dict into a validated `SchemeDefinition`."""
+    return SchemeDefinition.from_record(record, id_field="scheme_id")
+
+
 def load_scheme_from_mongo(doc: dict) -> SchemeDefinition:
-    """Convert a MongoDB `schemes` document dictionary into a validated `SchemeDefinition`."""
+    """Legacy alias: convert a dict document into a validated `SchemeDefinition`."""
     return SchemeDefinition.from_mongo_doc(doc, id_field="scheme_id")
