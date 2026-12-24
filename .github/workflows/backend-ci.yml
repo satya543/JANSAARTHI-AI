@@ -5,6 +5,8 @@ on:
     branches: [main, "feature/**"]
     paths:
       - "backend/**"
+      - "ai-engine/**"
+      - "tests/ai/**"
       - "requirements*.txt"
       - "monitoring/**"
       - ".github/workflows/backend-ci.yml"
@@ -12,6 +14,8 @@ on:
     branches: [main]
     paths:
       - "backend/**"
+      - "ai-engine/**"
+      - "tests/ai/**"
       - "requirements*.txt"
       - "monitoring/**"
       - ".github/workflows/backend-ci.yml"
@@ -35,22 +39,24 @@ jobs:
           cache: "pip"
           cache-dependency-path: "requirements-eligibility.txt"
 
-      - name: Install backend dependencies
+      - name: Install backend and AI dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-eligibility.txt
+          pip install -r ai-engine/requirements-ai.txt
           if [ -f backend/requirements.txt ]; then
             pip install -r backend/requirements.txt
           fi
 
       - name: Run Ruff lint
-        run: ruff check backend/
+        run: ruff check backend/ ai-engine/ tests/ai/
 
-      - name: Run unit, integration, contract, and monitoring tests
+      - name: Run unit, integration, AI, contract, and monitoring tests
         run: |
-          pytest backend/tests \
+          pytest backend/tests tests/ai \
             --cov=backend/eligibility \
             --cov=backend/monitoring \
+            --cov=ai-engine/jansaarthi_ai \
             --cov-report=term-missing \
             --cov-report=xml:coverage.xml
 
