@@ -1,20 +1,18 @@
 export default function DashboardCard({ title, value, subtitle, icon: Icon }) {
   return (
-    <div className="group rounded-2xl border border-[#B7C5A5] bg-[#F5F2E8] p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#405B43]">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#405B43]">
-            {title}
-          </p>
-          <p className="font-heading mt-2 text-3xl font-bold text-[#293F30]">{value}</p>
-          {subtitle && <p className="mt-1 text-xs text-[#30352F]/75">{subtitle}</p>}
-        </div>
+    <div className="rounded-2xl border border-white/10 bg-[#121B20] p-5 transition-all hover:border-[#10B981]/40">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#94A3B8]">
+          {title}
+        </span>
         {Icon && (
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#DCE3C8] text-[#293F30] transition-colors group-hover:bg-[#405B43] group-hover:text-[#F5F2E8]">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#10B981]/15 text-[#10B981]">
             <Icon className="h-4 w-4" />
-          </div>
+          </span>
         )}
       </div>
+      <p className="font-display mt-3 text-3xl font-bold text-[#F1F5F9]">{value}</p>
+      {subtitle && <p className="mt-1 text-xs text-[#94A3B8]">{subtitle}</p>}
     </div>
   );
 }

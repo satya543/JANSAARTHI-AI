@@ -67,32 +67,31 @@ export default function DashboardPage() {
   return (
     <AppLayout>
       <div className="space-y-7">
-        {/* Personalized Executive Banner */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#B7C5A5] bg-[#DCE3C8]/80 p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#10B981]/30 bg-gradient-to-br from-[#121B20] to-[#0D1418] p-6 sm:p-8">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#405B43]">
-              Citizen Workspace
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#10B981]">
+              {t.nav.workspace}
             </p>
-            <h1 className="font-display mt-1 text-3xl uppercase text-[#293F30] sm:text-4xl">
+            <h1 className="font-display mt-1 text-3xl font-bold text-[#F1F5F9] sm:text-4xl">
               {t.dashboard.welcome}
             </h1>
-            <p className="mt-1.5 text-sm text-[#30352F]">
-              Namaste, <span className="font-semibold text-[#293F30]">{user?.fullName}</span> •{' '}
+            <p className="mt-1.5 text-sm text-[#94A3B8]">
+              Namaste, <span className="font-semibold text-[#F1F5F9]">{user?.fullName}</span> •{' '}
               {user?.district || 'Guntur'}, {user?.state}
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
             <Link
               to="/documents/upload"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#405B43] bg-[#F5F2E8] px-4 py-2 text-xs font-semibold text-[#293F30] hover:bg-[#E8EDDC]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0D1418] px-4 py-2 text-xs font-semibold text-[#F1F5F9] hover:border-[#10B981]"
             >
-              <FileUp className="h-4 w-4 text-[#405B43]" /> Upload Document
+              <FileUp className="h-4 w-4 text-[#10B981]" /> {t.dashboard.uploadDoc}
             </Link>
             <Link
               to="/eligibility"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#405B43] px-5 py-2 text-xs font-semibold text-[#F5F2E8] hover:bg-[#293F30]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#10B981] px-5 py-2 text-xs font-bold text-[#070B0E] hover:bg-[#34D399]"
             >
-              <CheckCircle2 className="h-4 w-4" /> Check Eligibility
+              <CheckCircle2 className="h-4 w-4" /> {t.dashboard.checkEligibility}
             </Link>
           </div>
         </div>
@@ -107,74 +106,77 @@ export default function DashboardPage() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <DashboardCard
-              title="Document Readiness"
+              title={t.dashboard.docReadiness}
               value={stats.docs}
               subtitle="Stored in Citizen Vault"
               icon={FileCheck2}
             />
             <DashboardCard
-              title="Available Schemes"
+              title={t.dashboard.availableSchemes}
               value={stats.schemes}
               subtitle="Central & State"
               icon={Compass}
             />
             <DashboardCard
-              title="Active Applications"
+              title={t.dashboard.activeApps}
               value={stats.apps}
               subtitle="Tracked end-to-end"
               icon={Activity}
             />
             <DashboardCard
-              title="AI Assistant"
+              title={t.dashboard.aiAssistant}
               value="EN / HI / TE"
-              subtitle="Citation-grounded"
+              subtitle="Jina v3 + Gemini"
               icon={Bot}
             />
           </div>
         )}
 
         <div className="grid gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-7 rounded-2xl border border-[#B7C5A5] bg-[#F5F2E8] p-6">
-            <h2 className="font-heading text-2xl font-bold text-[#293F30]">
-              Scheme Benefit Potential (INR)
+          <div className="lg:col-span-7 rounded-2xl border border-white/10 bg-[#121B20] p-6">
+            <h2 className="font-heading text-2xl font-bold text-[#F1F5F9]">
+              {t.dashboard.benefitChart}
             </h2>
-            <p className="text-xs text-[#30352F]/75 mb-4">
+            <p className="text-xs text-[#94A3B8] mb-4">
               Maximum annual or per-family benefit across key welfare programs
             </p>
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={BENEFIT_CHART_DATA}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#D8D0BD" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#293F30' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#293F30' }} />
-                  <Tooltip formatter={(v) => `₹${Number(v).toLocaleString('en-IN')}`} />
-                  <Bar dataKey="benefit" fill="#405B43" radius={[8, 8, 0, 0]} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94A3B8' }} />
+                  <YAxis tick={{ fontSize: 11, fill: '#94A3B8' }} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: '#0D1418', borderColor: '#10B981', color: '#F1F5F9' }}
+                    formatter={(v) => `₹${Number(v).toLocaleString('en-IN')}`}
+                  />
+                  <Bar dataKey="benefit" fill="#10B981" radius={[8, 8, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
 
           <div className="lg:col-span-5 space-y-5">
-            <div className="rounded-2xl border border-[#B7C5A5] bg-[#F5F2E8] p-5">
+            <div className="rounded-2xl border border-white/10 bg-[#121B20] p-5">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="font-heading text-xl font-bold text-[#293F30]">
-                  Recent Applications
+                <h2 className="font-heading text-xl font-bold text-[#F1F5F9]">
+                  {t.dashboard.recentApps}
                 </h2>
-                <Link to="/tracker" className="text-xs font-semibold text-[#405B43] hover:underline">
-                  View All
+                <Link to="/tracker" className="text-xs font-semibold text-[#10B981] hover:underline">
+                  {t.dashboard.viewAll}
                 </Link>
               </div>
               <div className="space-y-2.5">
                 {recentApps.map((app) => (
                   <div
                     key={app.id}
-                    className="rounded-xl border border-[#D8D0BD] bg-[#E8EDDC]/60 p-3.5 flex items-center justify-between gap-3"
+                    className="rounded-xl border border-white/10 bg-[#0D1418] p-3.5 flex items-center justify-between gap-3"
                   >
                     <div>
-                      <p className="text-[11px] font-bold text-[#405B43]">{app.referenceNumber}</p>
-                      <p className="text-sm font-semibold text-[#293F30]">{app.schemeName}</p>
+                      <p className="text-[11px] font-bold text-[#10B981]">{app.referenceNumber}</p>
+                      <p className="text-sm font-semibold text-[#F1F5F9]">{app.schemeName}</p>
                     </div>
-                    <span className="rounded-full bg-[#DCE3C8] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#293F30]">
+                    <span className="rounded-full bg-[#10B981]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#10B981]">
                       {app.status.replace('_', ' ')}
                     </span>
                   </div>
@@ -182,34 +184,33 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#B7C5A5] bg-[#E8EDDC]/80 p-5">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#405B43]">
+            <div className="rounded-2xl border border-[#F59E0B]/30 bg-[#121B20] p-5">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#F59E0B]">
                 <Bell className="h-3.5 w-3.5" />
-                <span>Notifications &amp; Shortcuts</span>
+                <span>Action Reminder</span>
               </div>
-              <p className="mt-2 text-xs text-[#30352F] leading-relaxed">
+              <p className="mt-2 text-xs text-[#94A3B8] leading-relaxed">
                 Verify your Landholding Record OCR scan before submitting new agricultural
                 applications.
               </p>
               <Link
                 to="/assistant"
-                className="mt-4 flex items-center justify-between rounded-full bg-[#405B43] px-4 py-2.5 text-xs font-semibold text-[#F5F2E8] hover:bg-[#293F30]"
+                className="mt-4 flex items-center justify-between rounded-full bg-[#10B981] px-4 py-2.5 text-xs font-bold text-[#070B0E] hover:bg-[#34D399]"
               >
-                <span>Open AI Assistant</span>
+                <span>{t.nav.assistant}</span>
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
             </div>
           </div>
         </div>
 
-        {/* Recently Accessed Schemes */}
-        <div className="rounded-2xl border border-[#B7C5A5] bg-[#F5F2E8] p-6">
+        <div className="rounded-2xl border border-white/10 bg-[#121B20] p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-heading text-2xl font-bold text-[#293F30]">
-              Recommended Schemes to Explore
+            <h2 className="font-heading text-2xl font-bold text-[#F1F5F9]">
+              {t.dashboard.recommended}
             </h2>
-            <Link to="/schemes" className="text-xs font-semibold text-[#405B43] hover:underline">
-              Explore Directory
+            <Link to="/schemes" className="text-xs font-semibold text-[#10B981] hover:underline">
+              {t.dashboard.exploreDir}
             </Link>
           </div>
           <div className="grid gap-4 md:grid-cols-3">
@@ -217,13 +218,13 @@ export default function DashboardPage() {
               <Link
                 key={s.id}
                 to={`/schemes/${s.id}`}
-                className="rounded-xl border border-[#D8D0BD] bg-[#E8EDDC]/45 p-4 transition-colors hover:border-[#405B43]"
+                className="rounded-xl border border-white/10 bg-[#0D1418] p-4 transition-colors hover:border-[#10B981]/50"
               >
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#405B43]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#10B981]">
                   {s.category}
                 </span>
-                <p className="font-heading mt-1 text-lg font-bold text-[#293F30]">{s.name}</p>
-                <p className="mt-1 text-xs text-[#30352F]/75 line-clamp-2">{s.benefitSummary}</p>
+                <p className="font-heading mt-1 text-lg font-bold text-[#F1F5F9]">{s.name}</p>
+                <p className="mt-1 text-xs text-[#94A3B8] line-clamp-2">{s.benefitSummary}</p>
               </Link>
             ))}
           </div>

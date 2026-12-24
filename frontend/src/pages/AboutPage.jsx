@@ -1,84 +1,46 @@
-import { Link } from 'react-router-dom';
+import { ShieldCheck, Globe, Cpu } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { PageTransition, RevealSection } from '../components/animations/MotionPrimitives';
-import trustEditorialImg from '../assets/trust-editorial.jpg';
+import { PageTransition } from '../components/animations/MotionPrimitives';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function AboutPage() {
+  const { t } = useLanguage();
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F2E8]">
+    <div className="min-h-screen flex flex-col bg-[#070B0E] text-[#F1F5F9]">
       <Navbar />
-      <main className="flex-1">
-        <PageTransition>
-          <section className="bg-[#DCE3C8] border-b border-[#B7C5A5] py-16 lg:py-24">
-            <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 grid gap-10 lg:grid-cols-12 lg:items-center">
-              <div className="lg:col-span-7 space-y-5">
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#405B43]">
-                  About JANSAARTHI-AI
-                </p>
-                <h1 className="font-heading text-5xl font-extrabold uppercase text-[#293F30] sm:text-6xl">
-                  Designed Around Citizen Dignity &amp; Clarity.
-                </h1>
-                <p className="text-base leading-relaxed text-[#30352F]">
-                  Millions of Indian citizens qualify for public welfare programs yet struggle with
-                  scattered portals, technical language, and missing document checklists.
-                  JANSAARTHI-AI bridges this gap with calm, multilingual AI assistance.
-                </p>
-              </div>
-              <div className="lg:col-span-5">
-                <img
-                  src={trustEditorialImg}
-                  alt="Editorial representation of organized public service documents"
-                  className="h-80 w-full rounded-[2rem] border border-[#B7C5A5] object-cover"
-                />
-              </div>
-            </div>
-          </section>
+      <PageTransition className="flex-1 mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8 space-y-12">
+        <div className="max-w-3xl space-y-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#10B981]">
+            {t.publicNav.about}
+          </p>
+          <h1 className="font-display text-4xl font-bold text-[#F1F5F9] sm:text-5xl">
+            Civic Infrastructure Built for Every Indian Household
+          </h1>
+          <p className="text-base leading-relaxed text-[#94A3B8]">
+            JANSAARTHI-AI combines Jina v3 multilingual semantic retrieval, Gemini conversational
+            reasoning, and Tesseract OCR so citizens can understand welfare schemes and prepare
+            accurate applications in English, Hindi, or Telugu.
+          </p>
+        </div>
 
-          <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 grid gap-6 md:grid-cols-3">
-            {[
-              {
-                title: 'Privacy-First Vault',
-                body: 'Citizen documents such as Aadhaar, Income, and Caste certificates are treated as sensitive PII with strict validation.',
-              },
-              {
-                title: 'Official Grounding',
-                body: 'We never replace official government portals. Every scheme links directly to its authoritative .gov.in source.',
-              },
-              {
-                title: 'Inclusive Languages',
-                body: 'Built from day one for English, Hindi, and Telugu speakers across urban and rural India.',
-              },
-            ].map((item) => (
-              <RevealSection key={item.title}>
-                <div className="h-full rounded-2xl border border-[#B7C5A5] bg-[#E8EDDC]/65 p-6">
-                  <h2 className="font-heading text-2xl font-bold text-[#293F30]">{item.title}</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-[#30352F]">{item.body}</p>
-                </div>
-              </RevealSection>
-            ))}
-          </section>
-
-          <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:px-8">
-            <div className="rounded-3xl border border-[#B7C5A5] bg-[#DCE3C8] p-8 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 className="font-heading text-3xl font-bold text-[#293F30]">
-                  Ready to explore schemes for your household?
-                </h2>
-                <p className="text-sm text-[#30352F]">
-                  Run an eligibility check or ask our AI assistant in your preferred language.
-                </p>
+        <div className="grid gap-6 md:grid-cols-3">
+          {[
+            { icon: Globe, title: 'Three-Language Access', desc: 'Full English, हिन्दी, and తెలుగు navigation and AI guidance without losing official terminology.' },
+            { icon: Cpu, title: 'Jina v3 + Gemini RAG', desc: '10,493+ schemes indexed with 1024-dimensional Jina embeddings and grounded citations.' },
+            { icon: ShieldCheck, title: 'Privacy-First Vault', desc: 'Row-Level Security and private object storage keep citizen documents isolated.' },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <div key={item.title} className="rounded-3xl border border-white/10 bg-[#121B20] p-7">
+                <Icon className="h-6 w-6 text-[#10B981]" />
+                <h2 className="font-heading mt-4 text-xl font-bold text-[#F1F5F9]">{item.title}</h2>
+                <p className="mt-2 text-sm text-[#94A3B8]">{item.desc}</p>
               </div>
-              <Link
-                to="/eligibility"
-                className="rounded-full bg-[#405B43] px-6 py-3 text-sm font-semibold text-[#F5F2E8] hover:bg-[#293F30]"
-              >
-                Check Eligibility
-              </Link>
-            </div>
-          </section>
-        </PageTransition>
-      </main>
+            );
+          })}
+        </div>
+      </PageTransition>
       <Footer />
     </div>
   );

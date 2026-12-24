@@ -1,113 +1,49 @@
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { Send } from 'lucide-react';
+import { Mail, Send } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import FormField from '../components/FormField';
 import { PageTransition } from '../components/animations/MotionPrimitives';
-
-const contactSchema = z.object({
-  name: z.string().min(2, 'Please enter your name'),
-  email: z.string().email('Please enter a valid email'),
-  subject: z.string().min(3, 'Please enter a subject'),
-  message: z.string().min(10, 'Message should be at least 10 characters'),
-});
+import { useLanguage } from '../context/LanguageContext';
 
 export default function ContactPage() {
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm({ resolver: zodResolver(contactSchema) });
+  const { t } = useLanguage();
+  const [sent, setSent] = useState(false);
 
-  const onSubmit = async () => {
-    await new Promise((r) => setTimeout(r, 300));
-    toast.success('Thank you! Your inquiry has been recorded.');
-    reset();
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setSent(true);
+    toast.success('Message received by Citizen Support.');
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F2E8]">
+    <div className="min-h-screen flex flex-col bg-[#070B0E] text-[#F1F5F9]">
       <Navbar />
-      <main className="flex-1">
-        <PageTransition>
-          <section className="bg-[#DCE3C8] border-b border-[#B7C5A5] py-16">
-            <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#405B43]">
-                Contact &amp; Support
-              </p>
-              <h1 className="font-heading mt-2 text-5xl font-extrabold uppercase text-[#293F30] sm:text-6xl">
-                We Are Here to Help Citizens Navigate Clearly.
-              </h1>
-            </div>
-          </section>
+      <PageTransition className="flex-1 mx-auto w-full max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="space-y-3 mb-10">
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#10B981]">
+            {t.publicNav.contact}
+          </p>
+          <h1 className="font-display text-4xl font-bold text-[#F1F5F9] sm:text-5xl">
+            Citizen Support Desk
+          </h1>
+          <p className="text-sm text-[#94A3B8]">
+            Questions about scheme records, document OCR, or accessibility? Reach our team.
+          </p>
+        </div>
 
-          <section className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8 grid gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-5 space-y-4">
-              <h2 className="font-heading text-3xl font-bold text-[#293F30]">Get in Touch</h2>
-              <p className="text-sm leading-relaxed text-[#30352F]">
-                Have feedback on scheme listings, accessibility, or language support? Send us a note
-                and our citizen-support team will review it.
-              </p>
-              <div className="rounded-2xl border border-[#B7C5A5] bg-[#E8EDDC]/70 p-5 text-xs space-y-2 text-[#293F30]">
-                <p><span className="font-bold">Support Hours:</span> Mon–Sat, 9:00 AM – 6:00 PM IST</p>
-                <p><span className="font-bold">Languages:</span> English, Hindi, Telugu</p>
-              </div>
-            </div>
-
-            <form
-              onSubmit={handleSubmit(onSubmit)}
-              className="lg:col-span-7 rounded-3xl border border-[#B7C5A5] bg-[#E8EDDC]/55 p-6 sm:p-8 space-y-4"
-              noValidate
-            >
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormField label="Your Name" error={errors.name?.message} required>
-                  <input
-                    type="text"
-                    {...register('name')}
-                    className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
-                  />
-                </FormField>
-                <FormField label="Email Address" error={errors.email?.message} required>
-                  <input
-                    type="email"
-                    {...register('email')}
-                    className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
-                  />
-                </FormField>
-              </div>
-
-              <FormField label="Subject" error={errors.subject?.message} required>
-                <input
-                  type="text"
-                  {...register('subject')}
-                  className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
-                />
-              </FormField>
-
-              <FormField label="Message" error={errors.message?.message} required>
-                <textarea
-                  rows={4}
-                  {...register('message')}
-                  className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
-                />
-              </FormField>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="inline-flex items-center gap-2 rounded-full bg-[#405B43] px-6 py-3 text-sm font-semibold text-[#F5F2E8] hover:bg-[#293F30] disabled:opacity-60"
-              >
-                <Send className="h-4 w-4" />
-                {isSubmitting ? 'Sending...' : 'Send Message'}
-              </button>
-            </form>
-          </section>
-        </PageTransition>
-      </main>
+        <form onSubmit={handleSubmit} className="rounded-3xl border border-white/10 bg-[#121B20] p-8 space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <input type="text" required placeholder="Full Name" className="rounded-xl border border-white/15 bg-[#0D1418] px-4 py-3 text-sm text-[#F1F5F9] focus:border-[#10B981] focus:outline-none" />
+            <input type="email" required placeholder="Email Address" className="rounded-xl border border-white/15 bg-[#0D1418] px-4 py-3 text-sm text-[#F1F5F9] focus:border-[#10B981] focus:outline-none" />
+          </div>
+          <textarea rows={4} required placeholder="How can we help?" className="w-full rounded-xl border border-white/15 bg-[#0D1418] px-4 py-3 text-sm text-[#F1F5F9] focus:border-[#10B981] focus:outline-none" />
+          <button type="submit" className="inline-flex items-center gap-2 rounded-full bg-[#10B981] px-6 py-3 text-xs font-bold text-[#070B0E] hover:bg-[#34D399]">
+            {sent ? <Mail className="h-4 w-4" /> : <Send className="h-4 w-4" />}
+            {sent ? 'Message Sent' : 'Send Message'}
+          </button>
+        </form>
+      </PageTransition>
       <Footer />
     </div>
   );

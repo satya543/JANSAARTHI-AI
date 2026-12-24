@@ -2,11 +2,10 @@ import crypto from 'node:crypto';
 import { connect } from './db.mjs';
 import { requireVars } from './env.mjs';
 
-requireVars(['DATABASE_URL', 'GEMINI_EMBED_API_KEY']);
+requireVars(['DATABASE_URL', 'JINA_EMBEDDINGS_API_KEY']);
 
 const SCHEMES_URL = 'https://india-schemes.pages.dev/api/schemes.json';
-const EMBED_URL =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:batchEmbedContents';
+const EMBED_URL = 'https://api.jina.ai/v1/embeddings';
 
 const args = process.argv.slice(2);
 const embedLimitArg = args.find((a) => a.startsWith('--embed-limit='));
@@ -25,25 +24,25 @@ function sha256(obj) {
 }
 
 async function batchEmbed(texts, retries = 3) {
-  const requests = texts.map((text) => ({
-    model: 'models/gemini-embedding-001',
-    content: { parts: [{ text: text.slice(0, 4000) }] },
-    outputDimensionality: 768,
-  }));
-
   for (let attempt = 1; attempt <= retries; attempt++) {
     const res = await fetch(EMBED_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-goog-api-key': process.env.GEMINI_EMBED_API_KEY,
+        Authorization: `Bearer ${process.env.JINA_EMBEDDINGS_API_KEY}`,
       },
-      body: JSON.stringify({ requests }),
+      body: JSON.stringify({
+        model: 'jina-embeddings-v3',
+        task: 'retrieval.passage',
+        dimensions: 1024,
+        normalized: true,
+        input: texts.map((t) => t.slice(0, 4000)),
+      }),
     });
 
     if (res.ok) {
       const json = await res.json();
-      return (json.embeddings || []).map((e) => e.values);
+      return (json.data || []).map((e) => e.embedding);
     }
 
     const body = await res.text();
@@ -53,7 +52,7 @@ async function batchEmbed(texts, retries = 3) {
       await new Promise((r) => setTimeout(r, waitMs));
       continue;
     }
-    throw new Error(`Gemini batchEmbedContents HTTP ${res.status}: ${body.slice(0, 300)}`);
+    throw new Error(`Jina Embeddings HTTP ${res.status}: ${body.slice(0, 300)}`);
   }
 }
 
@@ -186,13 +185,13 @@ async function main() {
       }
     }
 
-    console.log(`3. Generating Gemini 768-dim embeddings (limit=${EMBED_LIMIT}) for unembedded/changed schemes...`);
+    console.log(`3. Generating Jina 1024-dim embeddings (limit=${EMBED_LIMIT}) for unembedded/changed schemes...`);
     const toEmbed = await client.query(
       `
       SELECT s.id, s.name, s.ministry, s.level, s.state, s.category, s.description, s.content_hash
       FROM public.schemes s
       LEFT JOIN public.scheme_embeddings se
-        ON se.scheme_id = s.id AND se.chunk_index = 0 AND se.embedding_model = 'gemini-embedding-001'
+        ON se.scheme_id = s.id AND se.chunk_index = 0 AND se.embedding_model = 'jina-embeddings-v3'
       WHERE se.id IS NULL OR se.content_hash <> s.content_hash
       ORDER BY s.created_at ASC
       LIMIT $1
@@ -211,7 +210,7 @@ async function main() {
         const vectors = await batchEmbed(texts);
         for (let j = 0; j < slice.length; j++) {
           const vec = vectors[j];
-          if (!vec || vec.length !== 768) {
+          if (!vec || vec.length !== 1024) {
             failed++;
             continue;
           }
@@ -219,12 +218,15 @@ async function main() {
             `
             INSERT INTO public.scheme_embeddings (
               scheme_id, chunk_index, chunk_text, embedding,
-              embedding_model, embedding_dimensions, content_hash
+              embedding_provider, embedding_model, embedding_version,
+              embedding_dimensions, content_hash
             )
-            VALUES ($1, 0, $2, $3::halfvec, 'gemini-embedding-001', 768, $4)
+            VALUES ($1, 0, $2, $3::halfvec(1024), 'jina', 'jina-embeddings-v3', 'v3', 1024, $4)
             ON CONFLICT (scheme_id, chunk_index, embedding_model) DO UPDATE SET
               chunk_text = EXCLUDED.chunk_text,
               embedding = EXCLUDED.embedding,
+              embedding_provider = 'jina',
+              embedding_version = 'v3',
               content_hash = EXCLUDED.content_hash,
               generated_at = NOW()
             `,

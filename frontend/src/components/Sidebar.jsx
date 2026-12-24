@@ -22,7 +22,7 @@ export default function Sidebar({ open, onClose }) {
 
   const groups = [
     {
-      heading: 'Overview',
+      heading: t.nav.workspace,
       items: [{ to: '/dashboard', label: t.nav.dashboard, icon: LayoutDashboard }],
     },
     {
@@ -36,7 +36,7 @@ export default function Sidebar({ open, onClose }) {
       heading: 'AI & Discovery',
       items: [
         { to: '/assistant', label: t.nav.assistant, icon: Bot },
-        { to: '/assistant/history', label: 'Chat History', icon: MessageSquareText },
+        { to: '/assistant/history', label: t.nav.chatHistory, icon: MessageSquareText },
         { to: '/schemes', label: t.nav.schemes, icon: Compass },
         { to: '/compare', label: t.nav.compare, icon: GitCompare },
       ],
@@ -57,16 +57,16 @@ export default function Sidebar({ open, onClose }) {
   ];
 
   const navContent = (
-    <div className="flex h-full flex-col justify-between py-5 px-3.5 bg-[#F5F2E8] overflow-y-auto">
+    <div className="flex h-full flex-col justify-between py-5 px-3.5 bg-[#0D1418] overflow-y-auto">
       <div className="space-y-5">
         <div className="flex items-center justify-between px-3 lg:hidden">
-          <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#405B43]">
-            Citizen Workspace
+          <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#10B981]">
+            {t.nav.workspace}
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-1 text-[#293F30] hover:bg-[#DCE3C8]"
+            className="rounded-full p-1 text-[#F1F5F9] hover:bg-[#121B20]"
             aria-label="Close sidebar"
           >
             <X className="h-4 w-4" />
@@ -75,7 +75,7 @@ export default function Sidebar({ open, onClose }) {
 
         {groups.map((group) => (
           <div key={group.heading} className="space-y-1">
-            <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#405B43]/75">
+            <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#94A3B8]/70">
               {group.heading}
             </p>
             {group.items.map((item) => {
@@ -89,8 +89,8 @@ export default function Sidebar({ open, onClose }) {
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition-all ${
                       isActive
-                        ? 'bg-[#293F30] text-[#F5F2E8] shadow-xs'
-                        : 'text-[#30352F] hover:bg-[#E8EDDC] hover:text-[#293F30]'
+                        ? 'bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30'
+                        : 'text-[#94A3B8] hover:bg-[#121B20] hover:text-[#F1F5F9]'
                     }`
                   }
                 >
@@ -103,33 +103,30 @@ export default function Sidebar({ open, onClose }) {
         ))}
       </div>
 
-      <div className="mt-6 rounded-2xl border border-[#B7C5A5] bg-[#DCE3C8]/75 p-4 text-xs text-[#293F30]">
-        <div className="flex items-center gap-1.5 font-semibold">
-          <ShieldCheck className="h-4 w-4 text-[#405B43]" />
+      <div className="mt-6 rounded-2xl border border-[#10B981]/25 bg-[#121B20] p-4 text-xs text-[#94A3B8]">
+        <div className="flex items-center gap-1.5 font-semibold text-[#10B981]">
+          <ShieldCheck className="h-4 w-4" />
           <span>Official Verification</span>
         </div>
-        <p className="mt-1.5 text-[#30352F]/85 leading-relaxed">
-          Always confirm final submissions on official{' '}
-          <code className="font-mono font-semibold">.gov.in</code> portals.
-        </p>
+        <p className="mt-1.5 leading-relaxed">{t.nav.officialNotice}</p>
       </div>
     </div>
   );
 
   return (
     <>
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-[#B7C5A5]/70 bg-[#F5F2E8]">
+      <aside className="hidden lg:block w-64 shrink-0 border-r border-white/10 bg-[#0D1418]">
         {navContent}
       </aside>
 
       {open && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-[#293F30]/35 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
             onClick={onClose}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-68 max-w-xs border-r border-[#B7C5A5] bg-[#F5F2E8] shadow-2xl">
+          <aside className="relative z-10 w-68 max-w-xs border-r border-white/10 bg-[#0D1418] shadow-2xl">
             {navContent}
           </aside>
         </div>

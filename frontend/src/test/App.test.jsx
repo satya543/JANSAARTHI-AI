@@ -30,9 +30,11 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
     const langSelect = screen.getByLabelText('Select Language');
     fireEvent.change(langSelect, { target: { value: 'hi' } });
     expect(screen.getByText(/सरकारी सेवाएं।/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/योजनाएं देखें/i).length).toBeGreaterThan(0);
 
     fireEvent.change(langSelect, { target: { value: 'te' } });
     expect(screen.getByText(/ప్రభుత్వ సేవలు\./i)).toBeInTheDocument();
+    expect(screen.getAllByText(/పథకాలు చూడండి/i).length).toBeGreaterThan(0);
   });
 
   it('renders public pages (/how-it-works, /about, /resources, /contact)', () => {

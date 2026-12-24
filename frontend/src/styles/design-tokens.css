@@ -1,34 +1,33 @@
 :root {
-  /* Core Editorial Civic Palette */
-  --color-pale-sage: #DCE3C8;
-  --color-warm-ivory: #F5F2E8;
-  --color-muted-forest: #405B43;
-  --color-deep-forest: #293F30;
-  --color-soft-sage: #B7C5A5;
-  --color-light-sage: #E8EDDC;
-  --color-muted-charcoal: #30352F;
-  --color-secondary-beige: #D8D0BD;
-  --color-white: #FFFFFF;
+  /* V2 Obsidian Atelier & Luminous Emerald Palette */
+  --color-bg: #070B0E;
+  --color-bg-elevated: #0D1418;
+  --color-surface: #121B20;
+  --color-surface-hover: #18242B;
+  --color-surface-light: #F7F9F8;
 
-  /* Semantic Aliases */
-  --bg-primary: var(--color-pale-sage);
-  --bg-surface: var(--color-warm-ivory);
-  --bg-secondary: var(--color-light-sage);
-  --text-heading: var(--color-deep-forest);
-  --text-body: var(--color-muted-charcoal);
-  --btn-primary: var(--color-muted-forest);
-  --btn-primary-hover: var(--color-deep-forest);
-  --border-subtle: var(--color-soft-sage);
-  --border-warm: var(--color-secondary-beige);
+  --color-primary: #10B981;
+  --color-primary-hover: #34D399;
+  --color-secondary: #064E3B;
+  --color-accent: #F59E0B;
+
+  --color-text: #F1F5F9;
+  --color-text-muted: #94A3B8;
+  --color-text-dark: #0F172A;
+
+  --color-border: rgba(148, 163, 184, 0.16);
+  --color-border-glow: rgba(16, 185, 129, 0.38);
+
+  --color-success: #10B981;
+  --color-warning: #F59E0B;
+  --color-error: #EF4444;
 
   /* Typography */
-  --font-display: 'Archivo Black', 'Barlow Condensed', system-ui, sans-serif;
-  --font-heading: 'Barlow Condensed', 'Archivo Black', system-ui, sans-serif;
-  --font-body: 'Manrope', 'DM Sans', system-ui, -apple-system, sans-serif;
-  --font-editorial: 'Cormorant Garamond', Georgia, serif;
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-editorial: 'Instrument Serif', Georgia, serif;
 
-  /* Motion Curves */
-  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration-slow: 800ms;
-  --duration-medium: 450ms;
+  /* Motion */
+  --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
 }
