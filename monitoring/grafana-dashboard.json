@@ -1,0 +1,126 @@
+{
+  "title": "JANSAARTHI-AI Backend Observability",
+  "uid": "jansaarthi-backend-v1",
+  "tags": ["jansaarthi", "fastapi", "supabase", "ai"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Service & Supabase Availability",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "jansaarthi_service_up", "legendFormat": "Backend Up" },
+        { "expr": "jansaarthi_database_up", "legendFormat": "Supabase Up" },
+        { "expr": "jansaarthi_ai_service_up", "legendFormat": "AI Engine Up" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "HTTP Traffic (req/s)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 9, "x": 6, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum by (route) (rate(jansaarthi_http_requests_total[1m]))",
+          "legendFormat": "{{route}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "HTTP Error Rate (4xx / 5xx)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 9, "x": 15, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(jansaarthi_http_errors_total[1m]))",
+          "legendFormat": "HTTP {{status}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "API Latency (p50 / p95 / p99)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(jansaarthi_http_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(jansaarthi_http_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p95"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(jansaarthi_http_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p99"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Supabase Operation Latency (p95)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, operation, table) (rate(jansaarthi_supabase_operation_duration_seconds_bucket[5m])))",
+          "legendFormat": "{{operation}} {{table}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "AI Service Latency (p95) & Failures",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, operation) (rate(jansaarthi_ai_service_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "p95 {{operation}}"
+        },
+        {
+          "expr": "sum by (operation, reason) (rate(jansaarthi_ai_service_failures_total[5m]))",
+          "legendFormat": "fail {{operation}} ({{reason}})"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Document Processing, OCR & Upload Failures",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, operation) (rate(jansaarthi_document_processing_duration_seconds_bucket[5m])))",
+          "legendFormat": "doc p95 {{operation}}"
+        },
+        {
+          "expr": "sum by (reason) (rate(jansaarthi_ocr_failures_total[5m]))",
+          "legendFormat": "ocr_fail {{reason}}"
+        },
+        {
+          "expr": "sum by (reason) (rate(jansaarthi_upload_failures_total[5m]))",
+          "legendFormat": "upload_fail {{reason}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Eligibility Assessments by Outcome",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 24 },
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(jansaarthi_eligibility_assessments_total[5m]))",
+          "legendFormat": "{{status}}"
+        }
+      ]
+    }
+  ]
+}

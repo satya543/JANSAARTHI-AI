@@ -1,0 +1,74 @@
+# Prometheus / Grafana Cloud alert rules for JANSAARTHI-AI Backend
+
+groups:
+  - name: jansaarthi_backend_alerts
+    interval: 30s
+    rules:
+      - alert: BackendHighErrorRate
+        expr: |
+          (
+            sum(rate(jansaarthi_http_errors_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(jansaarthi_http_requests_total[5m])), 0.001)
+          ) > 0.05
+        for: 3m
+        labels:
+          severity: critical
+          service: jansaarthi-ai-backend
+        annotations:
+          summary: "High 5xx HTTP error rate (> 5%)"
+          description: "JANSAARTHI-AI backend 5xx error rate exceeded 5% over the last 5 minutes."
+
+      - alert: BackendHighLatencyP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(jansaarthi_http_request_duration_seconds_bucket[5m])) by (le)
+          ) > 1.5
+        for: 5m
+        labels:
+          severity: warning
+          service: jansaarthi-ai-backend
+        annotations:
+          summary: "High API p95 latency (> 1.5s)"
+          description: "p95 HTTP request latency has stayed above 1.5 seconds for 5 minutes."
+
+      - alert: SupabaseDatabaseUnavailable
+        expr: jansaarthi_database_up == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: jansaarthi-ai-backend
+        annotations:
+          summary: "Supabase database is unavailable"
+          description: "Backend health probes cannot reach Supabase PostgREST for over 2 minutes."
+
+      - alert: AIServiceFailuresHigh
+        expr: sum(rate(jansaarthi_ai_service_failures_total[5m])) > 0.2
+        for: 3m
+        labels:
+          severity: warning
+          service: jansaarthi-ai-backend
+        annotations:
+          summary: "Elevated AI service failure rate"
+          description: "Calls from the backend to the AI engine are failing repeatedly."
+
+      - alert: DocumentUploadFailuresSpike
+        expr: sum(rate(jansaarthi_upload_failures_total[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          service: jansaarthi-ai-backend
+        annotations:
+          summary: "Document upload failures detected"
+          description: "Citizen document uploads are failing validation or Supabase Storage writes."
+
+      - alert: DocumentOCRFailuresSpike
+        expr: sum(rate(jansaarthi_ocr_failures_total[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          service: jansaarthi-ai-backend
+        annotations:
+          summary: "Document OCR/processing failures detected"
+          description: "Document processing calls to the AI engine are failing."
