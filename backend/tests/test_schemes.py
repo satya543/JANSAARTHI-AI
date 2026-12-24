@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from bson import ObjectId
+from uuid import uuid4
 
 from tests.helpers import register_and_headers
 
 
 async def _first_scheme_ids(db):
     docs = await db["schemes"].find({}).to_list(length=10)
-    return [str(doc["_id"]) for doc in docs]
+    return [str(doc["id"]) for doc in docs]
 
 
 async def test_list_search_filter_and_pagination(client, seeded_db):
@@ -62,9 +62,13 @@ async def test_get_scheme_by_id_and_slug(client, seeded_db):
     assert by_slug.json()["slug"] == "pm-kisan"
     assert by_slug.json()["state"] == "central"
 
-    missing = await client.get(f"/api/v1/schemes/{ObjectId()}", headers=headers)
+    missing = await client.get(f"/api/v1/schemes/{uuid4()}", headers=headers)
     assert missing.status_code == 404
     assert missing.json()["error_code"] == "scheme_not_found"
+
+    sources = await client.get("/api/v1/schemes/pm-kisan/sources", headers=headers)
+    assert sources.status_code == 200
+    assert sources.json()["official_url"] == "https://pmkisan.gov.in"
 
     bad_slug = await client.get("/api/v1/schemes/does-not-exist", headers=headers)
     assert bad_slug.status_code == 404

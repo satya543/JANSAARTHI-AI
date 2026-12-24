@@ -139,7 +139,7 @@ async def test_checklist_errors_and_ownership(client, seeded_db):
     )
     assert missing_scheme.status_code == 404
     missing_checklist = await client.get(
-        "/api/v1/checklists/000000000000000000000000", headers=headers_a
+        "/api/v1/checklists/00000000-0000-0000-0000-000000000000", headers=headers_a
     )
     assert missing_checklist.status_code == 404
     invalid_id = await client.get("/api/v1/checklists/not-an-id", headers=headers_a)

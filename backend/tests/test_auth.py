@@ -1,14 +1,15 @@
-"""Authentication, JWT and password storage tests."""
+"""Authentication and Supabase Auth JWT verification tests."""
 
 from __future__ import annotations
 
 from datetime import timedelta
+from uuid import UUID
 
 import pytest
 
-from app.core.security import create_access_token
 from app.core.config import Settings
 from tests.helpers import DEFAULT_PASSWORD, auth_headers, register_user
+from tests.supabase_mock import mint_supabase_jwt
 
 
 async def test_register_returns_token_and_safe_user(client):
@@ -33,7 +34,8 @@ async def test_register_returns_token_and_safe_user(client):
     assert user["is_active"] is True
     assert "password" not in user
     assert "password_hash" not in user
-    assert "id" in user and len(user["id"]) == 24
+    # Supabase Auth IDs are canonical UUIDs.
+    UUID(user["id"])
 
 
 async def test_register_duplicate_email_conflict(client):
@@ -84,20 +86,18 @@ async def test_register_rejects_unknown_fields(client):
         },
     )
     assert response.status_code == 422
-    # Validation errors never echo the submitted password.
     assert DEFAULT_PASSWORD not in response.text
 
 
-async def test_password_is_hashed_and_never_plaintext(client, db):
+async def test_profile_table_never_stores_passwords(client, db):
     await register_user(client, email="hash@example.com", password="MySecretPass123")
     doc = await db["users"].find_one({"email": "hash@example.com"})
     assert doc is not None
-    assert doc["password_hash"] != "MySecretPass123"
-    assert doc["password_hash"].startswith("$argon2")
     assert "password" not in doc
+    assert "password_hash" not in doc
 
 
-async def test_login_success_and_case_insensitive_email(client):
+async def test_login_logout_and_case_insensitive_email(client):
     await register_user(client, email="login@example.com")
     response = await client.post(
         "/api/v1/auth/login",
@@ -106,9 +106,18 @@ async def test_login_success_and_case_insensitive_email(client):
     assert response.status_code == 200
     body = response.json()
     assert body["user"]["email"] == "login@example.com"
-    me = await client.get("/api/v1/auth/me", headers=auth_headers(body["access_token"]))
+    headers = auth_headers(body["access_token"])
+
+    me = await client.get("/api/v1/auth/me", headers=headers)
     assert me.status_code == 200
     assert me.json()["email"] == "login@example.com"
+
+    logged_out = await client.post("/api/v1/auth/logout", headers=headers)
+    assert logged_out.status_code == 200
+    assert "logged out" in logged_out.json()["message"].lower()
+
+    after_logout = await client.get("/api/v1/auth/me", headers=headers)
+    assert after_logout.status_code == 401
 
 
 async def test_login_invalid_credentials(client):
@@ -146,25 +155,37 @@ async def test_me_requires_valid_token(client):
     assert wrong_scheme.status_code == 401
 
 
-async def test_tampered_and_expired_tokens_rejected(client, settings: Settings):
+async def test_tampered_expired_and_invalid_claims_rejected(client, settings: Settings):
     data = await register_user(client, email="token@example.com")
     token = data["access_token"]
     tampered = token[:-3] + ("abc" if not token.endswith("abc") else "xyz")
     response = await client.get("/api/v1/auth/me", headers=auth_headers(tampered))
     assert response.status_code == 401
 
-    expired_token, _ = create_access_token(
+    expired_token, _ = mint_supabase_jwt(
         data["user"]["id"], settings, expires_delta=timedelta(seconds=-5)
     )
     expired = await client.get("/api/v1/auth/me", headers=auth_headers(expired_token))
     assert expired.status_code == 401
     assert expired.json()["error_code"] == "token_expired"
 
+    bad_role_token, _ = mint_supabase_jwt(data["user"]["id"], settings, role="anon")
+    bad_role = await client.get("/api/v1/auth/me", headers=auth_headers(bad_role_token))
+    assert bad_role.status_code == 401
+    assert bad_role.json()["error_code"] == "invalid_token"
+
+    bad_iss_token, _ = mint_supabase_jwt(
+        data["user"]["id"], settings, issuer="https://evil.example/issuer"
+    )
+    bad_iss = await client.get("/api/v1/auth/me", headers=auth_headers(bad_iss_token))
+    assert bad_iss.status_code == 401
+    assert bad_iss.json()["error_code"] == "invalid_token"
+
 
 async def test_token_signed_with_other_secret_rejected(client, settings: Settings):
     data = await register_user(client, email="othersecret@example.com")
-    other_settings = settings.model_copy(update={"jwt_secret_key": "x" * 48})
-    token, _ = create_access_token(data["user"]["id"], other_settings)
+    other_settings = settings.model_copy(update={"supabase_jwt_secret": "x" * 48})
+    token, _ = mint_supabase_jwt(data["user"]["id"], other_settings)
     response = await client.get("/api/v1/auth/me", headers=auth_headers(token))
     assert response.status_code == 401
     assert response.json()["error_code"] == "invalid_token"
@@ -172,10 +193,8 @@ async def test_token_signed_with_other_secret_rejected(client, settings: Setting
 
 async def test_deactivated_account_rejected(client, db):
     data = await register_user(client, email="inactive@example.com")
-    from bson import ObjectId
-
     await db["users"].update_one(
-        {"_id": ObjectId(data["user"]["id"])}, {"$set": {"is_active": False}}
+        {"id": data["user"]["id"]}, {"$set": {"is_active": False}}
     )
     login = await client.post(
         "/api/v1/auth/login",

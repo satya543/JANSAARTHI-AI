@@ -1,8 +1,7 @@
-"""Pytest fixtures: isolated settings, in-memory MongoDB and mocked AI service."""
+"""Pytest fixtures: isolated settings, in-memory Supabase doubles, and mocked AI."""
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any, AsyncIterator
 
 import httpx
@@ -10,40 +9,64 @@ import pytest
 
 from app.core.config import Settings
 from app.core.database import get_db
-from app.core.deps import get_ai_service
+from app.core.deps import get_ai_service, get_auth_adapter, get_storage
 from app.main import create_app
 from app.services.seed import seed_schemes
 from tests.fake_ai import FakeAIService
-from tests.mongomock_async import AsyncMockDatabase
+from tests.supabase_mock import (
+    FakeSupabaseAuthAdapter,
+    FakeSupabaseDatabase,
+    FakeSupabaseStorage,
+)
 
-TEST_JWT_SECRET = "test-only-jwt-secret-key-0123456789abcdef"
+TEST_JWT_SECRET = "test-only-supabase-jwt-secret-key-0123456789abcdef"
 
 
 @pytest.fixture
-def settings(tmp_path: Path) -> Settings:
+def settings() -> Settings:
     return Settings(
         _env_file=None,
         app_env="test",
         app_debug=False,
-        jwt_secret_key=TEST_JWT_SECRET,
-        jwt_access_token_expire_minutes=30,
-        mongodb_uri="mongodb://127.0.0.1:27017",
-        mongodb_db_name="jansaarthi_test",
-        upload_dir=tmp_path / "uploads",
+        supabase_url="https://test-project.supabase.co",
+        supabase_anon_key="test-anon-key",
+        supabase_service_role_key="test-service-role-key",
+        supabase_jwt_secret=TEST_JWT_SECRET,
+        supabase_storage_bucket="citizen-documents",
         max_upload_size_bytes=1_000_000,
-        allowed_upload_content_types=["application/pdf", "image/jpeg", "image/png", "image/webp"],
+        allowed_upload_content_types=[
+            "application/pdf",
+            "image/jpeg",
+            "image/jpg",
+            "image/png",
+        ],
         ai_service_base_url="http://ai.test",
+        ai_service_path_prefix="/api/v1",
         ai_service_timeout_seconds=0.5,
         ai_service_api_key="test-ai-key",
         ai_service_enabled=True,
+        ai_service_max_retries=0,
+        ai_service_backoff_seconds=0.0,
         rate_limit_enabled=False,
         auto_seed_schemes=False,
+        metrics_enabled=True,
+        metrics_token=None,
     )
 
 
 @pytest.fixture
-def db() -> AsyncMockDatabase:
-    return AsyncMockDatabase("jansaarthi_test")
+def db() -> FakeSupabaseDatabase:
+    return FakeSupabaseDatabase("jansaarthi_test")
+
+
+@pytest.fixture
+def fake_auth(settings: Settings) -> FakeSupabaseAuthAdapter:
+    return FakeSupabaseAuthAdapter(settings)
+
+
+@pytest.fixture
+def fake_storage(settings: Settings) -> FakeSupabaseStorage:
+    return FakeSupabaseStorage(settings)
 
 
 @pytest.fixture
@@ -52,13 +75,21 @@ def fake_ai() -> FakeAIService:
 
 
 @pytest.fixture
-def app(settings: Settings, db: AsyncMockDatabase, fake_ai: FakeAIService) -> Any:
+def app(
+    settings: Settings,
+    db: FakeSupabaseDatabase,
+    fake_auth: FakeSupabaseAuthAdapter,
+    fake_storage: FakeSupabaseStorage,
+    fake_ai: FakeAIService,
+) -> Any:
     application = create_app(settings)
 
-    async def override_get_db() -> AsyncMockDatabase:
+    async def override_get_db() -> FakeSupabaseDatabase:
         return db
 
     application.dependency_overrides[get_db] = override_get_db
+    application.dependency_overrides[get_auth_adapter] = lambda: fake_auth
+    application.dependency_overrides[get_storage] = lambda: fake_storage
     application.dependency_overrides[get_ai_service] = lambda: fake_ai
     return application
 
@@ -71,6 +102,6 @@ async def client(app: Any) -> AsyncIterator[httpx.AsyncClient]:
 
 
 @pytest.fixture
-async def seeded_db(db: AsyncMockDatabase) -> AsyncMockDatabase:
+async def seeded_db(db: FakeSupabaseDatabase) -> FakeSupabaseDatabase:
     await seed_schemes(db)
     return db

@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import base64
-from pathlib import Path
-
-from bson import ObjectId
+from uuid import uuid4
 
 from app.core.exceptions import AIServiceError, AIServiceTimeoutError
 from tests.helpers import (
@@ -16,7 +14,7 @@ from tests.helpers import (
 )
 
 
-async def test_upload_list_get_delete_document(client, settings, db):
+async def test_upload_list_get_delete_document(client, fake_storage):
     data, headers = await register_and_headers(client, email="docs@example.com")
     created = await upload_document(client, headers)
     doc_id = created["id"]
@@ -30,15 +28,30 @@ async def test_upload_list_get_delete_document(client, settings, db):
     assert "storage_path" not in created
     assert "stored_filename" not in created
 
-    # File is stored privately under upload_dir/<user_id>/<uuid>.pdf
-    user_dir = Path(settings.upload_dir) / data["user"]["id"]
-    files = list(user_dir.glob("*.pdf"))
-    assert len(files) == 1
-    assert files[0].name != "aadhaar.pdf"
+    # File is stored privately under <user_id>/<document_id>/<uuid>.pdf in Supabase Storage
+    prefix = f"{data['user']['id']}/{doc_id}/"
+    stored_keys = [k for k in fake_storage.objects if k.startswith(prefix)]
+    assert len(stored_keys) == 1
+    assert not stored_keys[0].endswith("aadhaar.pdf")
 
-    # Uploaded documents are not publicly served.
-    public = await client.get(f"/uploads/{data['user']['id']}/{files[0].name}")
+    # Uploaded documents are never publicly served.
+    public = await client.get(f"/uploads/{stored_keys[0]}")
     assert public.status_code == 404
+
+    # Signed download URL works for owner.
+    dl = await client.get(f"/api/v1/documents/{doc_id}/download", headers=headers)
+    assert dl.status_code == 200
+    assert dl.json()["fileUrl"].startswith("https://test-project.supabase.co/storage/v1/object/sign/")
+
+    # Processing status & version history endpoints work.
+    status_resp = await client.get(f"/api/v1/documents/{doc_id}/status", headers=headers)
+    assert status_resp.status_code == 200
+    assert status_resp.json()["status"] == "uploaded"
+
+    versions = await client.get(f"/api/v1/documents/{doc_id}/versions", headers=headers)
+    assert versions.status_code == 200
+    assert len(versions.json()) == 1
+    assert versions.json()[0]["version_number"] == 1
 
     listing = await client.get("/api/v1/documents/", headers=headers)
     assert listing.status_code == 200
@@ -54,7 +67,7 @@ async def test_upload_list_get_delete_document(client, settings, db):
     deleted = await client.delete(f"/api/v1/documents/{doc_id}", headers=headers)
     assert deleted.status_code == 200
     assert "deleted" in deleted.json()["message"].lower()
-    assert not files[0].exists()
+    assert stored_keys[0] not in fake_storage.objects
 
     after = await client.get(f"/api/v1/documents/{doc_id}", headers=headers)
     assert after.status_code == 404
@@ -134,7 +147,7 @@ async def test_upload_validation(client, settings):
     assert listing.json()["total"] == 0
 
 
-async def test_upload_sanitizes_filename(client, settings):
+async def test_upload_sanitizes_filename(client, fake_storage):
     data, headers = await register_and_headers(client, email="traversal@example.com")
     response = await client.post(
         "/api/v1/documents/upload",
@@ -146,11 +159,11 @@ async def test_upload_sanitizes_filename(client, settings):
     assert "/" not in body["original_filename"]
     assert ".." not in body["original_filename"]
     assert body["original_filename"] == "evil name.pdf"
-    # Stored file remains inside the user's directory.
-    user_dir = (Path(settings.upload_dir) / data["user"]["id"]).resolve()
-    stored = list(user_dir.iterdir())
+    # Stored object path remains inside the user's namespace.
+    prefix = f"{data['user']['id']}/"
+    stored = [k for k in fake_storage.objects if k.startswith(prefix)]
     assert len(stored) == 1
-    assert stored[0].resolve().parent == user_dir
+    assert ".." not in stored[0]
 
 
 async def test_document_ownership_isolation(client):
@@ -174,11 +187,11 @@ async def test_document_ownership_isolation(client):
 
 async def test_invalid_document_identifiers(client):
     _, headers = await register_and_headers(client, email="ids@example.com")
-    invalid = await client.get("/api/v1/documents/not-an-objectid", headers=headers)
+    invalid = await client.get("/api/v1/documents/not-a-uuid", headers=headers)
     assert invalid.status_code == 400
-    assert invalid.json()["error_code"] == "invalid_object_id"
+    assert invalid.json()["error_code"] == "invalid_id"
 
-    missing = await client.get(f"/api/v1/documents/{ObjectId()}", headers=headers)
+    missing = await client.get(f"/api/v1/documents/{uuid4()}", headers=headers)
     assert missing.status_code == 404
 
 
@@ -341,11 +354,10 @@ async def test_ai_endpoints_enforce_ownership(client, fake_ai):
     assert fake_ai.calls == []
 
 
-async def test_ai_processing_missing_file_returns_404(client, fake_ai, settings):
+async def test_ai_processing_missing_file_returns_404(client, fake_ai, fake_storage):
     _, headers = await register_and_headers(client, email="ai-missing@example.com")
     doc = await upload_document(client, headers)
-    for file_path in (Path(settings.upload_dir) / doc["user_id"]).glob("*"):
-        file_path.unlink()
+    fake_storage.objects.clear()
     response = await client.post(f"/api/v1/documents/{doc['id']}/process", headers=headers)
     assert response.status_code == 404
     assert response.json()["error_code"] == "document_file_missing"

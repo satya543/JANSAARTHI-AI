@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from bson import ObjectId
+from uuid import UUID
 
 from tests.helpers import (
     auth_headers,
@@ -36,7 +36,7 @@ async def test_create_list_get_application(client, seeded_db, db):
     assert app["form_data"]["bank_account"] == "XXXX1234"
     assert app["notes"] == "My PM-KISAN application"
     assert app["submitted_at"] is None
-    assert len(app["id"]) == 24
+    UUID(app["id"])
 
     listing = await client.get("/api/v1/applications/", headers=headers)
     assert listing.status_code == 200
@@ -66,7 +66,7 @@ async def test_create_list_get_application(client, seeded_db, db):
     assert history.json()[0]["to_status"] == "draft"
 
     # A notification is created for the draft.
-    notifications = await db["notifications"].find({"user_id": ObjectId(data["user"]["id"])}).to_list(10)
+    notifications = await db["notifications"].find({"user_id": data["user"]["id"]}).to_list(10)
     assert len(notifications) == 1
     assert notifications[0]["category"] == "application"
 
@@ -86,7 +86,7 @@ async def test_create_application_validation(client, seeded_db):
 
     invalid_doc = await _create_application(client, headers, documents=["not-an-id"])
     assert invalid_doc.status_code == 400
-    assert invalid_doc.json()["error_code"] == "invalid_object_id"
+    assert invalid_doc.json()["error_code"] == "invalid_id"
 
     unknown_field = await client.post(
         "/api/v1/applications/",
@@ -182,7 +182,7 @@ async def test_admin_review_and_documents_required_flow(client, seeded_db, db):
 
     # Promote the user to admin in the database and re-login for clarity.
     await db["users"].update_one(
-        {"_id": ObjectId(data["user"]["id"])}, {"$set": {"role": "admin"}}
+        {"id": data["user"]["id"]}, {"$set": {"role": "admin"}}
     )
     login = await client.post(
         "/api/v1/auth/login",

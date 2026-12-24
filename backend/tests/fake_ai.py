@@ -7,6 +7,10 @@ from typing import Any
 from app.schemas.ai import (
     AIChatRequest,
     AIChatResult,
+    AICompareRequest,
+    AICompareResult,
+    AIDraftLetterRequest,
+    AIDraftLetterResult,
     AIExplainRequest,
     AIExplainResult,
     AIExtractRequest,
@@ -88,4 +92,22 @@ class FakeAIService(AIServiceProtocol):
             language=payload.language,
             suggestions=["Check eligibility", "Upload documents"],
             provider="fake-ai",
+        )
+
+    async def compare_documents(self, payload: AICompareRequest) -> AICompareResult:
+        self.calls.append(("compare_documents", payload))
+        self._maybe_fail()
+        return AICompareResult(
+            versions=[{"document_id": did} for did in payload.document_ids],
+            legal_applicability_notice="Verify latest official gazette.",
+            summary="Documents compared successfully.",
+        )
+
+    async def draft_letter(self, payload: AIDraftLetterRequest) -> AIDraftLetterResult:
+        self.calls.append(("draft_letter", payload))
+        self._maybe_fail()
+        return AIDraftLetterResult(
+            subject=f"Application for {payload.scheme_name}",
+            letter_body="Draft letter body.",
+            language=payload.language,
         )

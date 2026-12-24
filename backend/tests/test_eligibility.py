@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from bson import ObjectId
-
 from tests.helpers import complete_profile, register_and_headers
 
 
@@ -28,7 +26,7 @@ async def test_assess_single_scheme_eligible(client, seeded_db, db):
     assert body["total"] == 1
     assert body["eligible_count"] == 1
     assessment = body["assessments"][0]
-    assert assessment["scheme_id"] == str(pm_kisan["_id"])
+    assert assessment["scheme_id"] == str(pm_kisan["id"])
     assert assessment["scheme_slug"] == "pm-kisan"
     assert assessment["status"] == "eligible"
     assert assessment["eligible"] is True
@@ -39,11 +37,16 @@ async def test_assess_single_scheme_eligible(client, seeded_db, db):
     assert assessment["user_id"] == data["user"]["id"]
 
     stored = await db["eligibility_assessments"].find_one(
-        {"_id": ObjectId(assessment["id"])}
+        {"id": assessment["id"]}
     )
     assert stored is not None
     assert stored["profile_snapshot"]["annual_income"] == 150000
-    assert stored["scheme_id"] == pm_kisan["_id"]
+    assert stored["scheme_id"] == pm_kisan["id"]
+
+    # Retrieve single assessment endpoint
+    fetched = await client.get(f"/api/v1/eligibility/{assessment['id']}", headers=headers)
+    assert fetched.status_code == 200
+    assert fetched.json()["id"] == assessment["id"]
 
 
 async def test_assess_not_eligible_due_to_income(client, seeded_db):
@@ -104,7 +107,7 @@ async def test_assess_all_schemes_and_history(client, seeded_db, db):
 
     pm_kisan = await _scheme(db, "pm-kisan")
     filtered = await client.get(
-        f"/api/v1/eligibility/history?scheme_id={pm_kisan['_id']}", headers=headers
+        f"/api/v1/eligibility/history?scheme_id={pm_kisan['id']}", headers=headers
     )
     assert filtered.status_code == 200
     assert filtered.json()["total"] == 1

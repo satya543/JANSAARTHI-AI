@@ -1,4 +1,4 @@
-"""Configuration, CORS, rate limiting, and safe error-handling tests."""
+"""Configuration, CORS, rate limiting, PII redaction, and safe error tests."""
 
 from __future__ import annotations
 
@@ -6,21 +6,23 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from app.core.config import DEV_JWT_SECRET, DEV_MONGODB_URI, Settings
+from app.core.config import DEV_JWT_SECRET, Settings
 from app.core.database import get_db
-from app.core.deps import get_ai_service
+from app.core.deps import get_ai_service, get_auth_adapter, get_storage
+from app.core.security import redact_pii
 from app.main import create_app
-from tests.helpers import DEFAULT_PASSWORD, register_user
 from tests.fake_ai import FakeAIService
+from tests.helpers import DEFAULT_PASSWORD, register_user
+from tests.supabase_mock import FakeSupabaseAuthAdapter, FakeSupabaseStorage
 
 
 def test_settings_development_defaults():
     settings = Settings(_env_file=None)
     assert settings.app_env == "development"
-    assert settings.mongodb_uri == DEV_MONGODB_URI
-    assert settings.jwt_secret_key == DEV_JWT_SECRET
+    assert settings.supabase_jwt_secret == DEV_JWT_SECRET
     assert "http://localhost:3000" in settings.cors_allow_origins
     assert settings.api_v1_prefix == "/api/v1"
+    assert settings.supabase_storage_bucket == "citizen-documents"
 
 
 def test_settings_env_list_parsing():
@@ -35,19 +37,23 @@ def test_settings_env_list_parsing():
     assert settings.cors_allow_methods == ["GET", "POST"]
 
 
-def test_settings_reads_environment_variables(monkeypatch):
+def test_settings_reads_supabase_and_alias_env_vars(monkeypatch):
     monkeypatch.setenv("CORS_ALLOW_ORIGINS", "https://app.example.com,https://admin.example.com")
-    monkeypatch.setenv("MONGODB_URI", "mongodb://db.internal:27017")
-    monkeypatch.setenv("MONGODB_DB_NAME", "jansaarthi_env")
-    monkeypatch.setenv("JWT_SECRET_KEY", "env-secret-key-0123456789abcdef0123456789")
+    monkeypatch.setenv("SUPABASE_URL", "https://proj.supabase.co")
+    monkeypatch.setenv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test")
+    monkeypatch.setenv("SUPABASE_SECRET_KEY", "sb_secret_test")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:pass@host:5432/postgres")
+    monkeypatch.setenv("SUPABASE_JWT_SECRET", "env-secret-key-0123456789abcdef0123456789")
     settings = Settings(_env_file=None)
     assert settings.cors_allow_origins == [
         "https://app.example.com",
         "https://admin.example.com",
     ]
-    assert settings.mongodb_uri == "mongodb://db.internal:27017"
-    assert settings.mongodb_db_name == "jansaarthi_env"
-    assert settings.jwt_secret_key.startswith("env-secret-key")
+    assert settings.supabase_url == "https://proj.supabase.co"
+    assert settings.supabase_anon_key == "sb_publishable_test"
+    assert settings.supabase_service_role_key == "sb_secret_test"
+    assert settings.supabase_db_connection_string == "postgresql://user:pass@host:5432/postgres"
+    assert settings.supabase_configured is True
 
 
 def test_production_requires_explicit_secrets():
@@ -57,32 +63,44 @@ def test_production_requires_explicit_secrets():
         Settings(
             _env_file=None,
             app_env="production",
-            jwt_secret_key="short",
-            mongodb_uri="mongodb://db.example:27017",
+            supabase_url="https://proj.supabase.co",
+            supabase_anon_key="anon",
+            supabase_service_role_key="service",
+            supabase_jwt_secret="short",
         )
     with pytest.raises(ValidationError):
         Settings(
             _env_file=None,
             app_env="production",
-            jwt_secret_key="x" * 48,
-            mongodb_uri=DEV_MONGODB_URI,
-        )
-    with pytest.raises(ValidationError):
-        Settings(
-            _env_file=None,
-            app_env="production",
-            jwt_secret_key="x" * 48,
-            mongodb_uri="mongodb://db.example:27017",
+            supabase_url="https://proj.supabase.co",
+            supabase_anon_key="anon",
+            supabase_service_role_key="service",
+            supabase_jwt_secret="x" * 48,
             cors_allow_origins="*",
+            metrics_token="metrics-secret",
+        )
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            app_env="production",
+            supabase_url="https://proj.supabase.co",
+            supabase_anon_key="anon",
+            supabase_service_role_key="service",
+            supabase_jwt_secret="x" * 48,
+            cors_allow_origins=["https://app.example.com"],
+            metrics_token=None,
         )
 
     valid = Settings(
         _env_file=None,
         app_env="production",
-        jwt_secret_key="x" * 48,
-        mongodb_uri="mongodb://db.example:27017",
+        supabase_url="https://proj.supabase.co",
+        supabase_anon_key="anon",
+        supabase_service_role_key="service",
+        supabase_jwt_secret="x" * 48,
         cors_allow_origins=["https://app.example.com"],
         ai_service_base_url="https://ai.example.com",
+        metrics_token="metrics-secret-token",
     )
     assert valid.is_production is True
 
@@ -91,14 +109,23 @@ def test_settings_validation_of_special_fields():
     with pytest.raises(ValidationError):
         Settings(_env_file=None, app_env="staging")
     with pytest.raises(ValidationError):
-        Settings(_env_file=None, mongodb_db_name="bad name")
+        Settings(_env_file=None, supabase_storage_bucket="bad bucket")
     with pytest.raises(ValidationError):
         Settings(_env_file=None, ai_service_base_url="ftp://ai.local")
-    with pytest.raises(ValidationError):
-        Settings(_env_file=None, jwt_algorithm="none")
 
 
-async def test_cors_headers(client):
+def test_pii_redaction():
+    raw = "Bearer abc.def.ghi aadhaar=1234 5678 9012 pan=ABCDE1234F email=user@example.com phone=+919876543210 token=secret123"
+    redacted = redact_pii(raw)
+    assert "abc.def.ghi" not in redacted
+    assert "1234 5678 9012" not in redacted
+    assert "ABCDE1234F" not in redacted
+    assert "user@example.com" not in redacted
+    assert "9876543210" not in redacted
+    assert "secret123" not in redacted
+
+
+async def test_cors_and_security_headers(client):
     allowed = await client.options(
         "/api/v1/auth/login",
         headers={
@@ -114,6 +141,9 @@ async def test_cors_headers(client):
     denied = await client.get("/health", headers={"Origin": "http://evil.example"})
     assert denied.status_code == 200
     assert "access-control-allow-origin" not in denied.headers
+    assert denied.headers.get("x-content-type-options") == "nosniff"
+    assert denied.headers.get("x-frame-options") == "DENY"
+    assert denied.headers.get("x-request-id")
 
 
 async def test_auth_rate_limit_applies(settings, db, fake_ai):
@@ -126,11 +156,9 @@ async def test_auth_rate_limit_applies(settings, db, fake_ai):
         }
     )
     application = create_app(limited_settings)
-
-    async def override_db():
-        return db
-
-    application.dependency_overrides[get_db] = override_db
+    application.dependency_overrides[get_db] = lambda: db
+    application.dependency_overrides[get_auth_adapter] = lambda: FakeSupabaseAuthAdapter(limited_settings)
+    application.dependency_overrides[get_storage] = lambda: FakeSupabaseStorage(limited_settings)
     application.dependency_overrides[get_ai_service] = lambda: fake_ai
 
     transport = httpx.ASGITransport(app=application)
@@ -168,11 +196,9 @@ async def test_default_rate_limit_applies_to_protected_routes(settings, db, fake
         }
     )
     application = create_app(limited_settings)
-
-    async def override_db():
-        return db
-
-    application.dependency_overrides[get_db] = override_db
+    application.dependency_overrides[get_db] = lambda: db
+    application.dependency_overrides[get_auth_adapter] = lambda: FakeSupabaseAuthAdapter(limited_settings)
+    application.dependency_overrides[get_storage] = lambda: FakeSupabaseStorage(limited_settings)
     application.dependency_overrides[get_ai_service] = lambda: fake_ai
 
     transport = httpx.ASGITransport(app=application)
