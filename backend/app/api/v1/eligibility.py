@@ -38,3 +38,16 @@ async def eligibility_history(
     return await EligibilityService(db).history(
         current_user["id"], scheme_id=scheme_id, page=page, page_size=page_size
     )
+
+
+@router.get(
+    "/{assessment_id}",
+    response_model=AssessmentOut,
+    summary="Retrieve a specific eligibility assessment",
+)
+async def get_eligibility_assessment(
+    assessment_id: str,
+    current_user: CurrentUser,
+    db: DbDep,
+) -> dict:
+    return await EligibilityService(db).get_assessment(current_user["id"], assessment_id)

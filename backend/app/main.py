@@ -1,40 +1,80 @@
-"""FastAPI application factory and entry point."""
+"""FastAPI application factory and entry point (Supabase-backed)."""
 
 from __future__ import annotations
 
+import hmac
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pymongo.errors import PyMongoError
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1 import api_router
 from app.core.config import Settings, get_settings
 from app.core.database import DatabaseManager
 from app.core.exceptions import AppError, DatabaseUnavailableError
+from app.core.monitoring import DATABASE_UP, SERVICE_UP
 from app.core.rate_limit import RateLimiter
+from app.core.security import redact_pii
+from app.integrations.supabase.auth import SupabaseAuthAdapter
+from app.integrations.supabase.storage import SupabaseStorage
+from app.middleware.correlation import CorrelationIdMiddleware
+from app.middleware.observability import PrometheusMiddleware, SecurityHeadersMiddleware
 from app.services.ai_client import HttpAIService
 from app.services.seed import seed_schemes
+
+
+class _PIIRedactingFilter(logging.Filter):
+    """Redact citizen identifiers and secrets from log records."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            rendered = record.getMessage()
+            redacted = redact_pii(rendered)
+            if redacted != rendered:
+                record.msg = redacted
+                record.args = ()
+        except Exception:  # noqa: BLE001 - never break logging
+            pass
+        return True
+
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
 )
+for _handler in logging.getLogger().handlers:
+    _handler.addFilter(_PIIRedactingFilter())
 logger = logging.getLogger(__name__)
 
 API_DESCRIPTION = """
 Backend API for JANSAARTHI-AI — a government scheme discovery, eligibility,
-document management and application tracking platform.
+document management and application tracking platform powered by Supabase
+(PostgreSQL, Auth, private Storage) and the AI/RAG engine.
 
-* All `/api/v1` endpoints except register/login require a Bearer JWT token.
-* Uploaded documents are stored privately and are only accessible to their owner.
+* All `/api/v1` endpoints except register/login require a Supabase Auth Bearer JWT.
+* Uploaded documents are stored in a private Supabase Storage bucket and are
+  only accessible to their owning citizen (via backend ownership checks + RLS).
 * AI features are delegated to the AI module owned by 24501A0575 through a
   documented HTTP contract (see docs/coordination/24501A05B6.md).
+* Prometheus metrics are exposed at `/metrics` for Grafana Cloud collection.
 """
+
+
+def _metrics_authorized(request: Request, token: str | None) -> bool:
+    if not token:
+        return True
+    auth_header = request.headers.get("Authorization", "")
+    candidate = ""
+    if auth_header.lower().startswith("bearer "):
+        candidate = auth_header[7:].strip()
+    if not candidate:
+        candidate = request.headers.get("X-Metrics-Token", "").strip()
+    return bool(candidate) and hmac.compare_digest(candidate, token)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -43,18 +83,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI):
         manager: DatabaseManager = application.state.db_manager
+        storage: SupabaseStorage = application.state.storage
         connected = await manager.connect()
-        if connected and settings.auto_seed_schemes:
+        SERVICE_UP.set(1 if connected else 0)
+        DATABASE_UP.set(1 if connected else 0)
+        if connected:
             try:
-                inserted = await seed_schemes(manager.database)
-                if inserted:
-                    logger.info("Seeded %s default schemes", inserted)
+                await storage.ensure_bucket()
             except Exception as exc:  # noqa: BLE001
-                logger.warning("Scheme seeding skipped (%s)", type(exc).__name__)
+                logger.warning("Storage bucket verification skipped (%s)", type(exc).__name__)
+            if settings.auto_seed_schemes:
+                try:
+                    inserted = await seed_schemes(manager.gateway)
+                    if inserted:
+                        logger.info("Seeded %s default schemes", inserted)
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("Scheme seeding skipped (%s)", type(exc).__name__)
         try:
             yield
         finally:
             await manager.close()
+            SERVICE_UP.set(0)
+            DATABASE_UP.set(0)
 
     app = FastAPI(
         title=settings.app_name,
@@ -66,11 +116,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
 
+    db_manager = DatabaseManager(settings)
     app.state.settings = settings
-    app.state.db_manager = DatabaseManager(settings)
+    app.state.db_manager = db_manager
+    app.state.auth_adapter = SupabaseAuthAdapter(settings)
+    app.state.storage = SupabaseStorage(db_manager.client_manager, settings)
     app.state.ai_service = HttpAIService(settings)
     app.state.rate_limiter = RateLimiter()
 
+    # Added inner -> outer so CorrelationIdMiddleware executes first.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_allow_origins,
@@ -78,10 +132,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=settings.cors_allow_methods,
         allow_headers=settings.cors_allow_headers,
     )
+    app.add_middleware(SecurityHeadersMiddleware)
+    if settings.metrics_enabled:
+        app.add_middleware(PrometheusMiddleware)
+    app.add_middleware(CorrelationIdMiddleware)
 
     # ------------------------------------------------------------------
     # Exception handlers: consistent {"detail", "error_code"} shape and
-    # no leakage of stack traces, document contents or credentials.
+    # no leakage of stack traces, document contents, SQL, or credentials.
     # ------------------------------------------------------------------
     @app.exception_handler(AppError)
     async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
@@ -120,18 +178,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             headers=getattr(exc, "headers", None),
         )
 
-    @app.exception_handler(PyMongoError)
-    async def mongo_error_handler(request: Request, exc: PyMongoError) -> JSONResponse:
+    @app.exception_handler(DatabaseUnavailableError)
+    async def db_error_handler(
+        request: Request, exc: DatabaseUnavailableError
+    ) -> JSONResponse:
         logger.error(
-            "MongoDB operation failed on %s %s (%s)",
+            "Supabase operation failed on %s %s (%s)",
             request.method,
             request.url.path,
-            type(exc).__name__,
+            exc.error_code,
         )
-        error = DatabaseUnavailableError("A database error occurred. Please try again later.")
         return JSONResponse(
-            status_code=error.status_code,
-            content={"detail": error.message, "error_code": error.error_code},
+            status_code=exc.status_code,
+            content={"detail": exc.message, "error_code": exc.error_code},
         )
 
     @app.exception_handler(Exception)
@@ -159,20 +218,43 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "version": settings.app_version,
             "docs": "/docs",
             "health": "/health",
+            "metrics": "/metrics" if settings.metrics_enabled else None,
             "api_prefix": settings.api_v1_prefix,
+            "database_backend": "supabase",
         }
 
     @app.get("/health", tags=["Health"], summary="Health check")
     async def health(request: Request) -> dict:
         manager: DatabaseManager = request.app.state.db_manager
         db_ok = await manager.ping()
+        SERVICE_UP.set(1 if db_ok else 0)
+        DATABASE_UP.set(1 if db_ok else 0)
         return {
             "status": "ok" if db_ok else "degraded",
             "service": settings.app_name,
             "version": settings.app_version,
             "environment": settings.app_env,
             "database": "connected" if db_ok else "unavailable",
+            "database_backend": "supabase",
         }
+
+    if settings.metrics_enabled:
+        @app.get(
+            "/metrics",
+            include_in_schema=False,
+            summary="Prometheus metrics scrape endpoint",
+        )
+        async def metrics(request: Request) -> Response:
+            if not _metrics_authorized(request, settings.metrics_token):
+                return JSONResponse(
+                    status_code=401,
+                    content={
+                        "detail": "Metrics authentication required",
+                        "error_code": "metrics_unauthorized",
+                    },
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+            return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
     return app
 

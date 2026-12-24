@@ -23,6 +23,36 @@ class DocumentOut(APIModel):
     updated_at: datetime
 
 
+class DocumentDownloadResponse(APIModel):
+    document_id: str
+    fileName: str
+    fileUrl: str
+    expires_in: int
+
+
+class DocumentStatusResponse(APIModel):
+    document_id: str
+    status: DocumentStatus
+    updated_at: datetime
+    has_ai_metadata: bool = False
+
+
+class DocumentVersionOut(APIModel):
+    id: str
+    document_id: str
+    version_number: int
+    original_filename: str
+    sha256: str
+    size_bytes: int
+    content_type: str
+    change_note: str | None = None
+    created_at: datetime
+
+
+class DocumentCompareRequest(RequestModel):
+    document_ids: list[str]
+
+
 class DocumentProcessRequest(RequestModel):
     language: str = "en"
 

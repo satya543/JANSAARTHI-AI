@@ -41,12 +41,17 @@ async def compare_schemes(
     db: DbDep,
     ids: list[str] = Query(
         ...,
-        description="Scheme ObjectIds or slugs. Repeat the parameter or use a comma-separated value.",
+        description="Scheme UUIDs or slugs. Repeat the parameter or use a comma-separated value.",
     ),
 ) -> dict:
     return await SchemeService(db).compare_schemes(ids)
 
 
-@router.get("/{scheme_id}", response_model=SchemeOut, summary="Get a scheme by ObjectId or slug")
+@router.get("/{scheme_id}/sources", summary="Get official source information for a scheme")
+async def get_scheme_sources(scheme_id: str, current_user: CurrentUser, db: DbDep) -> dict:
+    return await SchemeService(db).get_sources(scheme_id)
+
+
+@router.get("/{scheme_id}", response_model=SchemeOut, summary="Get a scheme by UUID or slug")
 async def get_scheme(scheme_id: str, current_user: CurrentUser, db: DbDep) -> dict:
     return await SchemeService(db).get_scheme(scheme_id)

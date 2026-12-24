@@ -164,3 +164,35 @@ class AIChatResult(APIModel):
     language: str | None = None
     suggestions: list[str] = []
     provider: str | None = None
+
+
+class AICompareRequest(RequestModel):
+    document_ids: list[str] = Field(min_length=2, max_length=10)
+
+
+class AICompareResult(APIModel):
+    versions: list[dict[str, Any]] = []
+    legal_applicability_notice: str = ""
+    added_requirements: list[str] = []
+    removed_requirements: list[str] = []
+    changed_monetary_limits: list[dict[str, Any]] = []
+    changed_deadlines: list[dict[str, Any]] = []
+    contradictions: list[dict[str, Any]] = []
+    summary: str = ""
+
+
+class AIDraftLetterRequest(RequestModel):
+    scheme_name: str = Field(min_length=1, max_length=200)
+    applicant_name: str = "[APPLICANT NAME]"
+    applicant_address: str = "[APPLICANT ADDRESS]"
+    document_id: str | None = None
+    language: str = "en"
+    extra_details: dict[str, str] = Field(default_factory=dict)
+
+
+class AIDraftLetterResult(APIModel):
+    subject: str
+    letter_body: str
+    language: str = "en"
+    missing_fields: list[str] = []
+    disclaimer: str = ""

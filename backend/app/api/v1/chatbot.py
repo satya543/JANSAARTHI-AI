@@ -6,6 +6,7 @@ from fastapi import APIRouter, Query
 
 from app.core.deps import AIServiceDep, CurrentUser, DbDep
 from app.schemas.chat import ChatHistoryResponse, ChatQueryRequest, ChatQueryResponse
+from app.schemas.common import MessageResponse
 from app.services.chat_service import ChatService
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
@@ -35,3 +36,17 @@ async def chat_history(
         page=page,
         page_size=page_size,
     )
+
+
+@router.delete(
+    "/sessions/{session_id}",
+    response_model=MessageResponse,
+    summary="Delete an owned chat session and its messages",
+)
+async def delete_chat_session(
+    session_id: str,
+    current_user: CurrentUser,
+    db: DbDep,
+) -> dict:
+    await ChatService(db).delete_session(current_user["id"], session_id)
+    return {"message": "Chat session deleted successfully"}

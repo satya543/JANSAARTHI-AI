@@ -8,6 +8,7 @@ from pathlib import PurePosixPath
 CONTENT_TYPE_EXTENSIONS: dict[str, str] = {
     "application/pdf": ".pdf",
     "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
     "image/png": ".png",
     "image/webp": ".webp",
 }
@@ -40,7 +41,7 @@ def validate_content_signature(content_type: str, header: bytes) -> bool:
     """Verify that file bytes match the declared content type."""
     if content_type == "application/pdf":
         return header.startswith(b"%PDF-")
-    if content_type == "image/jpeg":
+    if content_type in {"image/jpeg", "image/jpg"}:
         return header.startswith(b"\xff\xd8\xff")
     if content_type == "image/png":
         return header.startswith(b"\x89PNG\r\n\x1a\n")

@@ -20,7 +20,7 @@ from app.schemas.application import ApplicationCreateRequest, ApplicationUpdateR
 from app.services.notification_service import NotificationService
 from app.utils.pagination import build_page
 from app.utils.time import utcnow
-from app.utils.validators import parse_object_id
+from app.utils.validators import parse_uuid
 
 ALLOWED_TRANSITIONS: dict[str, set[str]] = {
     ApplicationStatus.draft.value: {ApplicationStatus.submitted.value, ApplicationStatus.withdrawn.value},
@@ -88,7 +88,7 @@ class ApplicationService:
     async def _validate_document_ids(self, user_id: str, document_ids: list[str]) -> list[Any]:
         validated: list[Any] = []
         for document_id in document_ids:
-            oid = parse_object_id(document_id, "document_id")
+            oid = parse_uuid(document_id, "document_id")
             document = await self.documents.find_by_id(document_id)
             if document is None or document.get("user_id") != str(user_id):
                 raise BadRequestError(
@@ -117,8 +117,8 @@ class ApplicationService:
         now = utcnow()
         application_doc = {
             "application_number": await self._generate_application_number(),
-            "user_id": parse_object_id(user["id"], "user_id"),
-            "scheme_id": parse_object_id(scheme["id"], "scheme_id"),
+            "user_id": parse_uuid(user["id"], "user_id"),
+            "scheme_id": parse_uuid(scheme["id"], "scheme_id"),
             "scheme_name": scheme.get("name", ""),
             "status": ApplicationStatus.draft.value,
             "documents": document_oids,
@@ -132,8 +132,8 @@ class ApplicationService:
 
         await self.history.add(
             {
-                "application_id": parse_object_id(created["id"], "application_id"),
-                "user_id": parse_object_id(user["id"], "user_id"),
+                "application_id": parse_uuid(created["id"], "application_id"),
+                "user_id": parse_uuid(user["id"], "user_id"),
                 "action": "created",
                 "from_status": None,
                 "to_status": ApplicationStatus.draft.value,
@@ -251,8 +251,8 @@ class ApplicationService:
 
         await self.history.add(
             {
-                "application_id": parse_object_id(application["id"], "application_id"),
-                "user_id": parse_object_id(application["user_id"], "user_id"),
+                "application_id": parse_uuid(application["id"], "application_id"),
+                "user_id": parse_uuid(application["user_id"], "user_id"),
                 "action": "status_changed" if status_changes else "updated",
                 "from_status": current_status if status_changes else None,
                 "to_status": target_status if status_changes else None,

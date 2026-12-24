@@ -39,6 +39,20 @@ class SchemeService:
             raise NotFoundError("Scheme not found", "scheme_not_found")
         return scheme
 
+    async def get_sources(self, identifier: str) -> dict[str, Any]:
+        scheme = await self.get_scheme(identifier)
+        return {
+            "scheme_id": scheme["id"],
+            "slug": scheme.get("slug"),
+            "name": scheme.get("name"),
+            "ministry": scheme.get("ministry"),
+            "state": scheme.get("state"),
+            "official_url": scheme.get("official_url") or scheme.get("application_url"),
+            "apply_mode": scheme.get("apply_mode"),
+            "deadline": scheme.get("deadline"),
+            "updated_at": scheme.get("updated_at"),
+        }
+
     async def compare_schemes(self, raw_ids: list[str]) -> dict[str, Any]:
         identifiers: list[str] = []
         for raw in raw_ids:

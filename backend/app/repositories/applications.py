@@ -4,21 +4,20 @@ from __future__ import annotations
 
 from typing import Any
 
-from pymongo import DESCENDING
-
+from app.integrations.supabase.gateway import DESCENDING
 from app.repositories.base import BaseRepository
 from app.utils.time import utcnow
-from app.utils.validators import parse_object_id
+from app.utils.validators import parse_uuid
 
 
 class ApplicationRepository(BaseRepository):
-    collection_name = "applications"
+    table_name = "applications"
 
     async def create(self, application: dict[str, Any]) -> dict[str, Any]:
         return await self._insert(application)
 
     async def find_by_id(self, application_id: str) -> dict[str, Any] | None:
-        return await self._find_one({"_id": parse_object_id(application_id, "application_id")})
+        return await self._find_one({"id": parse_uuid(application_id, "application_id")})
 
     async def find_by_number(self, application_number: str) -> dict[str, Any] | None:
         return await self._find_one({"application_number": application_number})
@@ -31,7 +30,7 @@ class ApplicationRepository(BaseRepository):
         skip: int = 0,
         limit: int = 20,
     ) -> tuple[list[dict[str, Any]], int]:
-        query: dict[str, Any] = {"user_id": parse_object_id(user_id, "user_id")}
+        query: dict[str, Any] = {"user_id": parse_uuid(user_id, "user_id")}
         if status:
             query["status"] = status
         total = await self.collection.count_documents(query)
@@ -49,7 +48,7 @@ class ApplicationRepository(BaseRepository):
         payload = dict(updates)
         payload["updated_at"] = utcnow()
         result = await self.collection.update_one(
-            {"_id": parse_object_id(application_id, "application_id")}, {"$set": payload}
+            {"id": parse_uuid(application_id, "application_id")}, {"$set": payload}
         )
         if result.matched_count == 0:
             return None

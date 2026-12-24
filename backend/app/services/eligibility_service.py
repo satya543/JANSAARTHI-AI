@@ -6,13 +6,14 @@ from datetime import date, datetime
 from typing import Any
 
 from app.core.exceptions import NotFoundError
+from app.core.monitoring import ELIGIBILITY_ASSESSMENTS
 from app.models.enums import EligibilityStatus
 from app.repositories.eligibility import EligibilityRepository
 from app.repositories.schemes import SchemeRepository
 from app.schemas.eligibility import EligibilityAssessRequest
 from app.utils.pagination import build_page
 from app.utils.time import utcnow
-from app.utils.validators import parse_object_id
+from app.utils.validators import parse_uuid
 
 
 def _parse_date_of_birth(value: Any) -> date | None:
@@ -215,8 +216,8 @@ class EligibilityService:
         for scheme in schemes:
             evaluation = self._evaluate(scheme, profile)
             assessment_doc = {
-                "user_id": parse_object_id(user["id"], "user_id"),
-                "scheme_id": parse_object_id(scheme["id"], "scheme_id"),
+                "user_id": parse_uuid(user["id"], "user_id"),
+                "scheme_id": parse_uuid(scheme["id"], "scheme_id"),
                 "scheme_slug": scheme.get("slug"),
                 "scheme_name": scheme.get("name", ""),
                 "status": evaluation["status"],
@@ -229,6 +230,7 @@ class EligibilityService:
                 "created_at": now,
             }
             created = await self.assessments.create(assessment_doc)
+            ELIGIBILITY_ASSESSMENTS.labels(status=evaluation["status"]).inc()
             results.append(created)
 
         eligible_count = sum(1 for item in results if item.get("eligible"))
@@ -237,6 +239,12 @@ class EligibilityService:
             "total": len(results),
             "eligible_count": eligible_count,
         }
+
+    async def get_assessment(self, user_id: str, assessment_id: str) -> dict[str, Any]:
+        assessment = await self.assessments.find_by_id(assessment_id)
+        if assessment is None or str(assessment.get("user_id")) != str(user_id):
+            raise NotFoundError("Eligibility assessment not found", "assessment_not_found")
+        return assessment
 
     async def history(
         self,

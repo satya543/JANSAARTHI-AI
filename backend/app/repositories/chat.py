@@ -4,26 +4,25 @@ from __future__ import annotations
 
 from typing import Any
 
-from pymongo import ASCENDING, DESCENDING
-
+from app.integrations.supabase.gateway import ASCENDING, DESCENDING
 from app.repositories.base import BaseRepository
 from app.utils.time import utcnow
-from app.utils.validators import parse_object_id
+from app.utils.validators import parse_uuid
 
 
 class ChatSessionRepository(BaseRepository):
-    collection_name = "chat_sessions"
+    table_name = "chat_sessions"
 
     async def create(self, session: dict[str, Any]) -> dict[str, Any]:
         return await self._insert(session)
 
     async def find_by_id(self, session_id: str) -> dict[str, Any] | None:
-        return await self._find_one({"_id": parse_object_id(session_id, "session_id")})
+        return await self._find_one({"id": parse_uuid(session_id, "session_id")})
 
     async def list_by_user(
         self, user_id: str, *, skip: int = 0, limit: int = 20
     ) -> tuple[list[dict[str, Any]], int]:
-        query = {"user_id": parse_object_id(user_id, "user_id")}
+        query = {"user_id": parse_uuid(user_id, "user_id")}
         total = await self.collection.count_documents(query)
         docs = await self._find_many(
             query,
@@ -37,7 +36,7 @@ class ChatSessionRepository(BaseRepository):
         payload = dict(updates)
         payload["updated_at"] = utcnow()
         result = await self.collection.update_one(
-            {"_id": parse_object_id(session_id, "session_id")}, {"$set": payload}
+            {"id": parse_uuid(session_id, "session_id")}, {"$set": payload}
         )
         if result.matched_count == 0:
             return None
@@ -45,7 +44,7 @@ class ChatSessionRepository(BaseRepository):
 
 
 class ChatMessageRepository(BaseRepository):
-    collection_name = "chat_messages"
+    table_name = "chat_messages"
 
     async def create(self, message: dict[str, Any]) -> dict[str, Any]:
         return await self._insert(message)
@@ -53,11 +52,11 @@ class ChatMessageRepository(BaseRepository):
     async def list_by_session(
         self, session_id: str, *, skip: int = 0, limit: int = 100
     ) -> tuple[list[dict[str, Any]], int]:
-        query = {"session_id": parse_object_id(session_id, "session_id")}
+        query = {"session_id": parse_uuid(session_id, "session_id")}
         total = await self.collection.count_documents(query)
         docs = await self._find_many(
             query,
-            sort=[("created_at", ASCENDING), ("_id", ASCENDING)],
+            sort=[("created_at", ASCENDING), ("id", ASCENDING)],
             skip=skip,
             limit=limit,
         )
@@ -65,8 +64,8 @@ class ChatMessageRepository(BaseRepository):
 
     async def recent_by_session(self, session_id: str, *, limit: int = 10) -> list[dict[str, Any]]:
         docs = await self._find_many(
-            {"session_id": parse_object_id(session_id, "session_id")},
-            sort=[("created_at", DESCENDING), ("_id", DESCENDING)],
+            {"session_id": parse_uuid(session_id, "session_id")},
+            sort=[("created_at", DESCENDING), ("id", DESCENDING)],
             skip=0,
             limit=limit,
         )
@@ -75,5 +74,5 @@ class ChatMessageRepository(BaseRepository):
 
     async def count_by_session(self, session_id: str) -> int:
         return await self.collection.count_documents(
-            {"session_id": parse_object_id(session_id, "session_id")}
+            {"session_id": parse_uuid(session_id, "session_id")}
         )

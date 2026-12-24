@@ -14,6 +14,12 @@ class ChecklistGenerateRequest(RequestModel):
     application_id: str | None = None
 
 
+class ChecklistItemUpdateRequest(RequestModel):
+    document_type: str = Field(min_length=1, max_length=60)
+    status: str = Field(min_length=1, max_length=30)
+    document_id: str | None = None
+
+
 class ChecklistItem(APIModel):
     document_type: str
     name: str

@@ -9,7 +9,7 @@ from app.models.enums import NotificationType
 from app.repositories.notifications import NotificationRepository
 from app.utils.pagination import build_page
 from app.utils.time import utcnow
-from app.utils.validators import parse_object_id
+from app.utils.validators import parse_uuid
 
 
 class NotificationService:
@@ -33,7 +33,7 @@ class NotificationService:
             else str(notification_type)
         )
         doc = {
-            "user_id": parse_object_id(user_id, "user_id"),
+            "user_id": parse_uuid(user_id, "user_id"),
             "title": title,
             "message": message,
             "type": value,

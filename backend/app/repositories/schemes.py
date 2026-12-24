@@ -5,14 +5,13 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from pymongo import ASCENDING
-
+from app.integrations.supabase.gateway import ASCENDING
 from app.repositories.base import BaseRepository
-from app.utils.validators import is_valid_object_id, parse_object_id
+from app.utils.validators import is_valid_uuid, parse_uuid
 
 
 class SchemeRepository(BaseRepository):
-    collection_name = "schemes"
+    table_name = "schemes"
 
     async def create(self, scheme: dict[str, Any]) -> dict[str, Any]:
         return await self._insert(scheme)
@@ -24,14 +23,14 @@ class SchemeRepository(BaseRepository):
         return len(result.inserted_ids)
 
     async def find_by_id(self, scheme_id: str) -> dict[str, Any] | None:
-        return await self._find_one({"_id": parse_object_id(scheme_id, "scheme_id")})
+        return await self._find_one({"id": parse_uuid(scheme_id, "scheme_id")})
 
     async def find_by_slug(self, slug: str) -> dict[str, Any] | None:
         return await self._find_one({"slug": slug.strip().lower()})
 
     async def find_by_identifier(self, identifier: str) -> dict[str, Any] | None:
-        """Look up a scheme by ObjectId or slug."""
-        if is_valid_object_id(identifier):
+        """Look up a scheme by UUID or slug."""
+        if is_valid_uuid(identifier):
             return await self.find_by_id(identifier)
         return await self.find_by_slug(identifier)
 
@@ -60,6 +59,7 @@ class SchemeRepository(BaseRepository):
                         {"state": {"$regex": f"^{escaped_state}$", "$options": "i"}},
                         {"state": "all"},
                         {"state": "central"},
+                        {"state": "Central"},
                     ]
                 }
             )

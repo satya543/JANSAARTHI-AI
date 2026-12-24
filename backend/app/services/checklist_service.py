@@ -11,7 +11,7 @@ from app.repositories.documents import DocumentRepository
 from app.repositories.schemes import SchemeRepository
 from app.schemas.checklist import ChecklistGenerateRequest
 from app.utils.time import utcnow
-from app.utils.validators import parse_object_id
+from app.utils.validators import parse_uuid
 
 
 class ChecklistService:
@@ -38,7 +38,7 @@ class ChecklistService:
                     "Application does not belong to the selected scheme",
                     "application_scheme_mismatch",
                 )
-            application_id = parse_object_id(payload.application_id, "application_id")
+            application_id = parse_uuid(payload.application_id, "application_id")
 
         # Latest documents first; keep the most recent upload per document type
         # that has not failed processing.
@@ -81,8 +81,8 @@ class ChecklistService:
 
         now = utcnow()
         checklist_doc = {
-            "user_id": parse_object_id(user_id, "user_id"),
-            "scheme_id": parse_object_id(scheme["id"], "scheme_id"),
+            "user_id": parse_uuid(user_id, "user_id"),
+            "scheme_id": parse_uuid(scheme["id"], "scheme_id"),
             "scheme_name": scheme.get("name", ""),
             "application_id": application_id,
             "items": items,
@@ -94,6 +94,74 @@ class ChecklistService:
 
     async def get_checklist(self, user_id: str, checklist_id: str) -> dict[str, Any]:
         checklist = await self.checklists.find_by_id(checklist_id)
-        if checklist is None or checklist.get("user_id") != str(user_id):
+        if checklist is None or str(checklist.get("user_id")) != str(user_id):
             raise NotFoundError("Checklist not found", "checklist_not_found")
         return checklist
+
+    async def update_item_status(
+        self,
+        user_id: str,
+        checklist_id: str,
+        document_type: str,
+        item_status: str,
+        document_id: str | None = None,
+    ) -> dict[str, Any]:
+        allowed_statuses = {"provided", "missing", "optional", "verified", "pending"}
+        if item_status not in allowed_statuses:
+            raise BadRequestError(
+                f"Invalid status '{item_status}'. Allowed: {', '.join(sorted(allowed_statuses))}",
+                "invalid_checklist_status",
+            )
+        checklist = await self.get_checklist(user_id, checklist_id)
+        if document_id is not None:
+            doc = await self.documents.find_by_id(document_id)
+            if doc is None or str(doc.get("user_id")) != str(user_id):
+                raise NotFoundError("Document not found", "document_not_found")
+
+        items = [dict(item) for item in checklist.get("items", [])]
+        matched = False
+        for item in items:
+            if item.get("document_type") == document_type:
+                item["status"] = item_status
+                if document_id is not None:
+                    item["document_id"] = document_id
+                matched = True
+                break
+        if not matched:
+            raise NotFoundError(
+                f"Checklist item '{document_type}' not found", "checklist_item_not_found"
+            )
+
+        required_items = [item for item in items if item.get("required")]
+        provided_required = [
+            item for item in required_items if item.get("status") in {"provided", "verified"}
+        ]
+        completion = (
+            round((len(provided_required) / len(required_items)) * 100, 2)
+            if required_items
+            else 100.0
+        )
+        updated = await self.checklists.update(
+            checklist_id,
+            {"items": items, "completion_percentage": completion},
+        )
+        return updated or checklist
+
+    async def export_checklist(self, user_id: str, checklist_id: str) -> dict[str, Any]:
+        checklist = await self.get_checklist(user_id, checklist_id)
+        items = checklist.get("items", [])
+        return {
+            "checklist_id": checklist["id"],
+            "scheme_id": checklist["scheme_id"],
+            "scheme_name": checklist["scheme_name"],
+            "completion_percentage": checklist.get("completion_percentage", 0.0),
+            "required_count": sum(1 for i in items if i.get("required")),
+            "completed_count": sum(
+                1 for i in items if i.get("required") and i.get("status") in {"provided", "verified"}
+            ),
+            "missing_documents": [
+                i.get("name") for i in items if i.get("required") and i.get("status") not in {"provided", "verified"}
+            ],
+            "items": items,
+            "exported_at": utcnow().isoformat(),
+        }

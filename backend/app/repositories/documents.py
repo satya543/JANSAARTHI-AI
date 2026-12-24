@@ -4,22 +4,20 @@ from __future__ import annotations
 
 from typing import Any
 
-from pymongo import DESCENDING
-
+from app.integrations.supabase.gateway import DESCENDING
 from app.repositories.base import BaseRepository
-from app.utils.serialization import serialize_mongo
 from app.utils.time import utcnow
-from app.utils.validators import parse_object_id
+from app.utils.validators import parse_uuid
 
 
 class DocumentRepository(BaseRepository):
-    collection_name = "documents"
+    table_name = "documents"
 
     async def create(self, document: dict[str, Any]) -> dict[str, Any]:
         return await self._insert(document)
 
     async def find_by_id(self, document_id: str) -> dict[str, Any] | None:
-        return await self._find_one({"_id": parse_object_id(document_id, "document_id")})
+        return await self._find_one({"id": parse_uuid(document_id, "document_id")})
 
     async def list_by_user(
         self,
@@ -30,7 +28,7 @@ class DocumentRepository(BaseRepository):
         skip: int = 0,
         limit: int = 20,
     ) -> tuple[list[dict[str, Any]], int]:
-        query: dict[str, Any] = {"user_id": parse_object_id(user_id, "user_id")}
+        query: dict[str, Any] = {"user_id": parse_uuid(user_id, "user_id")}
         if document_type:
             query["document_type"] = document_type
         if status:
@@ -48,7 +46,7 @@ class DocumentRepository(BaseRepository):
         payload = dict(updates)
         payload["updated_at"] = utcnow()
         result = await self.collection.update_one(
-            {"_id": parse_object_id(document_id, "document_id")}, {"$set": payload}
+            {"id": parse_uuid(document_id, "document_id")}, {"$set": payload}
         )
         if result.matched_count == 0:
             return None
@@ -56,11 +54,11 @@ class DocumentRepository(BaseRepository):
 
     async def delete(self, document_id: str) -> bool:
         result = await self.collection.delete_one(
-            {"_id": parse_object_id(document_id, "document_id")}
+            {"id": parse_uuid(document_id, "document_id")}
         )
         return result.deleted_count > 0
 
     async def count_by_user(self, user_id: str) -> int:
         return await self.collection.count_documents(
-            {"user_id": parse_object_id(user_id, "user_id")}
+            {"user_id": parse_uuid(user_id, "user_id")}
         )

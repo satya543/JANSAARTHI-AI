@@ -20,7 +20,7 @@ from app.schemas.chat import ChatQueryRequest, ChatQueryResponse
 from app.services.ai_client import AIServiceProtocol
 from app.utils.pagination import build_page
 from app.utils.time import utcnow
-from app.utils.validators import parse_object_id
+from app.utils.validators import parse_uuid
 
 logger = logging.getLogger(__name__)
 
@@ -119,7 +119,7 @@ class ChatService:
             title = payload.message[:60] if payload.message else "New conversation"
             session = await self.sessions.create(
                 {
-                    "user_id": parse_object_id(user_id, "user_id"),
+                    "user_id": parse_uuid(user_id, "user_id"),
                     "title": title,
                     "last_message": None,
                     "message_count": 0,
@@ -130,8 +130,8 @@ class ChatService:
 
         user_message = await self.messages.create(
             {
-                "session_id": parse_object_id(session["id"], "session_id"),
-                "user_id": parse_object_id(user_id, "user_id"),
+                "session_id": parse_uuid(session["id"], "session_id"),
+                "user_id": parse_uuid(user_id, "user_id"),
                 "role": "user",
                 "content": payload.message,
                 "language": payload.language,
@@ -173,8 +173,8 @@ class ChatService:
         assistant_now = utcnow()
         assistant_message = await self.messages.create(
             {
-                "session_id": parse_object_id(session["id"], "session_id"),
-                "user_id": parse_object_id(user_id, "user_id"),
+                "session_id": parse_uuid(session["id"], "session_id"),
+                "user_id": parse_uuid(user_id, "user_id"),
                 "role": "assistant",
                 "content": reply,
                 "language": language,
@@ -201,6 +201,15 @@ class ChatService:
             suggestions=suggestions,
             created_at=assistant_now,
         ).model_dump(mode="json")
+
+    async def delete_session(self, user_id: str, session_id: str) -> None:
+        await self._get_owned_session(user_id, session_id)
+        await self.messages.collection.delete_many(
+            {"session_id": parse_uuid(session_id, "session_id")}
+        )
+        await self.sessions.collection.delete_one(
+            {"id": parse_uuid(session_id, "session_id")}
+        )
 
     async def history(
         self,
