@@ -1,0 +1,34 @@
+FROM python:3.11-slim
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    TESSDATA_PREFIX=/usr/share/tesseract-ocr/5/tessdata
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    tesseract-ocr \
+    poppler-utils \
+    libgl1 \
+    libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy verified English, Hindi, and Telugu traineddata from controlled build context
+COPY tessdata/eng.traineddata /usr/share/tesseract-ocr/5/tessdata/eng.traineddata
+COPY tessdata/hin.traineddata /usr/share/tesseract-ocr/5/tessdata/hin.traineddata
+COPY tessdata/tel.traineddata /usr/share/tesseract-ocr/5/tessdata/tel.traineddata
+
+WORKDIR /app
+
+RUN pip install --no-cache-dir \
+    pytesseract==0.3.13 \
+    pillow==11.1.0 \
+    pdf2image==1.17.0 \
+    pypdf==5.4.0 \
+    fastapi==0.115.12 \
+    uvicorn==0.34.0
+
+COPY ocr_service.py /app/ocr_service.py
+
+EXPOSE 8002
+
+CMD ["uvicorn", "ocr_service:app", "--host", "0.0.0.0", "--port", "8002"]

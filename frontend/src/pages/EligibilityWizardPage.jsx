@@ -55,7 +55,7 @@ export default function EligibilityWizardPage() {
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#405B43]">
             Rule-Based Matching
           </p>
-          <h1 className="font-heading mt-1 text-3xl font-extrabold uppercase text-[#293F30] sm:text-4xl">
+          <h1 className="font-display mt-1 text-3xl uppercase text-[#293F30] sm:text-4xl">
             Eligibility Assessment Wizard
           </h1>
           <p className="text-sm text-[#30352F]/80">

@@ -67,16 +67,16 @@ export default function DashboardPage() {
   return (
     <AppLayout>
       <div className="space-y-7">
-        {/* Personalized Welcome Banner */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#B7C5A5] bg-[#DCE3C8]/75 p-6">
+        {/* Personalized Executive Banner */}
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#B7C5A5] bg-[#DCE3C8]/80 p-6 sm:p-8">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#405B43]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#405B43]">
               Citizen Workspace
             </p>
-            <h1 className="font-heading mt-1 text-3xl font-extrabold uppercase text-[#293F30] sm:text-4xl">
+            <h1 className="font-display mt-1 text-3xl uppercase text-[#293F30] sm:text-4xl">
               {t.dashboard.welcome}
             </h1>
-            <p className="mt-1 text-sm text-[#30352F]">
+            <p className="mt-1.5 text-sm text-[#30352F]">
               Namaste, <span className="font-semibold text-[#293F30]">{user?.fullName}</span> •{' '}
               {user?.district || 'Guntur'}, {user?.state}
             </p>

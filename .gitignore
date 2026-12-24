@@ -35,3 +35,8 @@ Thumbs.db
 # Test artifacts
 playwright-report/
 test-results/
+
+# Large traineddata binaries & pipeline deps
+docker/tessdata/*.traineddata
+pipeline/node_modules/
+backend/.env

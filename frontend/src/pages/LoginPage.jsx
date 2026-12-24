@@ -57,7 +57,7 @@ export default function LoginPage() {
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#405B43]">
               Citizen Portal Access
             </p>
-            <h2 className="font-heading text-5xl font-extrabold uppercase leading-[0.95] text-[#293F30]">
+            <h2 className="font-display text-5xl uppercase leading-[0.94] text-[#293F30]">
               Your Documents.
               <br />
               Your Schemes.
@@ -132,15 +132,12 @@ export default function LoginPage() {
                   />
                   <span>Remember me</span>
                 </label>
-                <button
-                  type="button"
-                  onClick={() =>
-                    toast('Password reset instructions can be configured with backend auth.')
-                  }
+                <Link
+                  to="/forgot-password"
                   className="font-semibold text-[#405B43] hover:underline"
                 >
                   Forgot password?
-                </button>
+                </Link>
               </div>
 
               <button

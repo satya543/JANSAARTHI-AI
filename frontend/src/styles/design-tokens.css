@@ -1,5 +1,5 @@
 :root {
-  /* Core Editorial Palette */
+  /* Core Editorial Civic Palette */
   --color-pale-sage: #DCE3C8;
   --color-warm-ivory: #F5F2E8;
   --color-muted-forest: #405B43;
@@ -22,8 +22,9 @@
   --border-warm: var(--color-secondary-beige);
 
   /* Typography */
-  --font-heading: 'Barlow Condensed', system-ui, sans-serif;
-  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Archivo Black', 'Barlow Condensed', system-ui, sans-serif;
+  --font-heading: 'Barlow Condensed', 'Archivo Black', system-ui, sans-serif;
+  --font-body: 'Manrope', 'DM Sans', system-ui, -apple-system, sans-serif;
   --font-editorial: 'Cormorant Garamond', Georgia, serif;
 
   /* Motion Curves */

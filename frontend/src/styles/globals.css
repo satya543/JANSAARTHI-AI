@@ -15,7 +15,13 @@
   h1, h2, h3, .font-heading {
     font-family: var(--font-heading);
     color: var(--color-deep-forest);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+    color: var(--color-deep-forest);
+    letter-spacing: -0.02em;
   }
 
   .font-editorial {
@@ -30,6 +36,14 @@
     outline: 2px solid var(--color-deep-forest);
     outline-offset: 2px;
   }
+}
+
+/* Subtle editorial paper grain overlay */
+.bg-editorial-grid {
+  background-image:
+    linear-gradient(to right, rgba(64, 91, 67, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(64, 91, 67, 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
 
 @media (prefers-reduced-motion: reduce) {

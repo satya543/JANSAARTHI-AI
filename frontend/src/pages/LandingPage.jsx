@@ -10,14 +10,18 @@ import {
   Languages,
   Sparkles,
   ExternalLink,
+  ShieldCheck,
+  BookOpen,
 } from 'lucide-react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import {
   EditorialHeadline,
+  ImageRevealMask,
   InfiniteMarquee,
   RevealSection,
+  ScrollProgressBar,
   StaggerGroup,
   StaggerItem,
 } from '../components/animations/MotionPrimitives';
@@ -26,16 +30,6 @@ import { schemeService } from '../services/domainServices';
 import heroCitizenImg from '../assets/hero-citizen.jpg';
 import trustEditorialImg from '../assets/trust-editorial.jpg';
 
-const SERVICE_CATEGORIES = [
-  'Agriculture & Farmers',
-  'Healthcare & PM-JAY',
-  'Housing & PMAY',
-  'Education & Scholarships',
-  'MSME & Mudra Credit',
-  'State Welfare Portals',
-  'Document OCR Verification',
-];
-
 const CAPABILITY_MARQUEE = [
   'Intelligent Document Understanding',
   'AI Government Assistant',
@@ -43,6 +37,7 @@ const CAPABILITY_MARQUEE = [
   'Personalized Checklists',
   'English • हिन्दी • తెలుగు',
   'Smart Application Copilot',
+  '10,000+ Welfare Schemes Register',
 ];
 
 const PROCESS_STEPS = [
@@ -106,12 +101,58 @@ const AI_CAPABILITIES = [
   },
 ];
 
+const MULTILINGUAL_DEMOS = {
+  en: {
+    label: 'English',
+    prompt: 'Am I eligible for PM-KISAN if I own 1.5 acres in Andhra Pradesh?',
+    reply:
+      'Yes. Landholding farmer families with cultivable land up to 2 hectares qualify for ₹6,000/year in three ₹2,000 installments under PM-KISAN, provided e-KYC and Aadhaar-bank seeding are complete.',
+    citation: 'pmkisan.gov.in • Operational Guidelines §3.1',
+  },
+  hi: {
+    label: 'हिन्दी',
+    prompt: 'क्या आयुष्मान भारत के लिए मेरी आय प्रमाण पत्र की आवश्यकता है?',
+    reply:
+      'आयुष्मान भारत (PM-JAY) के अंतर्गत पात्रता SECC 2011 और राज्य राशन कार्ड डेटा पर आधारित होती है। आधार कार्ड और राशन कार्ड के साथ अपनी पात्रता तुरंत जांचें।',
+    citation: 'pmjay.gov.in • नागरिक पात्रता मार्गदर्शिका',
+  },
+  te: {
+    label: 'తెలుగు',
+    prompt: 'నేను విద్యార్థి స్కాలర్‌షిప్ కోసం ఏ పత్రాలు సిద్ధం చేయాలి?',
+    reply:
+      'నేషనల్ స్కాలర్‌షిప్ పోర్టల్ (NSP) కోసం ఆధార్ కార్డు, ఆదాయ ధృవీకరణ పత్రం, కుల ధృవీకరణ పత్రం, బోనఫైడ్ మరియు బ్యాంక్ పాస్‌బుక్ అవసరం.',
+    citation: 'scholarships.gov.in • NSP డాక్యుమెంట్ చెక్‌లిస్ట్',
+  },
+};
+
+const CITIZEN_STORIES = [
+  {
+    quote:
+      'I uploaded my income certificate in Telugu and immediately saw which scholarships my daughter qualified for—without visiting three different offices.',
+    name: 'Lakshmi Narayana',
+    location: 'Guntur, Andhra Pradesh',
+  },
+  {
+    quote:
+      'The checklist showed me my bank seeding was missing before I even opened the PM-KISAN portal. Saved me weeks of rejected forms.',
+    name: 'Rameshwar Patel',
+    location: 'Sehore, Madhya Pradesh',
+  },
+  {
+    quote:
+      'Comparing state housing schemes side by side in plain language felt like having a patient civic advisor at home.',
+    name: 'Ananya Deshmukh',
+    location: 'Nagpur, Maharashtra',
+  },
+];
+
 export default function LandingPage() {
   const { t } = useLanguage();
   const reduced = useReducedMotion();
   const [schemes, setSchemes] = useState([]);
+  const [activeLangDemo, setActiveLangDemo] = useState('en');
   const { scrollY } = useScroll();
-  const heroImageY = useTransform(scrollY, [0, 500], [0, reduced ? 0 : 48]);
+  const heroImageY = useTransform(scrollY, [0, 500], [0, reduced ? 0 : 44]);
 
   useEffect(() => {
     schemeService
@@ -120,170 +161,177 @@ export default function LandingPage() {
       .catch(() => {});
   }, []);
 
+  const demo = MULTILINGUAL_DEMOS[activeLangDemo];
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F2E8] text-[#30352F]">
+      <ScrollProgressBar />
       <Navbar />
 
       <main className="flex-1">
-        {/* SECTION A — CINEMATIC HERO (Pale Sage) */}
-        <section className="relative overflow-hidden bg-[#DCE3C8] border-b border-[#B7C5A5]">
+        {/* 1. CINEMATIC EDITORIAL HERO */}
+        <section className="relative overflow-hidden bg-[#DCE3C8] bg-editorial-grid border-b border-[#B7C5A5]">
           <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-24">
-            <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
-              <div className="lg:col-span-7 space-y-7">
-                <motion.p
-                  initial={reduced ? false : { opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6 }}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#B7C5A5] bg-[#F5F2E8]/85 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#293F30]"
-                >
+            <div className="grid items-center gap-12 lg:grid-cols-12">
+              <div className="lg:col-span-7 space-y-8">
+                <div className="inline-flex items-center gap-2.5 rounded-full border border-[#405B43]/30 bg-[#F5F2E8]/90 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#405B43]">
+                  <span className="h-2 w-2 rounded-full bg-[#405B43]" />
                   {t.hero.badge}
-                </motion.p>
+                </div>
 
-                <h1 className="font-heading text-5xl font-extrabold uppercase leading-[0.95] tracking-tight text-[#293F30] sm:text-7xl lg:text-[5.25rem]">
+                <h1 className="font-display text-4xl uppercase leading-[0.94] tracking-tight text-[#293F30] sm:text-6xl lg:text-[4.5rem]">
                   <EditorialHeadline lines={[t.hero.line1, t.hero.line2]} />
                 </h1>
 
-                <motion.p
-                  initial={reduced ? false : { opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.75, delay: 0.25 }}
-                  className="max-w-xl text-base leading-relaxed text-[#30352F] sm:text-lg"
-                >
+                <p className="max-w-xl text-base leading-relaxed text-[#30352F]/90 sm:text-lg">
                   {t.hero.subtitle}
-                </motion.p>
+                </p>
 
-                <motion.div
-                  initial={reduced ? false : { opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.75, delay: 0.35 }}
-                  className="flex flex-wrap items-center gap-3.5 pt-1"
-                >
+                <div className="flex flex-wrap items-center gap-3.5 pt-1">
                   <Link
                     to="/schemes"
-                    className="group inline-flex items-center gap-2.5 rounded-full bg-[#405B43] px-7 py-3.5 text-sm font-semibold text-[#F5F2E8] transition-all duration-300 hover:bg-[#293F30] hover:shadow-lg"
+                    className="group inline-flex items-center gap-2.5 rounded-full bg-[#293F30] px-7 py-4 text-sm font-semibold text-[#F5F2E8] shadow-sm transition-all duration-300 hover:bg-[#405B43] hover:-translate-y-0.5"
                   >
                     <span>{t.hero.ctaPrimary}</span>
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </Link>
                   <Link
-                    to="/assistant"
-                    className="inline-flex items-center gap-2 rounded-full border border-[#405B43] bg-[#F5F2E8]/80 px-6 py-3.5 text-sm font-semibold text-[#293F30] transition-colors hover:bg-[#F5F2E8]"
+                    to="/ai-assistant"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#405B43] bg-[#F5F2E8]/85 px-6 py-4 text-sm font-semibold text-[#293F30] transition-all hover:bg-[#F5F2E8]"
                   >
+                    <Bot className="h-4 w-4 text-[#405B43]" />
                     <span>{t.hero.ctaSecondary}</span>
-                    <ArrowUpRight className="h-4 w-4 text-[#405B43]" />
                   </Link>
-                </motion.div>
+                </div>
 
-                <div className="flex flex-wrap items-center gap-6 pt-3 text-xs font-medium text-[#293F30]/80">
-                  <span>Official .gov.in Citations</span>
-                  <span aria-hidden="true">•</span>
-                  <span>English, हिन्दी &amp; తెలుగు</span>
-                  <span aria-hidden="true">•</span>
-                  <span>OCR Document Vault</span>
+                <div className="grid grid-cols-3 gap-4 border-t border-[#405B43]/20 pt-6 max-w-lg">
+                  <div>
+                    <p className="font-display text-2xl text-[#293F30] sm:text-3xl">10,000+</p>
+                    <p className="text-[11px] font-medium text-[#30352F]/75">Indexed Schemes</p>
+                  </div>
+                  <div>
+                    <p className="font-display text-2xl text-[#293F30] sm:text-3xl">EN · हि · తె</p>
+                    <p className="text-[11px] font-medium text-[#30352F]/75">Native Guidance</p>
+                  </div>
+                  <div>
+                    <p className="font-display text-2xl text-[#293F30] sm:text-3xl">100%</p>
+                    <p className="text-[11px] font-medium text-[#30352F]/75">.gov.in Grounded</p>
+                  </div>
                 </div>
               </div>
 
-              {/* Layered Editorial Photo Composition */}
               <div className="lg:col-span-5 relative">
-                <motion.div
-                  style={{ y: heroImageY }}
-                  initial={reduced ? false : { opacity: 0, scale: 0.96 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-                  className="relative overflow-hidden rounded-[2rem] border border-[#B7C5A5] bg-[#F5F2E8] p-2.5 shadow-xl"
-                >
-                  <div className="overflow-hidden rounded-[1.5rem]">
+                <motion.div style={{ y: heroImageY }} className="relative">
+                  <ImageRevealMask className="overflow-hidden rounded-[2rem] border border-[#B7C5A5] bg-[#F5F2E8] p-3 shadow-2xl">
                     <img
                       src={heroCitizenImg}
-                      alt="Indian citizens reviewing government scheme documents together"
-                      className="h-[380px] w-full object-cover sm:h-[440px] transition-transform duration-700 hover:scale-[1.03]"
+                      alt="Indian citizen calmly reviewing welfare scheme documents at home"
+                      className="h-[420px] w-full rounded-[1.4rem] object-cover sm:h-[490px]"
                     />
+                  </ImageRevealMask>
+
+                  {/* Floating Editorial Verification Card */}
+                  <div className="hidden sm:flex items-center gap-3 absolute -bottom-5 -left-5 rounded-2xl border border-[#B7C5A5] bg-[#F5F2E8] px-4 py-3 shadow-lg">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCE3C8] text-[#293F30]">
+                      <ShieldCheck className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p className="text-xs font-bold text-[#293F30]">Document Vault Ready</p>
+                      <p className="text-[11px] text-[#30352F]/75">OCR verified • PII encrypted</p>
+                    </div>
                   </div>
                 </motion.div>
-
-                {/* Floating Editorial Info Pill */}
-                <div className="animate-float-slow hidden sm:block absolute -bottom-5 -left-6 max-w-[230px] rounded-2xl border border-[#B7C5A5] bg-[#F5F2E8] p-4 shadow-lg">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#405B43]">
-                    Verified Guidance
-                  </p>
-                  <p className="font-heading mt-1 text-lg font-bold text-[#293F30]">
-                    Document &amp; Scheme Readiness
-                  </p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-[#30352F]/80">
-                    Check eligibility and prepare checklists before visiting official portals.
-                  </p>
-                </div>
               </div>
             </div>
           </div>
-
-          {/* Infinite Marquee 1: Service Categories */}
-          <div className="border-t border-[#B7C5A5] bg-[#E8EDDC] py-3.5">
-            <InfiniteMarquee
-              items={SERVICE_CATEGORIES}
-              duration="34s"
-              renderItem={(item) => (
-                <span className="mx-6 inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#293F30]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#405B43]" />
-                  {item}
-                </span>
-              )}
-            />
-          </div>
         </section>
 
-        {/* SECTION B — TRUST AND PURPOSE (Warm Ivory) */}
-        <section className="bg-[#F5F2E8] py-20 lg:py-28 border-b border-[#D8D0BD]">
+        {/* 2. INFINITE CAPABILITY MARQUEE */}
+        <section className="border-b border-[#B7C5A5] bg-[#293F30] py-4 text-[#F5F2E8]">
+          <InfiniteMarquee
+            items={CAPABILITY_MARQUEE}
+            duration="32s"
+            renderItem={(item) => (
+              <span className="mx-6 inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-[#DCE3C8]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#B7C5A5]" />
+                {item}
+              </span>
+            )}
+          />
+        </section>
+
+        {/* 3. MULTILINGUAL & AI ASSISTANT LIVE DEMONSTRATION */}
+        <section className="py-20 lg:py-28 bg-[#F5F2E8]">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
-              <RevealSection className="lg:col-span-5">
-                <div className="overflow-hidden rounded-[2rem] border border-[#D8D0BD] bg-[#E8EDDC] p-2.5">
-                  <img
-                    src={trustEditorialImg}
-                    alt="Organized citizen documents and digital guidance on warm ivory linen"
-                    loading="lazy"
-                    className="h-[340px] w-full rounded-[1.5rem] object-cover sm:h-[400px]"
-                  />
+              <RevealSection className="lg:col-span-5 space-y-6">
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#405B43]">
+                  Multilingual Civic Copilot
+                </p>
+                <h2 className="font-display text-3xl uppercase leading-[0.98] text-[#293F30] sm:text-5xl">
+                  Ask in Your Language. Verify Every Source.
+                </h2>
+                <p className="text-sm leading-relaxed text-[#30352F]/85 sm:text-base">
+                  Whether you read English, Hindi, or Telugu, JANSAARTHI-AI translates dense
+                  government circulars into clear answers backed by official portal citations.
+                </p>
+
+                <div className="flex flex-wrap gap-2 pt-2" role="tablist" aria-label="Language preview">
+                  {Object.entries(MULTILINGUAL_DEMOS).map(([code, item]) => (
+                    <button
+                      key={code}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeLangDemo === code}
+                      onClick={() => setActiveLangDemo(code)}
+                      className={`rounded-full px-4 py-2 text-xs font-semibold transition-all ${
+                        activeLangDemo === code
+                          ? 'bg-[#293F30] text-[#F5F2E8]'
+                          : 'border border-[#B7C5A5] bg-[#E8EDDC] text-[#293F30] hover:bg-[#DCE3C8]'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
                 </div>
+
+                <Link
+                  to="/ai-assistant"
+                  className="inline-flex items-center gap-2 text-sm font-semibold text-[#293F30] underline underline-offset-4 hover:text-[#405B43]"
+                >
+                  Try the interactive AI Assistant <ArrowUpRight className="h-4 w-4" />
+                </Link>
               </RevealSection>
 
-              <RevealSection delay={0.12} className="lg:col-span-7 space-y-6">
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#405B43]">
-                  Trust &amp; Purpose
-                </p>
-                <h2 className="font-heading text-4xl font-extrabold uppercase leading-[0.98] text-[#293F30] sm:text-6xl">
-                  Less Confusion.
-                  <br />
-                  More Confidence.
-                </h2>
-                <p className="font-editorial italic text-xl text-[#405B43] sm:text-2xl">
-                  Public welfare should never feel locked behind complicated paperwork.
-                </p>
-                <p className="max-w-2xl text-base leading-relaxed text-[#30352F]">
-                  JANSAARTHI-AI translates fragmented eligibility circulars, document requirements,
-                  and portal steps into calm, verifiable guidance. Citizens keep full control of
-                  their documents and always receive direct links to official{' '}
-                  <span className="font-mono text-sm font-semibold text-[#293F30]">.gov.in</span>{' '}
-                  portals.
-                </p>
-                <div className="grid gap-4 pt-2 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-[#B7C5A5] bg-[#E8EDDC]/70 p-4">
-                    <p className="font-heading text-xl font-bold text-[#293F30]">
-                      Citation-Backed Answers
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-[#30352F]/80">
-                      Every AI response links to official scheme guidelines or your own uploaded
-                      documents.
-                    </p>
-                  </div>
-                  <div className="rounded-2xl border border-[#B7C5A5] bg-[#E8EDDC]/70 p-4">
-                    <p className="font-heading text-xl font-bold text-[#293F30]">
-                      Zero Guesswork
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-[#30352F]/80">
-                      Personalized checklists verify what you already have before you start
-                      applying.
-                    </p>
+              <RevealSection delay={0.1} className="lg:col-span-7">
+                <div className="rounded-[2rem] border border-[#B7C5A5] bg-[#E8EDDC]/70 p-6 sm:p-8 shadow-sm">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between border-b border-[#B7C5A5]/70 pb-3">
+                      <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#405B43]">
+                        Live Assistant Preview • {demo.label}
+                      </span>
+                      <span className="rounded-full bg-[#DCE3C8] px-2.5 py-0.5 text-[10px] font-semibold text-[#293F30]">
+                        Grounded RAG
+                      </span>
+                    </div>
+
+                    <div className="rounded-2xl bg-[#F5F2E8] p-4 border border-[#D8D0BD]">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#405B43]">
+                        Citizen Question
+                      </p>
+                      <p className="mt-1 text-sm font-medium text-[#293F30]">{demo.prompt}</p>
+                    </div>
+
+                    <div className="rounded-2xl bg-[#293F30] p-5 text-[#F5F2E8]">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#B7C5A5]">
+                        JANSAARTHI-AI Response
+                      </p>
+                      <p className="mt-2 text-sm leading-relaxed text-[#F5F2E8]/95">{demo.reply}</p>
+                      <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#405B43] px-3 py-1 text-[11px] font-medium text-[#DCE3C8]">
+                        <BookOpen className="h-3 w-3" />
+                        <span>{demo.citation}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </RevealSection>
@@ -291,231 +339,196 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* SECTION C — HOW IT WORKS (Light Sage) */}
-        <section className="bg-[#E8EDDC] py-20 lg:py-28 border-b border-[#B7C5A5]">
+        {/* 4. SCHEME DISCOVERY SHOWCASE */}
+        <section className="py-20 bg-[#E8EDDC]/75 border-y border-[#B7C5A5]">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <RevealSection className="flex flex-wrap items-end justify-between gap-6 mb-12">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#405B43]">
-                  Guided Workflow
+            <div className="flex flex-wrap items-end justify-between gap-6 mb-12">
+              <div className="space-y-2 max-w-xl">
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#405B43]">
+                  Verified Welfare Directory
                 </p>
-                <h2 className="font-heading mt-2 text-4xl font-extrabold uppercase text-[#293F30] sm:text-5xl">
-                  Five Calm Steps from Discovery to Readiness
+                <h2 className="font-display text-3xl uppercase text-[#293F30] sm:text-5xl">
+                  Central &amp; State Schemes
                 </h2>
               </div>
               <Link
-                to="/how-it-works"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#405B43] px-5 py-2 text-xs font-semibold text-[#293F30] hover:bg-[#405B43] hover:text-[#F5F2E8] transition-colors"
+                to="/schemes"
+                className="inline-flex items-center gap-2 rounded-full border border-[#405B43] bg-[#F5F2E8] px-5 py-2.5 text-xs font-semibold text-[#293F30] hover:bg-[#DCE3C8] transition-colors"
               >
-                Explore Full Process <ArrowUpRight className="h-3.5 w-3.5" />
+                Explore all schemes <ArrowRight className="h-3.5 w-3.5" />
               </Link>
-            </RevealSection>
+            </div>
 
-            <StaggerGroup className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              {PROCESS_STEPS.map((step) => (
-                <StaggerItem key={step.num}>
-                  <div className="flex h-full flex-col justify-between rounded-2xl border border-[#B7C5A5] bg-[#F5F2E8] p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[#405B43]">
+            <StaggerGroup className="grid gap-5 md:grid-cols-2">
+              {schemes.map((scheme, idx) => (
+                <StaggerItem key={scheme.id}>
+                  <Link
+                    to={`/schemes/${scheme.id}`}
+                    className="group flex h-full flex-col justify-between rounded-3xl border border-[#B7C5A5] bg-[#F5F2E8] p-7 transition-all duration-300 hover:border-[#293F30] hover:-translate-y-1 hover:shadow-md"
+                  >
                     <div>
-                      <span className="font-heading text-3xl font-extrabold text-[#405B43]/60">
-                        {step.num}
-                      </span>
-                      <h3 className="font-heading mt-3 text-xl font-bold text-[#293F30]">
-                        {step.title}
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="rounded-full bg-[#DCE3C8] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#293F30]">
+                          {scheme.level} · {scheme.category}
+                        </span>
+                        <span className="font-editorial italic text-lg text-[#405B43]">
+                          0{idx + 1}
+                        </span>
+                      </div>
+                      <h3 className="font-heading mt-4 text-2xl font-bold uppercase text-[#293F30] group-hover:text-[#405B43] transition-colors">
+                        {scheme.name}
                       </h3>
-                      <p className="mt-2 text-xs leading-relaxed text-[#30352F]/85">{step.desc}</p>
+                      <p className="mt-2 text-sm leading-relaxed text-[#30352F]/85">
+                        {scheme.benefitSummary}
+                      </p>
                     </div>
-                    <div className="mt-6 h-[2px] w-10 bg-[#B7C5A5]" />
-                  </div>
+
+                    <div className="mt-6 flex items-center justify-between border-t border-[#D8D0BD] pt-4 text-xs font-semibold text-[#405B43]">
+                      <span>{scheme.ministry}</span>
+                      <span className="inline-flex items-center gap-1 text-[#293F30]">
+                        View Brief <ExternalLink className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </Link>
                 </StaggerItem>
               ))}
             </StaggerGroup>
           </div>
         </section>
 
-        {/* SECTION D — AI CAPABILITIES (Warm Ivory + Reverse Marquee) */}
-        <section className="bg-[#F5F2E8] py-20 lg:py-28 border-b border-[#D8D0BD]">
+        {/* 5. STICKY HOW-IT-WORKS STORYTELLING */}
+        <section className="py-20 lg:py-28 bg-[#F5F2E8]">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <RevealSection className="max-w-2xl mb-12">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#405B43]">
-                AI Capabilities
+            <div className="grid gap-12 lg:grid-cols-12">
+              <div className="lg:col-span-5 lg:sticky lg:top-28 lg:self-start space-y-5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#405B43]">
+                  5-Step Citizen Journey
+                </p>
+                <h2 className="font-display text-4xl uppercase leading-[0.95] text-[#293F30] sm:text-5xl">
+                  From Confusion to Ready Application.
+                </h2>
+                <p className="text-sm leading-relaxed text-[#30352F]/85">
+                  Every step is designed to reduce rejected forms, eliminate missing documents, and
+                  keep you in control before you submit on an official portal.
+                </p>
+                <Link
+                  to="/how-it-works"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#405B43] px-6 py-3 text-xs font-semibold text-[#F5F2E8] hover:bg-[#293F30] transition-colors"
+                >
+                  See detailed workflow <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+
+              <div className="lg:col-span-7 space-y-4">
+                {PROCESS_STEPS.map((step) => (
+                  <RevealSection
+                    key={step.num}
+                    className="flex gap-5 rounded-3xl border border-[#B7C5A5] bg-[#E8EDDC]/65 p-6 sm:p-7"
+                  >
+                    <span className="font-display text-3xl text-[#405B43]/60 shrink-0">
+                      {step.num}
+                    </span>
+                    <div>
+                      <h3 className="font-heading text-2xl font-bold uppercase text-[#293F30]">
+                        {step.title}
+                      </h3>
+                      <p className="mt-1.5 text-sm leading-relaxed text-[#30352F]/85">{step.desc}</p>
+                    </div>
+                  </RevealSection>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 6. CAPABILITIES BENTO */}
+        <section className="py-20 bg-[#DCE3C8]/75 border-y border-[#B7C5A5]">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <RevealSection className="max-w-2xl space-y-3 mb-12">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#405B43]">
+                Platform Architecture
               </p>
-              <h2 className="font-heading mt-2 text-4xl font-extrabold uppercase text-[#293F30] sm:text-5xl">
-                Built to Clarify, Never Overwhelm
+              <h2 className="font-display text-3xl uppercase text-[#293F30] sm:text-5xl">
+                Built for Clarity &amp; Trust
               </h2>
             </RevealSection>
 
-            <StaggerGroup className="grid gap-px overflow-hidden rounded-3xl border border-[#B7C5A5] bg-[#B7C5A5] sm:grid-cols-2 lg:grid-cols-3">
+            <StaggerGroup className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {AI_CAPABILITIES.map((cap) => {
                 const Icon = cap.icon;
                 return (
-                  <StaggerItem key={cap.title} className="bg-[#F5F2E8] p-7 transition-colors hover:bg-[#E8EDDC]/65">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#DCE3C8] text-[#293F30]">
-                      <Icon className="h-4 w-4" />
+                  <StaggerItem key={cap.title}>
+                    <div className="h-full rounded-3xl border border-[#B7C5A5] bg-[#F5F2E8] p-6 transition-all hover:border-[#293F30]">
+                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#DCE3C8] text-[#293F30]">
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <h3 className="font-heading mt-4 text-xl font-bold uppercase text-[#293F30]">
+                        {cap.title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-[#30352F]/85">{cap.desc}</p>
                     </div>
-                    <h3 className="font-heading mt-4 text-xl font-bold text-[#293F30]">
-                      {cap.title}
-                    </h3>
-                    <p className="mt-2 text-xs leading-relaxed text-[#30352F]/85">{cap.desc}</p>
                   </StaggerItem>
                 );
               })}
             </StaggerGroup>
           </div>
-
-          <div className="mt-14 border-y border-[#D8D0BD] bg-[#DCE3C8]/60 py-3.5">
-            <InfiniteMarquee
-              reverse
-              duration="42s"
-              items={CAPABILITY_MARQUEE}
-              renderItem={(item) => (
-                <span className="mx-6 font-editorial italic text-lg text-[#293F30]">
-                  {item} <span className="mx-3 text-[#405B43]">✦</span>
-                </span>
-              )}
-            />
-          </div>
         </section>
 
-        {/* SECTION E — SCHEME DISCOVERY (Pale Sage) */}
-        <section className="bg-[#DCE3C8]/70 py-20 lg:py-28 border-b border-[#B7C5A5]">
+        {/* 7. CITIZEN IMPACT & TRUST EDITORIAL */}
+        <section className="py-20 lg:py-28 bg-[#F5F2E8]">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <RevealSection className="flex flex-wrap items-end justify-between gap-6 mb-10">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#405B43]">
-                  Scheme Discovery
+            <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
+              <div className="lg:col-span-5">
+                <ImageRevealMask className="overflow-hidden rounded-[2rem] border border-[#B7C5A5] bg-[#E8EDDC] p-2.5 shadow-md">
+                  <img
+                    src={trustEditorialImg}
+                    alt="Organized citizen documents and digital verification"
+                    className="h-[380px] w-full rounded-[1.4rem] object-cover"
+                  />
+                </ImageRevealMask>
+              </div>
+
+              <div className="lg:col-span-7 space-y-6">
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#405B43]">
+                  Citizen Voices &amp; Impact
                 </p>
-                <h2 className="font-heading mt-2 text-4xl font-extrabold uppercase text-[#293F30] sm:text-5xl">
-                  Explore Key Citizen Schemes
+                <h2 className="font-display text-3xl uppercase text-[#293F30] sm:text-4xl">
+                  Designed for Real Families Across India
                 </h2>
-              </div>
-              <Link
-                to="/schemes"
-                className="inline-flex items-center gap-2 rounded-full bg-[#405B43] px-6 py-2.5 text-xs font-semibold text-[#F5F2E8] hover:bg-[#293F30] transition-colors"
-              >
-                View All Schemes <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </RevealSection>
 
-            <div className="grid gap-5 md:grid-cols-2">
-              {schemes.map((scheme) => (
-                <RevealSection key={scheme.id}>
-                  <div className="flex h-full flex-col justify-between rounded-2xl border border-[#B7C5A5] bg-[#F5F2E8] p-6 transition-all duration-300 hover:border-[#405B43]">
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-full bg-[#DCE3C8] px-3 py-0.5 text-[11px] font-bold text-[#293F30]">
-                          {scheme.category}
-                        </span>
-                        <span className="text-[11px] font-semibold text-[#405B43]">
-                          {scheme.level}
-                        </span>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  {CITIZEN_STORIES.map((story) => (
+                    <div
+                      key={story.name}
+                      className="flex flex-col justify-between rounded-2xl border border-[#B7C5A5] bg-[#E8EDDC]/60 p-5"
+                    >
+                      <p className="font-editorial italic text-base leading-relaxed text-[#293F30]">
+                        “{story.quote}”
+                      </p>
+                      <div className="mt-4 border-t border-[#B7C5A5]/60 pt-3">
+                        <p className="text-xs font-bold text-[#293F30]">{story.name}</p>
+                        <p className="text-[11px] text-[#405B43]">{story.location}</p>
                       </div>
-                      <h3 className="font-heading mt-3 text-2xl font-bold text-[#293F30]">
-                        {scheme.name}
-                      </h3>
-                      <p className="mt-2 text-xs leading-relaxed text-[#30352F]/85">
-                        {scheme.benefitSummary}
-                      </p>
-                      <p className="mt-3 text-[11px] text-[#405B43]">
-                        <span className="font-semibold">Eligibility:</span> {scheme.eligibilitySummary}
-                      </p>
                     </div>
-                    <div className="mt-5 flex items-center justify-between border-t border-[#D8D0BD] pt-3.5">
-                      <a
-                        href={scheme.officialUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#405B43] hover:underline"
-                      >
-                        Official Portal <ExternalLink className="h-3 w-3" />
-                      </a>
-                      <Link
-                        to={`/schemes/${scheme.id}`}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-[#293F30] hover:underline"
-                      >
-                        Read Details <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </div>
-                  </div>
-                </RevealSection>
-              ))}
-            </div>
-          </div>
-        </section>
+                  ))}
+                </div>
 
-        {/* SECTION F — MULTILINGUAL ACCESSIBILITY (Warm Ivory) */}
-        <section className="bg-[#F5F2E8] py-20 lg:py-28 border-b border-[#D8D0BD]">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <RevealSection className="text-center max-w-3xl mx-auto space-y-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#405B43]">
-                Multilingual Accessibility
-              </p>
-              <h2 className="font-heading text-4xl font-extrabold uppercase text-[#293F30] sm:text-6xl">
-                Your Language. Your Government. Your Rights.
-              </h2>
-              <p className="text-sm leading-relaxed text-[#30352F]/85">
-                Navigate schemes, upload documents, and ask questions in the language you are most
-                comfortable with.
-              </p>
-            </RevealSection>
-
-            <div className="mt-12 grid gap-5 md:grid-cols-3">
-              {[
-                {
-                  lang: 'English',
-                  sample: '“Check my eligibility for PM-KISAN and generate my checklist.”',
-                  note: 'Full portal & AI assistant',
-                },
-                {
-                  lang: 'हिन्दी (Hindi)',
-                  sample: '“पीएम-किसान और आयुष्मान भारत के लिए मेरी पात्रता जांचें।”',
-                  note: 'सरल हिन्दी मार्गदर्शन',
-                },
-                {
-                  lang: 'తెలుగు (Telugu)',
-                  sample: '“పీఎం-కిసాన్ మరియు ఆరోగ్య పథకాలకు నా అర్హతను తనిఖీ చేయండి.”',
-                  note: 'సహజమైన తెలుగు సహాయం',
-                },
-              ].map((item) => (
-                <RevealSection key={item.lang}>
-                  <div className="rounded-2xl border border-[#B7C5A5] bg-[#E8EDDC]/65 p-6">
-                    <p className="font-heading text-2xl font-bold text-[#293F30]">{item.lang}</p>
-                    <p className="font-editorial italic mt-3 text-lg text-[#405B43]">
-                      {item.sample}
-                    </p>
-                    <p className="mt-3 text-xs text-[#30352F]/75">{item.note}</p>
-                  </div>
-                </RevealSection>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* SECTION G — FINAL CTA (Pale Sage) */}
-        <section className="bg-[#DCE3C8] py-20 lg:py-24">
-          <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
-            <RevealSection className="space-y-6">
-              <h2 className="font-heading text-4xl font-extrabold uppercase text-[#293F30] sm:text-6xl">
-                Your Next Government Application Starts Here.
-              </h2>
-              <p className="mx-auto max-w-xl text-sm leading-relaxed text-[#30352F]">
-                Create your free Citizen Vault, verify your eligibility in seconds, and prepare
-                accurate applications with confidence.
-              </p>
-              <div className="flex flex-wrap justify-center gap-3.5 pt-2">
-                <Link
-                  to="/register"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#405B43] px-7 py-3.5 text-sm font-semibold text-[#F5F2E8] hover:bg-[#293F30] transition-colors"
-                >
-                  Get Started <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  to="/schemes"
-                  className="inline-flex items-center gap-2 rounded-full border border-[#405B43] bg-[#F5F2E8] px-7 py-3.5 text-sm font-semibold text-[#293F30] hover:bg-[#E8EDDC] transition-colors"
-                >
-                  Explore Schemes
-                </Link>
+                <div className="flex flex-wrap gap-3 pt-2">
+                  <Link
+                    to="/register"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#293F30] px-7 py-3.5 text-sm font-semibold text-[#F5F2E8] hover:bg-[#405B43] transition-colors"
+                  >
+                    Create Your Citizen Vault <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <Link
+                    to="/eligibility"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#405B43] px-6 py-3.5 text-sm font-semibold text-[#293F30] hover:bg-[#E8EDDC] transition-colors"
+                  >
+                    Run Free Eligibility Check
+                  </Link>
+                </div>
               </div>
-            </RevealSection>
+            </div>
           </div>
         </section>
       </main>

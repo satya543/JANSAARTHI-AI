@@ -7,14 +7,17 @@ import ProtectedRoute from './components/ProtectedRoute';
 
 import LandingPage from './pages/LandingPage';
 import HowItWorksPage from './pages/HowItWorksPage';
+import PublicAssistantPage from './pages/PublicAssistantPage';
 import AboutPage from './pages/AboutPage';
 import ResourcesPage from './pages/ResourcesPage';
 import ContactPage from './pages/ContactPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import DashboardPage from './pages/DashboardPage';
 import DocumentUploadPage from './pages/DocumentUploadPage';
 import AssistantPage from './pages/AssistantPage';
+import ChatHistoryPage from './pages/ChatHistoryPage';
 import SchemesPage from './pages/SchemesPage';
 import SchemeDetailsPage from './pages/SchemeDetailsPage';
 import EligibilityWizardPage from './pages/EligibilityWizardPage';
@@ -28,11 +31,12 @@ import DocumentHistoryPage from './pages/DocumentHistoryPage';
 export function AppRoutes() {
   return (
     <Routes>
-      {/* 7 Public Navigation Destinations & Core Public Pages */}
+      {/* 7 Public Website Pages */}
       <Route path="/" element={<LandingPage />} />
       <Route path="/schemes" element={<SchemesPage />} />
       <Route path="/schemes/:id" element={<SchemeDetailsPage />} />
       <Route path="/how-it-works" element={<HowItWorksPage />} />
+      <Route path="/ai-assistant" element={<PublicAssistantPage />} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/resources" element={<ResourcesPage />} />
       <Route path="/contact" element={<ContactPage />} />
@@ -42,6 +46,7 @@ export function AppRoutes() {
       {/* Auth Pages */}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
       {/* Authenticated Citizen Workspace */}
       <Route
@@ -73,6 +78,14 @@ export function AppRoutes() {
         element={
           <ProtectedRoute>
             <AssistantPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/assistant/history"
+        element={
+          <ProtectedRoute>
+            <ChatHistoryPage />
           </ProtectedRoute>
         }
       />

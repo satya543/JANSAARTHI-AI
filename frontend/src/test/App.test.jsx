@@ -120,4 +120,12 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
     fireEvent.change(input, { target: { files: [file] } });
     expect(onFileSelect).toHaveBeenCalledWith(file);
   });
+
+  it('renders Public AI Assistant and Forgot Password pages', () => {
+    renderWithProviders(['/ai-assistant']);
+    expect(screen.getByRole('heading', { name: /Civic AI Assistant/i })).toBeInTheDocument();
+
+    renderWithProviders(['/forgot-password']);
+    expect(screen.getByRole('heading', { name: /Reset Password/i })).toBeInTheDocument();
+  });
 });
