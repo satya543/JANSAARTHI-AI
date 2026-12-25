@@ -1,0 +1,35 @@
+services:
+  ocr-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.ocr
+    image: jansaarthi-ocr:1.0.0
+    container_name: jansaarthi-ocr
+    ports:
+      - "127.0.0.1:8002:8002"
+    environment:
+      - TESSDATA_PREFIX=/usr/share/tesseract-ocr/5/tessdata
+      - OCR_MAX_FILE_BYTES=10485760
+      - OCR_MAX_PDF_PAGES=25
+      - OCR_DPI=220
+    read_only: true
+    tmpfs:
+      - /tmp:size=256M,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cpus: "2.0"
+    mem_limit: 1536m
+    restart: unless-stopped
+    networks:
+      - jansaarthi-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+networks:
+  jansaarthi-net:
+    name: jansaarthi-net
+    driver: bridge

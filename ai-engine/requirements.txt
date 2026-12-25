@@ -1,0 +1,24 @@
+# Core Runtime & API
+pydantic>=2.6.0
+fastapi>=0.110.0
+uvicorn>=0.27.0
+python-multipart>=0.0.9
+
+# Document Processing & OCR
+pymupdf>=1.24.0
+pdfplumber>=0.11.0
+pillow>=10.2.0
+pytesseract>=0.3.10
+# Optional OCR engine: paddleocr>=2.7.0
+
+# RAG, Embeddings & Vector Search
+numpy>=1.26.0
+# Optional production backends (graceful fallback when unavailable):
+# sentence-transformers>=2.6.0
+# langchain-core>=0.2.0
+# pymongo>=4.6.0
+# transformers>=4.39.0
+
+# Testing
+pytest>=8.0.0
+httpx>=0.27.0

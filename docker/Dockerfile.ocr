@@ -1,0 +1,45 @@
+FROM python:3.11-slim
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    TESSDATA_PREFIX=/usr/share/tesseract-ocr/5/tessdata \
+    OCR_MAX_FILE_BYTES=10485760 \
+    OCR_MAX_PDF_PAGES=25 \
+    OCR_DPI=220
+
+RUN apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 update \
+    && apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 install -y --no-install-recommends \
+    tesseract-ocr \
+    poppler-utils \
+    libgl1 \
+    libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --shell /usr/sbin/nologin --uid 10001 ocruser
+
+# Copy verified English, Hindi, and Telugu traineddata from controlled build context
+COPY --chown=ocruser:ocruser tessdata/eng.traineddata /usr/share/tesseract-ocr/5/tessdata/eng.traineddata
+COPY --chown=ocruser:ocruser tessdata/hin.traineddata /usr/share/tesseract-ocr/5/tessdata/hin.traineddata
+COPY --chown=ocruser:ocruser tessdata/tel.traineddata /usr/share/tesseract-ocr/5/tessdata/tel.traineddata
+
+WORKDIR /app
+
+RUN pip install --no-cache-dir \
+    pytesseract==0.3.13 \
+    pillow==11.1.0 \
+    pdf2image==1.17.0 \
+    pypdf==5.4.0 \
+    fastapi==0.115.12 \
+    uvicorn==0.34.0 \
+    python-multipart==0.0.20
+
+COPY --chown=ocruser:ocruser ocr_service.py /app/ocr_service.py
+
+USER ocruser
+
+EXPOSE 8002
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health', timeout=4)"]
+
+CMD ["uvicorn", "ocr_service:app", "--host", "0.0.0.0", "--port", "8002"]

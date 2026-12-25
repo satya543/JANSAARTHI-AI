@@ -1,0 +1,33 @@
+:root {
+  /* V2 Obsidian Atelier & Luminous Emerald Palette */
+  --color-bg: #070B0E;
+  --color-bg-elevated: #0D1418;
+  --color-surface: #121B20;
+  --color-surface-hover: #18242B;
+  --color-surface-light: #F7F9F8;
+
+  --color-primary: #10B981;
+  --color-primary-hover: #34D399;
+  --color-secondary: #064E3B;
+  --color-accent: #F59E0B;
+
+  --color-text: #F1F5F9;
+  --color-text-muted: #94A3B8;
+  --color-text-dark: #0F172A;
+
+  --color-border: rgba(148, 163, 184, 0.16);
+  --color-border-glow: rgba(16, 185, 129, 0.38);
+
+  --color-success: #10B981;
+  --color-warning: #F59E0B;
+  --color-error: #EF4444;
+
+  /* Typography */
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-editorial: 'Instrument Serif', Georgia, serif;
+
+  /* Motion */
+  --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+}

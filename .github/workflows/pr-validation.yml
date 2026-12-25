@@ -1,0 +1,58 @@
+name: Pull Request Validation
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-configs-and-safety:
+    name: Validate Monitoring Configs & Safety Guards
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install validation dependencies
+        run: |
+          pip install -r requirements-eligibility.txt
+          pip install -r ai-engine/requirements-ai.txt
+
+      - name: Validate Prometheus YAML and Grafana JSON
+        run: |
+          python - <<'EOF'
+          import json
+          from pathlib import Path
+          import yaml
+
+          for p in Path("monitoring").rglob("*.yml"):
+              yaml.safe_load(p.read_text(encoding="utf-8"))
+              print(f"Valid YAML: {p}")
+          for p in Path("monitoring").rglob("*.json"):
+              json.loads(p.read_text(encoding="utf-8"))
+              print(f"Valid JSON: {p}")
+          for p in Path(".github/workflows").glob("*.yml"):
+              yaml.safe_load(p.read_text(encoding="utf-8"))
+              print(f"Valid workflow YAML: {p}")
+          EOF
+
+      - name: Verify backend and AI lint & tests
+        run: |
+          ruff check backend/ ai-engine/ tests/eligibility/ tests/ai/
+          pytest tests/eligibility tests/ai -q
+
+      - name: Verify no accidental auto-deploy or committed .env files
+        run: |
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+            echo "ERROR: Environment secret file tracked in git!"
+            exit 1
+          fi
+          echo "No secret .env files tracked."

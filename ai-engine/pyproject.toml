@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jansaarthi-ai-engine"
+version = "0.1.0"
+description = "JANSAARTHI-AI Document Intelligence, Multilingual RAG, and Eligibility Extraction Engine"
+requires-python = ">=3.9"
+dependencies = [
+    "pydantic>=2.6.0",
+    "fastapi>=0.110.0",
+    "uvicorn>=0.27.0",
+    "pymupdf>=1.24.0",
+    "pdfplumber>=0.11.0",
+    "pillow>=10.2.0",
+    "pytesseract>=0.3.10",
+    "numpy>=1.26.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

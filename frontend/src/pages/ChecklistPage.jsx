@@ -1,0 +1,93 @@
+import { useEffect, useState } from 'react';
+import { useSearchParams, Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
+import AppLayout from '../components/AppLayout';
+import DocumentChecklist from '../components/DocumentChecklist';
+import { SkeletonList } from '../components/Skeleton';
+import { eligibilityService } from '../services/domainServices';
+import { MOCK_SCHEMES } from '../services/mockData';
+
+export default function ChecklistPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialScheme = searchParams.get('scheme') || MOCK_SCHEMES[0].id;
+  const [schemeId, setSchemeId] = useState(initialScheme);
+  const [checklist, setChecklist] = useState(null);
+  const [checkedIds, setCheckedIds] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    eligibilityService
+      .getChecklist(schemeId)
+      .then((res) => setChecklist(res))
+      .finally(() => setLoading(false));
+  }, [schemeId]);
+
+  const handleSchemeChange = (id) => {
+    setSchemeId(id);
+    setSearchParams({ scheme: id });
+  };
+
+  const toggleItem = (id) => {
+    setCheckedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  return (
+    <AppLayout>
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#405B43]">
+              Preparation
+            </p>
+            <h1 className="font-heading mt-1 text-3xl font-extrabold uppercase text-[#293F30] sm:text-4xl">
+              Personalized Document Checklist
+            </h1>
+            <p className="text-sm text-[#30352F]/80">
+              Automatically cross-checked against your uploaded Citizen Document Vault.
+            </p>
+          </div>
+          <select
+            value={schemeId}
+            onChange={(e) => handleSchemeChange(e.target.value)}
+            aria-label="Select scheme for checklist"
+            className="rounded-full border border-[#B7C5A5] bg-[#F5F2E8] px-4 py-2 text-sm font-semibold text-[#293F30] focus:border-[#405B43] focus:outline-none"
+          >
+            {MOCK_SCHEMES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.code} — {s.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="rounded-2xl border border-[#B7C5A5] bg-[#F5F2E8] p-6 space-y-4">
+          {loading ? (
+            <SkeletonList count={4} />
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D8D0BD] pb-3">
+                <h2 className="font-heading text-2xl font-bold text-[#293F30]">
+                  {checklist?.schemeName}
+                </h2>
+                <Link
+                  to={`/apply?scheme=${schemeId}`}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#405B43] px-5 py-2 text-xs font-semibold text-[#F5F2E8] hover:bg-[#293F30]"
+                >
+                  Proceed to Smart Apply <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+              <DocumentChecklist
+                items={checklist?.items || []}
+                checkedIds={checkedIds}
+                onToggle={toggleItem}
+              />
+            </>
+          )}
+        </div>
+      </div>
+    </AppLayout>
+  );
+}

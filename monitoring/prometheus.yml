@@ -1,0 +1,43 @@
+# Prometheus collector configuration for JANSAARTHI-AI (Grafana Cloud remote_write)
+#
+# Never commit real tokens into this file. Supply secrets via environment
+# variables when launching Prometheus:
+#   GRAFANA_PROM_REMOTE_WRITE_URL
+#   GRAFANA_PROM_USERNAME
+#   GRAFANA_CLOUD_TOKEN
+#   METRICS_TOKEN (if enabled on the FastAPI backend)
+#
+# Example (with envsubst or --config.expand-env depending on Prometheus version):
+#   prometheus --config.file=monitoring/prometheus.yml
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    service: jansaarthi-ai-backend
+    environment: production
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: jansaarthi_backend
+    metrics_path: /metrics
+    scrape_interval: 15s
+    static_configs:
+      - targets:
+          - host.docker.internal:8000
+    # Uncomment when METRICS_TOKEN is configured on the backend:
+    # authorization:
+    #   type: Bearer
+    #   credentials_file: /etc/prometheus/secrets/metrics_token
+
+remote_write:
+  - url: ${GRAFANA_PROM_REMOTE_WRITE_URL}
+    basic_auth:
+      username: ${GRAFANA_PROM_USERNAME}
+      password: ${GRAFANA_CLOUD_TOKEN}
+    queue_config:
+      max_samples_per_send: 500
+      capacity: 2500
+      max_shards: 4

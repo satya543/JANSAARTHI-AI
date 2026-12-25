@@ -4,19 +4,28 @@ frontend/node_modules/
 backend/node_modules/
 __pycache__/
 *.py[cod]
+*$py.class
+*.so
 .venv/
 venv/
+env/
+*.egg-info/
 
 # Build outputs
 dist/
 frontend/dist/
 build/
 coverage/
+.coverage
+htmlcov/
+coverage.xml
 
 # Environment & secrets
 .env
+.env.*
 .env.local
 .env.*.local
+!.env.example
 *.pem
 *.key
 
@@ -32,6 +41,14 @@ Thumbs.db
 .idea/
 *.swp
 
-# Test artifacts
+# Test & lint artifacts
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
 playwright-report/
 test-results/
+
+# Large traineddata binaries & pipeline deps
+docker/tessdata/*.traineddata
+pipeline/node_modules/
+backend/.env

@@ -1,0 +1,90 @@
+"""Prometheus metrics definitions and helpers (Grafana Cloud compatible)."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+from prometheus_client import Counter, Gauge, Histogram
+
+HTTP_REQUESTS = Counter(
+    "jansaarthi_http_requests_total",
+    "Total HTTP requests handled by the backend",
+    ["method", "route", "status"],
+)
+HTTP_REQUEST_DURATION = Histogram(
+    "jansaarthi_http_request_duration_seconds",
+    "HTTP request latency in seconds",
+    ["method", "route"],
+    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0),
+)
+HTTP_ERRORS = Counter(
+    "jansaarthi_http_errors_total",
+    "Total HTTP 4xx/5xx responses",
+    ["method", "route", "status"],
+)
+DOCUMENT_PROCESSING_DURATION = Histogram(
+    "jansaarthi_document_processing_duration_seconds",
+    "Document upload + AI processing duration",
+    ["operation"],
+    buckets=(0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0, 60.0),
+)
+OCR_FAILURES = Counter(
+    "jansaarthi_ocr_failures_total",
+    "Document OCR / processing failures",
+    ["reason"],
+)
+UPLOAD_FAILURES = Counter(
+    "jansaarthi_upload_failures_total",
+    "Document upload and storage failures",
+    ["reason"],
+)
+AI_SERVICE_LATENCY = Histogram(
+    "jansaarthi_ai_service_request_duration_seconds",
+    "Latency of calls to the AI engine",
+    ["operation"],
+    buckets=(0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 20.0, 30.0),
+)
+AI_SERVICE_FAILURES = Counter(
+    "jansaarthi_ai_service_failures_total",
+    "Failures when calling the AI engine",
+    ["operation", "reason"],
+)
+ELIGIBILITY_ASSESSMENTS = Counter(
+    "jansaarthi_eligibility_assessments_total",
+    "Eligibility assessments performed",
+    ["status"],
+)
+SUPABASE_OPERATION_LATENCY = Histogram(
+    "jansaarthi_supabase_operation_duration_seconds",
+    "Supabase database operation latency",
+    ["operation", "table"],
+    buckets=(0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0),
+)
+SUPABASE_ERRORS = Counter(
+    "jansaarthi_supabase_errors_total",
+    "Supabase database operation errors",
+    ["operation", "table"],
+)
+SERVICE_UP = Gauge(
+    "jansaarthi_service_up",
+    "Backend service availability (1 = up, 0 = degraded)",
+)
+DATABASE_UP = Gauge(
+    "jansaarthi_database_up",
+    "Supabase database availability (1 = connected, 0 = unavailable)",
+)
+AI_SERVICE_UP = Gauge(
+    "jansaarthi_ai_service_up",
+    "AI engine last-call availability (1 = healthy, 0 = failed)",
+)
+
+
+@contextmanager
+def observe_duration(histogram: Histogram, **labels: str) -> Iterator[None]:
+    start = time.perf_counter()
+    try:
+        yield
+    finally:
+        histogram.labels(**labels).observe(max(0.0, time.perf_counter() - start))

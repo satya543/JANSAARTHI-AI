@@ -1,0 +1,18 @@
+@import "tailwindcss";
+@import "./styles/design-tokens.css";
+@import "./styles/animations.css";
+@import "./styles/globals.css";
+
+@theme {
+  --color-sage-pale: #DCE3C8;
+  --color-sage-light: #E8EDDC;
+  --color-sage-soft: #B7C5A5;
+  --color-ivory: #F5F2E8;
+  --color-beige: #D8D0BD;
+  --color-forest-muted: #405B43;
+  --color-forest-deep: #293F30;
+  --color-charcoal: #30352F;
+  --font-heading: "Barlow Condensed", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-editorial: "Cormorant Garamond", Georgia, serif;
+}
