@@ -29,8 +29,6 @@ import time
 from abc import ABC, abstractmethod
 
 import httpx
-from pydantic import BaseModel, ValidationError
-
 from app.core.config import Settings
 from app.core.exceptions import AIServiceError, AIServiceTimeoutError
 from app.core.monitoring import (
@@ -57,6 +55,7 @@ from app.schemas.ai import (
     AISummarizeRequest,
     AISummarizeResult,
 )
+from pydantic import BaseModel, ValidationError
 
 logger = logging.getLogger(__name__)
 

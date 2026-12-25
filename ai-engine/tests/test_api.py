@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from pathlib import Path
-from fastapi.testclient import TestClient
 
 from ai_engine.api.app import create_app
 from ai_engine.api.service import AIEngineService
 from ai_engine.rag import LocalVectorStore, RAGPipeline
+from fastapi.testclient import TestClient
 
 
 def test_fastapi_end_to_end_contract(

@@ -11,20 +11,19 @@ import hashlib
 import logging
 import re
 import uuid
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, List, Optional, Tuple
 
 import fitz  # PyMuPDF
 import pdfplumber
-from PIL import Image, UnidentifiedImageError
 import pytesseract
+from PIL import Image, UnidentifiedImageError
 
 from ai_engine.config import AIEngineConfig, get_config
 from ai_engine.models.schemas import (
     DocumentMetadata,
     DocumentType,
     ExtractedTable,
-    LanguageCode,
     PageContent,
     ProcessedDocument,
 )
@@ -65,13 +64,13 @@ def _run_tesseract_ocr(image: Image.Image, lang: str = "eng") -> str:
         # Fallback to English-only if traineddata for hin/tel is not installed
         try:
             return pytesseract.image_to_string(image, lang="eng")
-        except Exception as exc:
+        except (pytesseract.TesseractError, OSError, RuntimeError) as exc:
             logger.warning("Tesseract OCR failed: %s", redact_pii(str(exc)))
             return ""
     except pytesseract.TesseractNotFoundError:
         logger.warning("Tesseract binary not found in PATH; OCR skipped.")
         return ""
-    except Exception as exc:
+    except (OSError, RuntimeError, ValueError) as exc:
         logger.warning("Unexpected OCR error: %s", redact_pii(str(exc)))
         return ""
 
@@ -81,8 +80,8 @@ class DocumentProcessor:
 
     def __init__(
         self,
-        config: Optional[AIEngineConfig] = None,
-        ocr_fn: Optional[Callable[[Image.Image, str], str]] = None,
+        config: AIEngineConfig | None = None,
+        ocr_fn: Callable[[Image.Image, str], str] | None = None,
     ) -> None:
         self.config = config or get_config()
         self.ocr_fn = ocr_fn or _run_tesseract_ocr
@@ -90,8 +89,8 @@ class DocumentProcessor:
     def process_file(
         self,
         file_path: str,
-        document_id: Optional[str] = None,
-        declared_type: Optional[str] = None,
+        document_id: str | None = None,
+        declared_type: str | None = None,
         user_consent: bool = False,
     ) -> ProcessedDocument:
         """Process a PDF or image file and return a structured ProcessedDocument."""
@@ -119,7 +118,7 @@ class DocumentProcessor:
 
         sha256_hash = hashlib.sha256(file_bytes).hexdigest()
         doc_id = document_id or str(uuid.uuid4())
-        warnings: List[str] = []
+        warnings: list[str] = []
 
         if ext == ".pdf":
             pages, pdf_meta = self._process_pdf(path, warnings)
@@ -188,16 +187,16 @@ class DocumentProcessor:
         )
 
     def _process_pdf(
-        self, path: Path, warnings: List[str]
-    ) -> Tuple[List[PageContent], dict]:
+        self, path: Path, warnings: list[str]
+    ) -> tuple[list[PageContent], dict]:
         """Extract text, tables, and scanned-page OCR from a PDF."""
-        pages: List[PageContent] = []
+        pages: list[PageContent] = []
         pdf_meta: dict = {}
 
         try:
             doc = fitz.open(str(path))
-        except Exception as exc:
-            raise UnsupportedFileError(f"Invalid or corrupted PDF '{path.name}': {exc}")
+        except (OSError, RuntimeError, ValueError) as exc:
+            raise UnsupportedFileError(f"Invalid or corrupted PDF '{path.name}': {exc}") from exc
 
         try:
             raw_meta = doc.metadata or {}
@@ -250,7 +249,7 @@ class DocumentProcessor:
             with pdfplumber.open(str(path)) as pdf:
                 for idx, page in enumerate(pdf.pages, start=1):
                     extracted = page.extract_tables() or []
-                    page_tables: List[ExtractedTable] = []
+                    page_tables: list[ExtractedTable] = []
                     for tbl in extracted:
                         cleaned_rows = [
                             [clean_text(cell or "") for cell in row]
@@ -263,11 +262,11 @@ class DocumentProcessor:
                             )
                     if page_tables:
                         tables_by_page[idx] = page_tables
-        except Exception as exc:
+        except (OSError, ValueError, RuntimeError) as exc:
             logger.debug("pdfplumber table extraction skipped: %s", redact_pii(str(exc)))
         return tables_by_page
 
-    def _process_image(self, path: Path, warnings: List[str]) -> List[PageContent]:
+    def _process_image(self, path: Path, warnings: list[str]) -> list[PageContent]:
         """Extract text from a PNG/JPG/JPEG image using OCR."""
         try:
             with Image.open(path) as img:
@@ -293,12 +292,12 @@ class DocumentProcessor:
         ]
 
     @staticmethod
-    def _extract_notification_number(text: str) -> Optional[str]:
+    def _extract_notification_number(text: str) -> str | None:
         m = _NOTIF_NO_RE.search(text)
         return m.group(1).strip() if m else None
 
     @staticmethod
-    def _extract_dates(text: str) -> Tuple[Optional[str], Optional[str]]:
+    def _extract_dates(text: str) -> tuple[str | None, str | None]:
         issued = None
         effective = None
         for line in text.splitlines():
@@ -317,7 +316,7 @@ class DocumentProcessor:
         return issued, effective
 
     @staticmethod
-    def _extract_ministry(text: str) -> Optional[str]:
+    def _extract_ministry(text: str) -> str | None:
         m = _MINISTRY_RE.search(text[:1500])
         return m.group(0).strip() if m else None
 

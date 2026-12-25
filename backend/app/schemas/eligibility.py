@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from pydantic import Field, field_validator
-
 from app.models.enums import EligibilityStatus, Gender, SocialCategory
 from app.schemas.common import APIModel, RequestModel
+from pydantic import Field, field_validator
 
 
 class EligibilityProfileOverride(RequestModel):
@@ -43,9 +42,9 @@ class AssessmentOut(APIModel):
     status: EligibilityStatus
     eligible: bool
     score: float
-    matched_criteria: list[str] = []
-    unmet_criteria: list[str] = []
-    missing_information: list[str] = []
+    matched_criteria: list[str] = Field(default_factory=list)
+    unmet_criteria: list[str] = Field(default_factory=list)
+    missing_information: list[str] = Field(default_factory=list)
     created_at: datetime
 
 

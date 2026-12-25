@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, status
-from fastapi.security import HTTPAuthorizationCredentials
+from typing import Annotated
 
 from app.core.deps import (
     AuthAdapterDep,
@@ -17,6 +16,8 @@ from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse
 from app.schemas.common import MessageResponse
 from app.schemas.user import UserOut
 from app.services.auth_service import AuthService
+from fastapi import APIRouter, Depends, status
+from fastapi.security import HTTPAuthorizationCredentials
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -63,7 +64,7 @@ async def logout(
     db: DbDep,
     settings: SettingsDep,
     auth_adapter: AuthAdapterDep,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)] = None,
 ) -> dict:
     token = credentials.credentials if credentials else ""
     return await AuthService(db, settings, auth_adapter).logout(token)

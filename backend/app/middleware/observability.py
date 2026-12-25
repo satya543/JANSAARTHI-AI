@@ -4,15 +4,14 @@ from __future__ import annotations
 
 import time
 
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.requests import Request
-from starlette.responses import Response
-
 from app.core.monitoring import (
     HTTP_ERRORS,
     HTTP_REQUEST_DURATION,
     HTTP_REQUESTS,
 )
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.requests import Request
+from starlette.responses import Response
 
 
 def _route_label(request: Request) -> str:

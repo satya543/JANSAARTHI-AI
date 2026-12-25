@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 import re
 from abc import ABC, abstractmethod
-from typing import List, Optional, Tuple
 
 import httpx
 
@@ -32,11 +31,11 @@ class LLMBackend(ABC):
     def generate_grounded_answer(
         self,
         query: str,
-        chunks: List[ScoredChunk],
+        chunks: list[ScoredChunk],
         target_lang: LanguageCode,
         explain_like_citizen: bool = False,
         has_contradictions: bool = False,
-    ) -> Tuple[List[str], str, str]:
+    ) -> tuple[list[str], str, str]:
         """Return (official_statements, ai_explanation, formatted_reply)."""
 
 
@@ -50,19 +49,19 @@ class GroundedExtractiveLLM(LLMBackend):
     def generate_grounded_answer(
         self,
         query: str,
-        chunks: List[ScoredChunk],
+        chunks: list[ScoredChunk],
         target_lang: LanguageCode,
         explain_like_citizen: bool = False,
         has_contradictions: bool = False,
-    ) -> Tuple[List[str], str, str]:
+    ) -> tuple[list[str], str, str]:
         if not chunks:
             msg = get_localized_message("insufficient_evidence", target_lang)
             return [], "", msg
 
-        q_terms = set(t.lower() for t in _TOKEN_RE.findall(query) if len(t) > 2)
+        q_terms = {t.lower() for t in _TOKEN_RE.findall(query) if len(t) > 2}
         q_terms.update(t.lower() for t in expand_query_multilingual(query))
 
-        scored_sentences: List[Tuple[float, str, str, int]] = []
+        scored_sentences: list[tuple[float, str, str, int]] = []
         seen_sentences = set()
 
         for item in chunks:
@@ -116,11 +115,11 @@ class OpenAICompatibleLLM(LLMBackend):
     def generate_grounded_answer(
         self,
         query: str,
-        chunks: List[ScoredChunk],
+        chunks: list[ScoredChunk],
         target_lang: LanguageCode,
         explain_like_citizen: bool = False,
         has_contradictions: bool = False,
-    ) -> Tuple[List[str], str, str]:
+    ) -> tuple[list[str], str, str]:
         if not chunks:
             msg = get_localized_message("insufficient_evidence", target_lang)
             return [], "", msg
@@ -171,7 +170,7 @@ class OpenAICompatibleLLM(LLMBackend):
                 query, chunks, target_lang, explain_like_citizen, has_contradictions
             )
             return off_stmts, content, content
-        except Exception as exc:
+        except (OSError, ValueError, KeyError, RuntimeError) as exc:
             logger.warning(
                 "External LLM call failed, using GroundedExtractiveLLM fallback: %s",
                 redact_pii(str(exc)),
@@ -181,7 +180,7 @@ class OpenAICompatibleLLM(LLMBackend):
             )
 
 
-def create_llm_backend(config: Optional[AIEngineConfig] = None) -> LLMBackend:
+def create_llm_backend(config: AIEngineConfig | None = None) -> LLMBackend:
     cfg = config or get_config()
     if cfg.has_llm_credentials:
         return OpenAICompatibleLLM(cfg)

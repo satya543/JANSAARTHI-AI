@@ -5,7 +5,7 @@ from __future__ import annotations
 import shutil
 import tempfile
 from pathlib import Path
-from typing import Optional
+from typing import Annotated
 
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.responses import JSONResponse
@@ -31,7 +31,7 @@ def _error_response(status_code: int, code: str, message: str) -> JSONResponse:
     )
 
 
-def create_app(service: Optional[AIEngineService] = None) -> FastAPI:
+def create_app(service: AIEngineService | None = None) -> FastAPI:
     """Create a FastAPI application wired to an AIEngineService instance."""
     app = FastAPI(
         title="JANSAARTHI-AI Engine",
@@ -52,11 +52,11 @@ def create_app(service: Optional[AIEngineService] = None) -> FastAPI:
 
     @app.post("/api/ai/ingest")
     async def ingest_document(
-        file: UploadFile = File(...),
-        documentId: Optional[str] = Form(None),
-        documentType: Optional[str] = Form(None),
-        schemeId: Optional[str] = Form(None),
-        userConsent: bool = Form(False),
+        file: Annotated[UploadFile, File(...)],
+        documentId: Annotated[str | None, Form()] = None,
+        documentType: Annotated[str | None, Form()] = None,
+        schemeId: Annotated[str | None, Form()] = None,
+        userConsent: Annotated[bool, Form()] = False,
     ):
         suffix = Path(file.filename or "upload.pdf").suffix
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:

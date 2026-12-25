@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 import unicodedata
 
-
 _MULTI_SPACE_RE = re.compile(r"[ \t]{2,}")
 _MULTI_NEWLINE_RE = re.compile(r"\n{3,}")
 _HYPHEN_BREAK_RE = re.compile(r"([A-Za-z])-\n([A-Za-z])")

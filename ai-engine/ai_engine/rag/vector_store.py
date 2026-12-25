@@ -7,7 +7,7 @@ import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import numpy as np
 
@@ -27,7 +27,7 @@ class VectorStore(ABC):
     """Abstract vector-store interface for RAG retrieval."""
 
     @abstractmethod
-    def upsert_chunks(self, chunks: List[DocumentChunk], embeddings: np.ndarray) -> int:
+    def upsert_chunks(self, chunks: list[DocumentChunk], embeddings: np.ndarray) -> int:
         """Store or update document chunks and their vector embeddings."""
 
     @abstractmethod
@@ -35,8 +35,8 @@ class VectorStore(ABC):
         self,
         query_embedding: np.ndarray,
         top_k: int = 10,
-        filters: Optional[Dict[str, Any]] = None,
-    ) -> List[ScoredChunk]:
+        filters: dict[str, Any] | None = None,
+    ) -> list[ScoredChunk]:
         """Return top_k most similar chunks matching optional metadata filters."""
 
     @abstractmethod
@@ -51,14 +51,14 @@ class VectorStore(ABC):
 class LocalVectorStore(VectorStore):
     """Lightweight local development vector store using NumPy cosine similarity."""
 
-    def __init__(self, persist_path: Optional[str] = None) -> None:
-        self._chunks: Dict[str, DocumentChunk] = {}
-        self._embeddings: Dict[str, np.ndarray] = {}
+    def __init__(self, persist_path: str | None = None) -> None:
+        self._chunks: dict[str, DocumentChunk] = {}
+        self._embeddings: dict[str, np.ndarray] = {}
         self._persist_path = Path(persist_path) if persist_path else None
         if self._persist_path and self._persist_path.exists():
             self._load()
 
-    def upsert_chunks(self, chunks: List[DocumentChunk], embeddings: np.ndarray) -> int:
+    def upsert_chunks(self, chunks: list[DocumentChunk], embeddings: np.ndarray) -> int:
         if len(chunks) != len(embeddings):
             raise ValueError("chunks and embeddings must have identical length")
         for chunk, emb in zip(chunks, embeddings):
@@ -74,8 +74,8 @@ class LocalVectorStore(VectorStore):
         self,
         query_embedding: np.ndarray,
         top_k: int = 10,
-        filters: Optional[Dict[str, Any]] = None,
-    ) -> List[ScoredChunk]:
+        filters: dict[str, Any] | None = None,
+    ) -> list[ScoredChunk]:
         if not self._chunks:
             return []
 
@@ -84,7 +84,7 @@ class LocalVectorStore(VectorStore):
         if q_norm > 0:
             q = q / q_norm
 
-        results: List[ScoredChunk] = []
+        results: list[ScoredChunk] = []
         for cid, chunk in self._chunks.items():
             if not self._matches_filters(chunk, filters):
                 continue
@@ -111,18 +111,14 @@ class LocalVectorStore(VectorStore):
 
     @staticmethod
     def _matches_filters(
-        chunk: DocumentChunk, filters: Optional[Dict[str, Any]]
+        chunk: DocumentChunk, filters: dict[str, Any] | None
     ) -> bool:
         if not filters:
             return True
         for key, val in filters.items():
             if val is None:
                 continue
-            if key == "document_id" and chunk.document_id != val:
-                return False
-            elif key == "scheme_id" and chunk.metadata.get("scheme_id") != val:
-                return False
-            elif key == "document_type" and chunk.document_type.value != val:
+            if key == "document_id" and chunk.document_id != val or key == "scheme_id" and chunk.metadata.get("scheme_id") != val or key == "document_type" and chunk.document_type.value != val:
                 return False
         return True
 
@@ -145,7 +141,7 @@ class LocalVectorStore(VectorStore):
             for cid, entry in data.items():
                 self._chunks[cid] = DocumentChunk(**entry["chunk"])
                 self._embeddings[cid] = np.asarray(entry["embedding"], dtype=np.float32)
-        except Exception as exc:
+        except (OSError, ValueError, KeyError, TypeError) as exc:
             logger.warning("Failed to load local vector store cache: %s", exc)
 
 
@@ -171,7 +167,7 @@ class MongoAtlasVectorStore(VectorStore):
         self._vector_index = vector_index
         self._UpdateOne = UpdateOne
 
-    def upsert_chunks(self, chunks: List[DocumentChunk], embeddings: np.ndarray) -> int:
+    def upsert_chunks(self, chunks: list[DocumentChunk], embeddings: np.ndarray) -> int:
         ops = []
         for chunk, emb in zip(chunks, embeddings):
             doc = chunk.model_dump(mode="json")
@@ -186,9 +182,9 @@ class MongoAtlasVectorStore(VectorStore):
         self,
         query_embedding: np.ndarray,
         top_k: int = 10,
-        filters: Optional[Dict[str, Any]] = None,
-    ) -> List[ScoredChunk]:
-        stage: Dict[str, Any] = {
+        filters: dict[str, Any] | None = None,
+    ) -> list[ScoredChunk]:
+        stage: dict[str, Any] = {
             "index": self._vector_index,
             "path": "embedding",
             "queryVector": np.asarray(query_embedding, dtype=float).tolist(),
@@ -204,7 +200,7 @@ class MongoAtlasVectorStore(VectorStore):
             {"$vectorSearch": stage},
             {"$addFields": {"score": {"$meta": "vectorSearchScore"}}},
         ]
-        results: List[ScoredChunk] = []
+        results: list[ScoredChunk] = []
         for doc in self._collection.aggregate(pipeline):
             score = float(doc.pop("score", 0.0))
             doc.pop("_id", None)
@@ -220,7 +216,7 @@ class MongoAtlasVectorStore(VectorStore):
         return int(self._collection.count_documents({}))
 
 
-def create_vector_store(config: Optional[AIEngineConfig] = None) -> VectorStore:
+def create_vector_store(config: AIEngineConfig | None = None) -> VectorStore:
     """Instantiate MongoAtlasVectorStore when configured, else LocalVectorStore."""
     cfg = config or get_config()
     if cfg.vector_store_backend == "mongodb" or (

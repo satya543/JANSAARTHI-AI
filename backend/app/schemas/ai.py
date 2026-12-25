@@ -8,9 +8,8 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import Field
-
 from app.schemas.common import APIModel, RequestModel
+from pydantic import Field
 
 # ---------------------------------------------------------------------------
 # API-facing request/response schemas
@@ -26,7 +25,7 @@ class DocumentAnswerResponse(APIModel):
     document_id: str
     answer: str
     language: str
-    sources: list[str] = []
+    sources: list[str] = Field(default_factory=list)
     provider: str | None = None
 
 
@@ -60,8 +59,8 @@ class ExtractDocumentRequest(RequestModel):
 
 class DocumentExtractionResponse(APIModel):
     document_id: str
-    extracted_data: dict[str, Any] = {}
-    missing_fields: list[str] = []
+    extracted_data: dict[str, Any] = Field(default_factory=dict)
+    missing_fields: list[str] = Field(default_factory=list)
     provider: str | None = None
 
 
@@ -128,7 +127,7 @@ class AIChatRequest(RequestModel):
 
 class AIProcessResult(APIModel):
     document_type: str | None = None
-    extracted_data: dict[str, Any] = {}
+    extracted_data: dict[str, Any] = Field(default_factory=dict)
     summary: str | None = None
     confidence: float | None = Field(default=None, ge=0, le=1)
     provider: str | None = None
@@ -137,7 +136,7 @@ class AIProcessResult(APIModel):
 class AIQuestionResult(APIModel):
     answer: str
     language: str | None = None
-    sources: list[str] = []
+    sources: list[str] = Field(default_factory=list)
     provider: str | None = None
 
 
@@ -154,15 +153,15 @@ class AIExplainResult(APIModel):
 
 
 class AIExtractResult(APIModel):
-    extracted_data: dict[str, Any] = {}
-    missing_fields: list[str] = []
+    extracted_data: dict[str, Any] = Field(default_factory=dict)
+    missing_fields: list[str] = Field(default_factory=list)
     provider: str | None = None
 
 
 class AIChatResult(APIModel):
     reply: str
     language: str | None = None
-    suggestions: list[str] = []
+    suggestions: list[str] = Field(default_factory=list)
     provider: str | None = None
 
 
@@ -171,13 +170,13 @@ class AICompareRequest(RequestModel):
 
 
 class AICompareResult(APIModel):
-    versions: list[dict[str, Any]] = []
+    versions: list[dict[str, Any]] = Field(default_factory=list)
     legal_applicability_notice: str = ""
-    added_requirements: list[str] = []
-    removed_requirements: list[str] = []
-    changed_monetary_limits: list[dict[str, Any]] = []
-    changed_deadlines: list[dict[str, Any]] = []
-    contradictions: list[dict[str, Any]] = []
+    added_requirements: list[str] = Field(default_factory=list)
+    removed_requirements: list[str] = Field(default_factory=list)
+    changed_monetary_limits: list[dict[str, Any]] = Field(default_factory=list)
+    changed_deadlines: list[dict[str, Any]] = Field(default_factory=list)
+    contradictions: list[dict[str, Any]] = Field(default_factory=list)
     summary: str = ""
 
 
@@ -194,5 +193,5 @@ class AIDraftLetterResult(APIModel):
     subject: str
     letter_body: str
     language: str = "en"
-    missing_fields: list[str] = []
+    missing_fields: list[str] = Field(default_factory=list)
     disclaimer: str = ""

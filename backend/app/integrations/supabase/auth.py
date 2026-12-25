@@ -13,11 +13,11 @@ from dataclasses import dataclass
 from typing import Any
 
 import jwt
-from jwt import ExpiredSignatureError, InvalidTokenError, PyJWKClient
-from supabase import acreate_client
-
 from app.core.config import Settings
 from app.core.exceptions import ConflictError, ForbiddenError, UnauthorizedError
+from jwt import ExpiredSignatureError, InvalidTokenError, PyJWKClient
+
+from supabase import acreate_client
 
 logger = logging.getLogger(__name__)
 
@@ -52,8 +52,8 @@ class SupabaseAuthAdapter:
             return
         try:
             await client.auth.close()
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("Ignored Supabase auth client close error: %s", type(exc).__name__)
 
     async def sign_up(
         self,
@@ -73,7 +73,7 @@ class SupabaseAuthAdapter:
                     "options": {"data": metadata or {}},
                 }
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             message = str(exc).lower()
             if "already" in message or "registered" in message or "409" in message:
                 raise ConflictError(
@@ -104,7 +104,7 @@ class SupabaseAuthAdapter:
             response = await client.auth.sign_in_with_password(
                 {"email": email, "password": password}
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("Supabase sign_in failed (%s)", type(exc).__name__)
             raise UnauthorizedError("Invalid email or password", "invalid_credentials") from exc
         finally:
@@ -140,7 +140,7 @@ class SupabaseAuthAdapter:
         client = await self._anon_client()
         try:
             response = await client.auth.get_user(access_token)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise UnauthorizedError("Invalid or expired access token", "invalid_token") from exc
         finally:
             await self._close_client(client)
@@ -170,7 +170,7 @@ class SupabaseAuthAdapter:
                 self._jwks_client = PyJWKClient(jwks_url, cache_keys=True)
             try:
                 key = self._jwks_client.get_signing_key_from_jwt(token).key
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 raise UnauthorizedError("Unable to verify access token", "invalid_token") from exc
             algorithms = [algorithm]
         else:

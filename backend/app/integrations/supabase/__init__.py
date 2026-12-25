@@ -5,4 +5,4 @@ from app.integrations.supabase.client import SupabaseManager
 from app.integrations.supabase.gateway import SupabaseGateway
 from app.integrations.supabase.storage import SupabaseStorage
 
-__all__ = ["SupabaseAuthAdapter", "SupabaseManager", "SupabaseGateway", "SupabaseStorage"]
+__all__ = ["SupabaseAuthAdapter", "SupabaseGateway", "SupabaseManager", "SupabaseStorage"]

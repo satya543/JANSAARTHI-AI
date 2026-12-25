@@ -5,17 +5,17 @@ from __future__ import annotations
 import base64
 import tempfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from ai_engine.intelligence.extractor_intelligence import extract_notification_intelligence
+from ai_engine.intelligence.extractor_intelligence import (
+    extract_notification_intelligence,
+)
 from ai_engine.models.schemas import (
     AnalyzeDocumentRequest,
     ChatRequest,
-    DraftLetterRequest,
     LanguageCode,
 )
 from ai_engine.processing.extractor import UnsupportedFileError
@@ -35,7 +35,7 @@ class Base64QuestionPayload(Base64DocumentPayload):
 
 
 class Base64SummarizePayload(Base64DocumentPayload):
-    max_length: Optional[int] = None
+    max_length: int | None = None
 
 
 class Base64ExplainPayload(Base64DocumentPayload):
@@ -44,20 +44,20 @@ class Base64ExplainPayload(Base64DocumentPayload):
 
 
 class Base64ExtractPayload(Base64DocumentPayload):
-    fields: List[str] = Field(default_factory=list)
+    fields: list[str] = Field(default_factory=list)
 
 
 class BackendComparePayload(BaseModel):
-    document_ids: List[str] = Field(..., min_length=2)
+    document_ids: list[str] = Field(..., min_length=2)
 
 
 class BackendDraftLetterPayload(BaseModel):
     scheme_name: str = Field(..., min_length=1)
     applicant_name: str = "[APPLICANT NAME]"
     applicant_address: str = "[APPLICANT ADDRESS]"
-    document_id: Optional[str] = None
+    document_id: str | None = None
     language: str = "en"
-    extra_details: Dict[str, str] = Field(default_factory=dict)
+    extra_details: dict[str, str] = Field(default_factory=dict)
 
 
 def _decode_to_temp_file(filename: str, content_base64: str) -> Path:
@@ -92,7 +92,7 @@ def create_backend_compat_router() -> APIRouter:
         ai_service = request.app.state.ai_service
         try:
             tmp_path = _decode_to_temp_file(req.filename, req.content_base64)
-        except Exception as exc:
+        except (ValueError, OSError) as exc:
             return _err(400, "INVALID_BASE64", f"Invalid base64 document payload: {exc}")
 
         try:
@@ -127,7 +127,7 @@ def create_backend_compat_router() -> APIRouter:
         ai_service = request.app.state.ai_service
         try:
             tmp_path = _decode_to_temp_file(req.filename, req.content_base64)
-        except Exception as exc:
+        except (ValueError, OSError) as exc:
             return _err(400, "INVALID_BASE64", f"Invalid base64 document payload: {exc}")
 
         try:
@@ -162,7 +162,7 @@ def create_backend_compat_router() -> APIRouter:
         ai_service = request.app.state.ai_service
         try:
             tmp_path = _decode_to_temp_file(req.filename, req.content_base64)
-        except Exception as exc:
+        except (ValueError, OSError) as exc:
             return _err(400, "INVALID_BASE64", f"Invalid base64 document payload: {exc}")
 
         try:
@@ -192,7 +192,7 @@ def create_backend_compat_router() -> APIRouter:
         ai_service = request.app.state.ai_service
         try:
             tmp_path = _decode_to_temp_file(req.filename, req.content_base64)
-        except Exception as exc:
+        except (ValueError, OSError) as exc:
             return _err(400, "INVALID_BASE64", f"Invalid base64 document payload: {exc}")
 
         try:
@@ -226,7 +226,7 @@ def create_backend_compat_router() -> APIRouter:
         ai_service = request.app.state.ai_service
         try:
             tmp_path = _decode_to_temp_file(req.filename, req.content_base64)
-        except Exception as exc:
+        except (ValueError, OSError) as exc:
             return _err(400, "INVALID_BASE64", f"Invalid base64 document payload: {exc}")
 
         try:

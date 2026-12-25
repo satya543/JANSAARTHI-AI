@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from pathlib import Path
-import numpy as np
 
+import numpy as np
 from ai_engine.models.schemas import ChatRequest, LanguageCode
 from ai_engine.processing import DocumentProcessor
 from ai_engine.rag import (

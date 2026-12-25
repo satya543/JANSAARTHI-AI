@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Query
-
 from app.core.deps import CurrentUser, DbDep
 from app.schemas.common import Page
 from app.schemas.eligibility import (
@@ -12,6 +10,7 @@ from app.schemas.eligibility import (
     EligibilityAssessResponse,
 )
 from app.services.eligibility_service import EligibilityService
+from fastapi import APIRouter, Query
 
 router = APIRouter(prefix="/eligibility", tags=["Eligibility"])
 

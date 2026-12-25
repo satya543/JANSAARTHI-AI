@@ -11,10 +11,9 @@ import math
 import time
 from collections import deque
 
-from fastapi import Request
-
 from app.core.config import Settings
 from app.core.exceptions import RateLimitError
+from fastapi import Request
 
 
 class RateLimiter:

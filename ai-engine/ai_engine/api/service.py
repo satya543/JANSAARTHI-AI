@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from ai_engine.config import AIEngineConfig, get_config
 from ai_engine.intelligence.comparator import compare_documents
@@ -32,21 +32,21 @@ class AIEngineService:
 
     def __init__(
         self,
-        config: Optional[AIEngineConfig] = None,
-        processor: Optional[DocumentProcessor] = None,
-        rag_pipeline: Optional[RAGPipeline] = None,
+        config: AIEngineConfig | None = None,
+        processor: DocumentProcessor | None = None,
+        rag_pipeline: RAGPipeline | None = None,
     ) -> None:
         self.config = config or get_config()
         self.processor = processor or DocumentProcessor(self.config)
         self.rag = rag_pipeline or RAGPipeline(self.config)
-        self._documents: Dict[str, ProcessedDocument] = {}
+        self._documents: dict[str, ProcessedDocument] = {}
 
     def process_and_index_document(
         self,
         file_path: str,
-        document_id: Optional[str] = None,
-        declared_type: Optional[str] = None,
-        scheme_id: Optional[str] = None,
+        document_id: str | None = None,
+        declared_type: str | None = None,
+        scheme_id: str | None = None,
         user_consent: bool = False,
     ) -> ProcessedDocument:
         """Process a PDF/image file, validate consent, and index its chunks into RAG."""
@@ -75,7 +75,7 @@ class AIEngineService:
             )
 
         intelligence = extract_notification_intelligence(doc)
-        extracted_fields: Dict[str, Any] = {
+        extracted_fields: dict[str, Any] = {
             "documentType": doc.metadata.document_type.value,
             "detectedLanguage": doc.metadata.detected_language.value,
             "pageCount": doc.metadata.page_count,
@@ -107,13 +107,13 @@ class AIEngineService:
         """Run grounded multilingual Q&A with citations."""
         return self.rag.answer_question(request)
 
-    def get_chat_history(self) -> List[ConversationRecord]:
+    def get_chat_history(self) -> list[ConversationRecord]:
         """Return stored conversation histories."""
         return self.rag.get_history()
 
-    def compare_documents_by_id(self, document_ids: List[str]) -> ComparisonResult:
+    def compare_documents_by_id(self, document_ids: list[str]) -> ComparisonResult:
         """Compare two or more indexed documents and detect contradictions."""
-        docs: List[ProcessedDocument] = []
+        docs: list[ProcessedDocument] = []
         for did in document_ids:
             doc = self._documents.get(did)
             if doc is None:

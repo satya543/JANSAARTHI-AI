@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import httpx
-import pytest
-
 from app.main import create_app
 from app.schemas.ai import AICompareRequest, AIDraftLetterRequest
 from app.services.ai_client import HttpAIService

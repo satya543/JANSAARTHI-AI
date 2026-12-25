@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from datetime import datetime, timezone
-from typing import Dict, List, Optional
+from datetime import UTC, datetime
 
 from ai_engine.config import AIEngineConfig, get_config
 from ai_engine.models.schemas import (
@@ -14,7 +13,6 @@ from ai_engine.models.schemas import (
     Citation,
     ConversationMessage,
     ConversationRecord,
-    LanguageCode,
     ProcessedDocument,
 )
 from ai_engine.multilingual.translator import (
@@ -41,10 +39,10 @@ class RAGPipeline:
 
     def __init__(
         self,
-        config: Optional[AIEngineConfig] = None,
-        vector_store: Optional[VectorStore] = None,
-        embedding_provider: Optional[EmbeddingProvider] = None,
-        llm_backend: Optional[LLMBackend] = None,
+        config: AIEngineConfig | None = None,
+        vector_store: VectorStore | None = None,
+        embedding_provider: EmbeddingProvider | None = None,
+        llm_backend: LLMBackend | None = None,
     ) -> None:
         self.config = config or get_config()
         self.chunker = SemanticChunker(
@@ -55,12 +53,12 @@ class RAGPipeline:
         self.vector_store = vector_store or create_vector_store(self.config)
         self.reranker = HybridReranker()
         self.llm = llm_backend or create_llm_backend(self.config)
-        self._conversations: Dict[str, ConversationRecord] = {}
+        self._conversations: dict[str, ConversationRecord] = {}
 
     def ingest_document(
         self,
         processed_doc: ProcessedDocument,
-        scheme_id: Optional[str] = None,
+        scheme_id: str | None = None,
     ) -> int:
         """Chunk, embed, and index a ProcessedDocument into the vector store."""
         chunks = self.chunker.chunk_document(processed_doc, scheme_id=scheme_id)
@@ -83,7 +81,7 @@ class RAGPipeline:
         )
         query_vec = self.embeddings.embed_query(augmented_query)
 
-        filters: Dict[str, Optional[str]] = {}
+        filters: dict[str, str | None] = {}
         if request.documentId:
             filters["document_id"] = request.documentId
         if request.schemeId:
@@ -143,7 +141,7 @@ class RAGPipeline:
             for item in relevant[:3]
         ]
 
-        warnings: List[str] = []
+        warnings: list[str] = []
         if has_contradictions:
             warnings.append(
                 "Retrieved documents contain potentially conflicting dates or monetary limits."
@@ -163,7 +161,7 @@ class RAGPipeline:
         self._record_turn(conv_id, request, response)
         return response
 
-    def get_history(self) -> List[ConversationRecord]:
+    def get_history(self) -> list[ConversationRecord]:
         """Return recorded conversation histories."""
         return list(self._conversations.values())
 
@@ -194,17 +192,17 @@ class RAGPipeline:
                 citations=resp.citations,
             )
         )
-        record.updatedAt = datetime.now(timezone.utc).isoformat()
+        record.updatedAt = datetime.now(UTC).isoformat()
 
     @staticmethod
-    def _detect_chunk_contradictions(chunks: List[ScoredChunk]) -> bool:
+    def _detect_chunk_contradictions(chunks: list[ScoredChunk]) -> bool:
         """Flag when multiple distinct documents report conflicting amounts or dates."""
         doc_ids = {c.chunk.document_id for c in chunks}
         if len(doc_ids) < 2:
             return False
 
-        amounts_by_doc: Dict[str, set] = {}
-        dates_by_doc: Dict[str, set] = {}
+        amounts_by_doc: dict[str, set] = {}
+        dates_by_doc: dict[str, set] = {}
         for c in chunks:
             did = c.chunk.document_id
             amts = {a.lower().strip() for a in _AMOUNT_RE.findall(c.chunk.text)}

@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from pathlib import Path
-import pytest
 
+import pytest
 from ai_engine.models.schemas import DocumentType, LanguageCode
 from ai_engine.processing import (
     DocumentProcessor,

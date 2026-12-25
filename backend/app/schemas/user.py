@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from pydantic import EmailStr, Field, field_validator
-
 from app.models.enums import Gender, SocialCategory, UserRole
 from app.schemas.common import APIModel, RequestModel
+from pydantic import EmailStr, Field, field_validator
 
 PHONE_PATTERN = r"^[0-9+\-\s]{7,15}$"
 

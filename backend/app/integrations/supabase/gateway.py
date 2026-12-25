@@ -12,14 +12,19 @@ mechanism — repositories still enforce ``user_id`` ownership in every query.
 from __future__ import annotations
 
 import re
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from decimal import Decimal
-from typing import Any, AsyncIterator
+from typing import Any
 from uuid import UUID, uuid4
 
 from app.core.exceptions import BadRequestError, ConflictError, DatabaseUnavailableError
-from app.core.monitoring import SUPABASE_ERRORS, SUPABASE_OPERATION_LATENCY, observe_duration
+from app.core.monitoring import (
+    SUPABASE_ERRORS,
+    SUPABASE_OPERATION_LATENCY,
+    observe_duration,
+)
 from app.integrations.supabase.client import SupabaseManager
 from app.utils.serialization import serialize_record
 
@@ -30,46 +35,46 @@ DESCENDING = -1
 class AsyncQuery:
     """Chainable async query over a Supabase table."""
 
-    def __init__(self, table: "SupabaseTable", query: Any) -> None:
+    def __init__(self, table: SupabaseTable, query: Any) -> None:
         self._table = table
         self._query = query
         self._count: str | None = None
         self._range: tuple[int, int] | None = None
 
-    def select(self, columns: str = "*", *, count: str | None = None) -> "AsyncQuery":
+    def select(self, columns: str = "*", *, count: str | None = None) -> AsyncQuery:
         self._query = self._query.select(columns, count=count)
         self._count = count
         return self
 
-    def eq(self, column: str, value: Any) -> "AsyncQuery":
+    def eq(self, column: str, value: Any) -> AsyncQuery:
         self._query = self._query.eq(column, _scalar(value))
         return self
 
-    def neq(self, column: str, value: Any) -> "AsyncQuery":
+    def neq(self, column: str, value: Any) -> AsyncQuery:
         self._query = self._query.neq(column, _scalar(value))
         return self
 
-    def in_(self, column: str, values: list[Any]) -> "AsyncQuery":
+    def in_(self, column: str, values: list[Any]) -> AsyncQuery:
         self._query = self._query.in_(column, [_scalar(v) for v in values])
         return self
 
-    def is_(self, column: str, value: Any) -> "AsyncQuery":
+    def is_(self, column: str, value: Any) -> AsyncQuery:
         self._query = self._query.is_(column, value)
         return self
 
-    def ilike(self, column: str, pattern: str) -> "AsyncQuery":
+    def ilike(self, column: str, pattern: str) -> AsyncQuery:
         self._query = self._query.ilike(column, pattern)
         return self
 
-    def or_(self, filters: str) -> "AsyncQuery":
+    def or_(self, filters: str) -> AsyncQuery:
         self._query = self._query.or_(filters)
         return self
 
-    def order(self, column: str, *, desc: bool = False) -> "AsyncQuery":
+    def order(self, column: str, *, desc: bool = False) -> AsyncQuery:
         self._query = self._query.order(column, desc=desc)
         return self
 
-    def range(self, start: int, end: int) -> "AsyncQuery":
+    def range(self, start: int, end: int) -> AsyncQuery:
         self._range = (start, end)
         self._query = self._query.range(start, end)
         return self
@@ -80,7 +85,7 @@ class AsyncQuery:
         rows = await self.execute()
         return rows[:length] if length is not None else rows
 
-    def apply(self, condition: dict[str, Any]) -> "AsyncQuery":
+    def apply(self, condition: dict[str, Any]) -> AsyncQuery:
         """Translate a repository filter dict into PostgREST filters."""
         for field_name, value in condition.items():
             if field_name == "$and":
@@ -122,7 +127,7 @@ class AsyncQuery:
                 SUPABASE_OPERATION_LATENCY, operation="select", table=self._table.name
             ):
                 response = await self._query.execute()
-        except Exception as exc:  # noqa: BLE001 - never expose SQL/credentials
+        except Exception as exc:
             SUPABASE_ERRORS.labels(operation="select", table=self._table.name).inc()
             raise _translate_db_error(exc) from exc
         return [serialize_record(row) for row in (response.data or [])]
@@ -135,7 +140,7 @@ class AsyncQuery:
                 SUPABASE_OPERATION_LATENCY, operation="count", table=self._table.name
             ):
                 response = await self._query.execute()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             SUPABASE_ERRORS.labels(operation="count", table=self._table.name).inc()
             raise _translate_db_error(exc) from exc
         return int(response.count or 0)
@@ -189,7 +194,7 @@ class SupabaseTable:
         try:
             with observe_duration(SUPABASE_OPERATION_LATENCY, operation="insert", table=self.name):
                 response = await self._client().insert(doc).execute()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             SUPABASE_ERRORS.labels(operation="insert", table=self.name).inc()
             raise _translate_db_error(exc) from exc
         rows = serialize_record(response.data or [])
@@ -202,7 +207,7 @@ class SupabaseTable:
         try:
             with observe_duration(SUPABASE_OPERATION_LATENCY, operation="insert_many", table=self.name):
                 response = await self._client().insert(payload).execute()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             SUPABASE_ERRORS.labels(operation="insert_many", table=self.name).inc()
             raise _translate_db_error(exc) from exc
         return _WriteResult(serialize_record(response.data or []))
@@ -218,7 +223,7 @@ class SupabaseTable:
         try:
             with observe_duration(SUPABASE_OPERATION_LATENCY, operation="update", table=self.name):
                 response = await self._client().update(payload).in_("id", ids).execute()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             SUPABASE_ERRORS.labels(operation="update", table=self.name).inc()
             raise _translate_db_error(exc) from exc
         return _WriteResult(matched_count=len(response.data or []))
@@ -235,7 +240,7 @@ class SupabaseTable:
         try:
             with observe_duration(SUPABASE_OPERATION_LATENCY, operation="update_many", table=self.name):
                 response = await self._client().update(payload).in_("id", ids).execute()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             SUPABASE_ERRORS.labels(operation="update_many", table=self.name).inc()
             raise _translate_db_error(exc) from exc
         return _WriteResult(matched_count=len(response.data or []))
@@ -247,7 +252,7 @@ class SupabaseTable:
         try:
             with observe_duration(SUPABASE_OPERATION_LATENCY, operation="delete", table=self.name):
                 response = await self._client().delete().in_("id", ids).execute()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             SUPABASE_ERRORS.labels(operation="delete", table=self.name).inc()
             raise _translate_db_error(exc) from exc
         return _WriteResult(deleted_count=len(response.data or []))
@@ -259,7 +264,7 @@ class SupabaseTable:
         try:
             with observe_duration(SUPABASE_OPERATION_LATENCY, operation="delete_many", table=self.name):
                 response = await self._client().delete().in_("id", ids).execute()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             SUPABASE_ERRORS.labels(operation="delete_many", table=self.name).inc()
             raise _translate_db_error(exc) from exc
         return _WriteResult(deleted_count=len(response.data or []))
@@ -274,7 +279,7 @@ class SupabaseTable:
         try:
             with observe_duration(SUPABASE_OPERATION_LATENCY, operation="find_one_and_update", table=self.name):
                 response = await self._client().update(payload).in_("id", ids).execute()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             SUPABASE_ERRORS.labels(operation="find_one_and_update", table=self.name).inc()
             raise _translate_db_error(exc) from exc
         rows = serialize_record(response.data or [])
@@ -336,7 +341,7 @@ def _scalar(value: Any) -> Any:
     if isinstance(value, UUID):
         return str(value)
     if isinstance(value, datetime):
-        dt = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        dt = value if value.tzinfo else value.replace(tzinfo=UTC)
         return dt.isoformat()
     if isinstance(value, date):
         return value.isoformat()
@@ -410,9 +415,11 @@ def _or_expression(clause: dict[str, Any]) -> str:
 def _translate_db_error(exc: Exception) -> Exception:
     name = exc.__class__.__name__
     message = str(exc).lower()
-    if "duplicate" in message or "unique" in message or name == "PostgRESTAPIError":
-        if "duplicate" in message or "unique" in message or "409" in message:
-            return ConflictError("A record with these details already exists", "duplicate_record")
+    if (
+        ("duplicate" in message or "unique" in message or name == "PostgRESTAPIError")
+        and ("duplicate" in message or "unique" in message or "409" in message)
+    ):
+        return ConflictError("A record with these details already exists", "duplicate_record")
     if "foreign key" in message or "violates" in message and "constraint" in message:
         return BadRequestError("Referenced record does not exist", "invalid_reference")
     return DatabaseUnavailableError("The database is currently unavailable. Please try again later.")
@@ -430,14 +437,14 @@ class SupabaseGateway:
             raise BadRequestError("Invalid table", "invalid_table")
         return SupabaseTable(self.manager, table_name, owner_id=self.owner_id)
 
-    def scoped(self, owner_id: str) -> "SupabaseGateway":
+    def scoped(self, owner_id: str) -> SupabaseGateway:
         """Return a gateway that forces ``user_id = owner_id`` on owned tables."""
         return SupabaseGateway(self.manager, owner_id=str(owner_id))
 
     async def rpc(self, function_name: str, params: dict[str, Any] | None = None) -> Any:
         try:
             return await self.manager.service_client.rpc(function_name, params or {}).execute()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise _translate_db_error(exc) from exc
 
     @asynccontextmanager
@@ -454,9 +461,8 @@ class SupabaseGateway:
             return
         import psycopg
 
-        async with await psycopg.AsyncConnection.connect(dsn) as conn:
-            async with conn.transaction():
-                yield conn
+        async with await psycopg.AsyncConnection.connect(dsn) as conn, conn.transaction():
+            yield conn
 
 
 ALLOWED_TABLES = frozenset(

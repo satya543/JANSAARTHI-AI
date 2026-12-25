@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Query, status
+from typing import Annotated
 
 from app.core.deps import CurrentUser, DbDep
 from app.models.enums import ApplicationStatus
@@ -14,6 +14,7 @@ from app.schemas.application import (
 )
 from app.schemas.common import Page
 from app.services.application_service import ApplicationService
+from fastapi import APIRouter, Query, status
 
 router = APIRouter(prefix="/applications", tags=["Applications"])
 
@@ -34,7 +35,7 @@ async def create_application(
 async def list_applications(
     current_user: CurrentUser,
     db: DbDep,
-    status_filter: ApplicationStatus | None = Query(default=None, alias="status"),
+    status_filter: Annotated[ApplicationStatus | None, Query(alias="status")] = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
 ) -> dict:

@@ -11,7 +11,6 @@ import os
 
 import httpx
 import pytest
-
 from app.core.config import Settings
 
 pytestmark = pytest.mark.skipif(

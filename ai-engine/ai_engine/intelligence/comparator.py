@@ -6,9 +6,9 @@ than assuming the newest uploaded file is necessarily the legally applicable one
 
 from __future__ import annotations
 
-from typing import Dict, List
-
-from ai_engine.intelligence.extractor_intelligence import extract_notification_intelligence
+from ai_engine.intelligence.extractor_intelligence import (
+    extract_notification_intelligence,
+)
 from ai_engine.models.schemas import (
     ComparisonResult,
     ContradictionItem,
@@ -23,12 +23,12 @@ LEGAL_APPLICABILITY_NOTICE = (
 )
 
 
-def compare_documents(documents: List[ProcessedDocument]) -> ComparisonResult:
+def compare_documents(documents: list[ProcessedDocument]) -> ComparisonResult:
     """Compare two or more processed government notifications/documents."""
     if len(documents) < 2:
         raise ValueError("At least two documents are required for comparison.")
 
-    versions: List[VersionComparisonItem] = []
+    versions: list[VersionComparisonItem] = []
     intelligences = []
 
     for doc in documents:
@@ -52,9 +52,9 @@ def compare_documents(documents: List[ProcessedDocument]) -> ComparisonResult:
     added_requirements = sorted(new_req - base_req)
     removed_requirements = sorted(base_req - new_req)
 
-    contradictions: List[ContradictionItem] = []
-    changed_monetary_limits: List[Dict[str, str]] = []
-    changed_deadlines: List[Dict[str, str]] = []
+    contradictions: list[ContradictionItem] = []
+    changed_monetary_limits: list[dict[str, str]] = []
+    changed_deadlines: list[dict[str, str]] = []
 
     # Compare monetary limits
     base_amounts = {m.amount_text for m in base_intel.monetary_limits}

@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import Field
-
 from app.schemas.common import APIModel, RequestModel
+from pydantic import Field
 
 
 class ChecklistGenerateRequest(RequestModel):
@@ -35,7 +34,7 @@ class ChecklistOut(APIModel):
     scheme_id: str
     scheme_name: str
     application_id: str | None = None
-    items: list[ChecklistItem] = []
+    items: list[ChecklistItem] = Field(default_factory=list)
     completion_percentage: float = 0.0
     created_at: datetime
     updated_at: datetime

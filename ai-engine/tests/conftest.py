@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+
 import fitz  # PyMuPDF
-from PIL import Image, ImageDraw
 import pytest
+from PIL import Image, ImageDraw
 
 
 @pytest.fixture

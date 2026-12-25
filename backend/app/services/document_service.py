@@ -8,8 +8,6 @@ import logging
 from typing import Any
 from uuid import uuid4
 
-from fastapi import UploadFile
-
 from app.core.config import Settings
 from app.core.exceptions import (
     AIServiceError,
@@ -54,6 +52,7 @@ from app.utils.files import (
 from app.utils.pagination import build_page
 from app.utils.time import utcnow
 from app.utils.validators import parse_uuid
+from fastapi import UploadFile
 
 logger = logging.getLogger(__name__)
 
@@ -89,7 +88,7 @@ class DocumentService:
             raw = await self.storage.download(user_id, path)
         except NotFoundError:
             raise
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("Could not read citizen document (%s)", type(exc).__name__)
             raise NotFoundError("The stored document file is missing", "document_file_missing") from exc
         return base64.b64encode(raw).decode("ascii")
@@ -114,8 +113,8 @@ class DocumentService:
         finally:
             try:
                 await upload_file.close()
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as exc:  # noqa: BLE001
+                logger.debug("Ignored upload_file close error: %s", type(exc).__name__)
 
         if len(data) > max_size:
             UPLOAD_FAILURES.labels(reason="file_too_large").inc()
@@ -198,8 +197,8 @@ class DocumentService:
             UPLOAD_FAILURES.labels(reason="storage_error").inc()
             try:
                 await self.documents.delete(document_id)
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as cleanup_exc:  # noqa: BLE001
+                logger.debug("Cleanup delete skipped: %s", type(cleanup_exc).__name__)
             logger.warning("Document upload failed (%s)", type(exc).__name__)
             raise
 

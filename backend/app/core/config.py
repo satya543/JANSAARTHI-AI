@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 from functools import lru_cache
-from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import AliasChoices, Field, field_validator, model_validator
@@ -188,7 +187,7 @@ class Settings(BaseSettings):
         return list(dict.fromkeys(normalized))
 
     @model_validator(mode="after")
-    def _validate_production(self) -> "Settings":
+    def _validate_production(self) -> Settings:
         if self.app_env == "production":
             if not self.supabase_url:
                 raise ValueError("SUPABASE_URL must be explicitly configured in production")

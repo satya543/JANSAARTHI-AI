@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
-
 from app.api.v1 import (
     applications,
     auth,
@@ -16,6 +14,7 @@ from app.api.v1 import (
     users,
 )
 from app.core.rate_limit import default_rate_limit
+from fastapi import APIRouter, Depends
 
 api_router = APIRouter()
 

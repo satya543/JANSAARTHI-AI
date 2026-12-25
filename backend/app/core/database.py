@@ -10,12 +10,11 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from fastapi import Request
-
 from app.core.config import Settings
 from app.core.exceptions import DatabaseUnavailableError
 from app.integrations.supabase.client import SupabaseManager
 from app.integrations.supabase.gateway import SupabaseGateway
+from fastapi import Request
 
 logger = logging.getLogger(__name__)
 

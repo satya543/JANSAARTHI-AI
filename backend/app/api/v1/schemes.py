@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Query
+from typing import Annotated
 
 from app.core.deps import CurrentUser, DbDep
 from app.schemas.common import Page
 from app.schemas.scheme import SchemeCompareResponse, SchemeOut
 from app.services.scheme_service import SchemeService
+from fastapi import APIRouter, Query
 
 router = APIRouter(prefix="/schemes", tags=["Schemes"])
 
@@ -39,10 +40,12 @@ async def list_schemes(
 async def compare_schemes(
     current_user: CurrentUser,
     db: DbDep,
-    ids: list[str] = Query(
-        ...,
-        description="Scheme UUIDs or slugs. Repeat the parameter or use a comma-separated value.",
-    ),
+    ids: Annotated[
+        list[str],
+        Query(
+            description="Scheme UUIDs or slugs. Repeat the parameter or use a comma-separated value.",
+        ),
+    ],
 ) -> dict:
     return await SchemeService(db).compare_schemes(ids)
 

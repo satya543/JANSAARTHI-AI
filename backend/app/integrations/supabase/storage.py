@@ -13,13 +13,13 @@ import mimetypes
 from typing import Any
 
 from app.core.config import Settings
-from app.core.monitoring import UPLOAD_FAILURES
 from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
     PayloadTooLargeError,
     UnsupportedMediaTypeError,
 )
+from app.core.monitoring import UPLOAD_FAILURES
 from app.integrations.supabase.client import SupabaseManager
 from app.utils.files import extension_for_content_type, sanitize_filename
 from app.utils.validators import parse_uuid
@@ -88,7 +88,7 @@ class SupabaseStorage:
         }
         try:
             await self._storage().upload(object_path, data, options)
-        except Exception as exc:  # noqa: BLE001 - never log file bytes/PII
+        except Exception as exc:
             UPLOAD_FAILURES.labels(reason="storage_upload_failed").inc()
             logger.warning("Supabase Storage upload failed (%s)", type(exc).__name__)
             raise BadRequestError("Could not store the uploaded document", "storage_upload_failed") from exc
@@ -98,7 +98,7 @@ class SupabaseStorage:
         self.assert_owner(user_id, object_path)
         try:
             return await self._storage().download(object_path)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("Supabase Storage download failed (%s)", type(exc).__name__)
             raise NotFoundError("The stored document file is missing", "document_file_missing") from exc
 
@@ -110,7 +110,7 @@ class SupabaseStorage:
         ttl = expires_in or self.settings.signed_url_expiry_seconds
         try:
             result = await self._storage().create_signed_url(object_path, ttl)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("Supabase Storage signed URL failed (%s)", type(exc).__name__)
             raise NotFoundError("The stored document file is missing", "document_file_missing") from exc
         signed = result.get("signedURL") or result.get("signed_url") if isinstance(result, dict) else None

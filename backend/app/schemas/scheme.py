@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import Field
-
 from app.schemas.common import APIModel
+from pydantic import Field
 
 
 class RequiredDocument(APIModel):
@@ -37,13 +36,13 @@ class SchemeOut(APIModel):
     category: str
     ministry: str | None = None
     state: str = "central"
-    benefits: list[str] = []
+    benefits: list[str] = Field(default_factory=list)
     eligibility_criteria: EligibilityCriteria = EligibilityCriteria()
-    required_documents: list[RequiredDocument] = []
+    required_documents: list[RequiredDocument] = Field(default_factory=list)
     application_url: str | None = None
     apply_mode: str | None = None
     deadline: str | None = None
-    tags: list[str] = []
+    tags: list[str] = Field(default_factory=list)
     is_active: bool = True
     created_at: datetime
     updated_at: datetime

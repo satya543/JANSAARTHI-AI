@@ -9,12 +9,11 @@ from __future__ import annotations
 
 import copy
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
 import jwt
-
 from app.core.config import Settings
 from app.core.exceptions import (
     BadRequestError,
@@ -55,7 +54,7 @@ def _norm(value: Any) -> Any:
     if isinstance(value, UUID):
         return str(value)
     if isinstance(value, datetime):
-        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        return value if value.tzinfo else value.replace(tzinfo=UTC)
     return value
 
 
@@ -131,11 +130,11 @@ class FakeQuery:
         self._skip = 0
         self._limit: int | None = None
 
-    def order(self, column: str, *, desc: bool = False) -> "FakeQuery":
+    def order(self, column: str, *, desc: bool = False) -> FakeQuery:
         self._sorts.append((column, desc))
         return self
 
-    def range(self, start: int, end: int) -> "FakeQuery":
+    def range(self, start: int, end: int) -> FakeQuery:
         self._skip = max(0, start)
         self._limit = max(0, end - start + 1)
         return self
@@ -199,7 +198,7 @@ class FakeSupabaseTable:
     async def update_one(
         self, query: dict[str, Any], update: dict[str, Any], *args: Any, **kwargs: Any
     ) -> _WriteResult:
-        payload = update["$set"] if "$set" in update else update
+        payload = update.get("$set", update)
         for row in self._rows:
             if _matches(row, query):
                 for key, value in payload.items():
@@ -210,7 +209,7 @@ class FakeSupabaseTable:
     async def update_many(
         self, query: dict[str, Any], update: dict[str, Any], *args: Any, **kwargs: Any
     ) -> _WriteResult:
-        payload = update["$set"] if "$set" in update else update
+        payload = update.get("$set", update)
         count = 0
         for row in self._rows:
             if _matches(row, query):
@@ -252,7 +251,7 @@ def mint_supabase_jwt(
 ) -> tuple[str, int]:
     """Mint a test HS256 JWT matching Supabase Auth's claim format."""
     delta = expires_delta if expires_delta is not None else timedelta(minutes=30)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     exp = now + delta
     iss = issuer or f"{(settings.supabase_url or 'https://test.supabase.co').rstrip('/')}/auth/v1"
     payload = {

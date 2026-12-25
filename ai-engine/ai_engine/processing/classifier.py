@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 import re
-from typing import Dict, Tuple
 
 from ai_engine.models.schemas import DocumentType
 
-
-_CLASSIFICATION_RULES: Tuple[Tuple[DocumentType, Tuple[str, ...]], ...] = (
+_CLASSIFICATION_RULES: tuple[tuple[DocumentType, tuple[str, ...]], ...] = (
     (
         DocumentType.GOVERNMENT_NOTIFICATION,
         (
@@ -94,7 +92,7 @@ def classify_document(text: str, file_name: str = "") -> DocumentType:
     """Classify an uploaded document into a known government or citizen category."""
     combined = f"{file_name}\n{text}".lower()
     header = combined[:600]
-    scores: Dict[DocumentType, int] = {}
+    scores: dict[DocumentType, int] = {}
 
     for doc_type, keywords in _CLASSIFICATION_RULES:
         score = sum(1 for kw in keywords if kw in combined)

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import List, Optional
-
 from ai_engine.models.schemas import (
     DraftLetterRequest,
     DraftLetterResponse,
@@ -14,10 +12,10 @@ from ai_engine.models.schemas import (
 
 def generate_draft_application_letter(
     request: DraftLetterRequest,
-    intelligence: Optional[NotificationIntelligence] = None,
+    intelligence: NotificationIntelligence | None = None,
 ) -> DraftLetterResponse:
     """Generate a structured draft application letter grounded in scheme details."""
-    missing: List[str] = []
+    missing: list[str] = []
     if "[" in request.applicantName:
         missing.append("applicantName")
     if "[" in request.applicantAddress:

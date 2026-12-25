@@ -12,7 +12,7 @@ Security invariants:
 from __future__ import annotations
 
 import re
-from typing import Iterable, Tuple
+from collections.abc import Iterable
 
 OCR_AUTHENTICITY_DISCLAIMER = (
     "Note: OCR extraction reads visible text from the uploaded file and does not "
@@ -38,7 +38,7 @@ _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 _BANK_ACCT_RE = re.compile(r"\b\d{11,18}\b")
 
 # Common prompt-injection / instruction-hijack phrases in untrusted documents
-_INJECTION_PATTERNS: Tuple[re.Pattern, ...] = (
+_INJECTION_PATTERNS: tuple[re.Pattern, ...] = (
     re.compile(r"(?i)ignore\s+(all\s+)?(previous|prior|above)\s+instructions?"),
     re.compile(r"(?i)disregard\s+(all\s+)?(previous|system)\s+instructions?"),
     re.compile(r"(?i)you\s+are\s+now\s+(?:a|an)\s+"),

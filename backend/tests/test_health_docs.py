@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import httpx
-
 from app.core.config import Settings
 from app.main import create_app
 

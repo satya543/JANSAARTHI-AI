@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Query
-
 from app.core.deps import CurrentUser, DbDep
 from app.schemas.common import Page
 from app.schemas.notification import NotificationOut, ReadAllResponse
 from app.services.notification_service import NotificationService
+from fastapi import APIRouter, Query
 
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
 

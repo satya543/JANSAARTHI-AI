@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-from typing import List
 
 from ai_engine.multilingual.translator import expand_query_multilingual
 from ai_engine.rag.vector_store import ScoredChunk
@@ -20,9 +19,9 @@ class HybridReranker:
     def rerank(
         self,
         query: str,
-        candidates: List[ScoredChunk],
+        candidates: list[ScoredChunk],
         top_k: int = 5,
-    ) -> List[ScoredChunk]:
+    ) -> list[ScoredChunk]:
         if not candidates:
             return []
 
@@ -34,7 +33,7 @@ class HybridReranker:
         expanded = [t.lower() for t in expand_query_multilingual(query)]
         all_terms = set(q_tokens + expanded)
 
-        reranked: List[ScoredChunk] = []
+        reranked: list[ScoredChunk] = []
         for item in candidates:
             chunk_low = item.chunk.text.lower()
             chunk_tokens = set(_TOKEN_RE.findall(chunk_low))
@@ -50,9 +49,11 @@ class HybridReranker:
 
             # Boost chunks that contain specific numbers/dates/monetary amounts if query asks about them
             numeric_boost = 0.0
-            if any(k in query.lower() for k in ("how much", "amount", "income", "date", "deadline", "age", "कितना", "ఎంత")):
-                if re.search(r"\b\d+(?:,\d+)*(?:\.\d+)?\b", chunk_low):
-                    numeric_boost = 0.12
+            if (
+                any(k in query.lower() for k in ("how much", "amount", "income", "date", "deadline", "age", "कितना", "ఎంత"))
+                and re.search(r"\b\d+(?:,\d+)*(?:\.\d+)?\b", chunk_low)
+            ):
+                numeric_boost = 0.12
 
             combined = (0.55 * max(0.0, item.score)) + (0.35 * lexical_score) + numeric_boost
             if all_terms and overlap_hits == 0:

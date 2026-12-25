@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import re
 
-from pydantic import EmailStr, Field, field_validator
-
 from app.schemas.common import APIModel, RequestModel
 from app.schemas.user import PHONE_PATTERN, UserOut
+from pydantic import EmailStr, Field, field_validator
 
 
 class RegisterRequest(RequestModel):

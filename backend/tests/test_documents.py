@@ -8,7 +8,6 @@ from uuid import uuid4
 from app.core.exceptions import AIServiceError, AIServiceTimeoutError
 from tests.helpers import (
     PDF_BYTES,
-    auth_headers,
     register_and_headers,
     upload_document,
 )
@@ -75,7 +74,7 @@ async def test_upload_list_get_delete_document(client, fake_storage):
 
 
 async def test_list_filters_and_pagination(client):
-    data, headers = await register_and_headers(client, email="filters@example.com")
+    _data, headers = await register_and_headers(client, email="filters@example.com")
     await upload_document(client, headers, document_type="aadhaar")
     await upload_document(
         client,
@@ -99,7 +98,7 @@ async def test_list_filters_and_pagination(client):
 
 
 async def test_upload_validation(client, settings):
-    data, headers = await register_and_headers(client, email="upload@example.com")
+    _data, headers = await register_and_headers(client, email="upload@example.com")
 
     wrong_type = await client.post(
         "/api/v1/documents/upload",

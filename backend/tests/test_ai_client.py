@@ -6,7 +6,6 @@ import json
 
 import httpx
 import pytest
-
 from app.core.exceptions import AIServiceError, AIServiceTimeoutError
 from app.schemas.ai import (
     AIChatMessage,

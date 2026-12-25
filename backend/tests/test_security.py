@@ -4,14 +4,12 @@ from __future__ import annotations
 
 import httpx
 import pytest
-from pydantic import ValidationError
-
 from app.core.config import DEV_JWT_SECRET, Settings
 from app.core.database import get_db
 from app.core.deps import get_ai_service, get_auth_adapter, get_storage
 from app.core.security import redact_pii
 from app.main import create_app
-from tests.fake_ai import FakeAIService
+from pydantic import ValidationError
 from tests.helpers import DEFAULT_PASSWORD, register_user
 from tests.supabase_mock import FakeSupabaseAuthAdapter, FakeSupabaseStorage
 

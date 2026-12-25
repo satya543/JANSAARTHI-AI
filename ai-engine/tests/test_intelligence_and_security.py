@@ -3,18 +3,17 @@
 from __future__ import annotations
 
 from pathlib import Path
-import pytest
 
+import pytest
 from ai_engine.intelligence import (
     compare_documents,
     extract_notification_intelligence,
     extract_supporting_document_info,
     generate_draft_application_letter,
 )
-from ai_engine.models.schemas import DraftLetterRequest, LanguageCode
+from ai_engine.models.schemas import ChatRequest, DraftLetterRequest, LanguageCode
 from ai_engine.processing import DocumentProcessor
 from ai_engine.rag import LocalVectorStore, RAGPipeline
-from ai_engine.models.schemas import ChatRequest
 from ai_engine.security.pii import redact_pii, sanitize_untrusted_text
 
 

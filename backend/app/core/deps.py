@@ -4,9 +4,6 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import Depends, Request
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-
 from app.core.config import Settings
 from app.core.database import get_db
 from app.core.exceptions import BadRequestError, ForbiddenError, UnauthorizedError
@@ -16,6 +13,8 @@ from app.models.enums import UserRole
 from app.repositories.users import UserRepository
 from app.services.ai_client import AIServiceProtocol
 from app.utils.serialization import public_user
+from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 bearer_scheme = HTTPBearer(
     auto_error=False,

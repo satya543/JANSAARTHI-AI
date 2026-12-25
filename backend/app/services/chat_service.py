@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import re
+from datetime import timedelta
 from typing import Any
 
 from app.core.exceptions import AIServiceError, AIServiceTimeoutError, NotFoundError
@@ -170,7 +171,7 @@ class ChatService:
             provider = "fallback"
             language = payload.language
 
-        assistant_now = utcnow()
+        assistant_now = max(utcnow(), now + timedelta(microseconds=1))
         assistant_message = await self.messages.create(
             {
                 "session_id": parse_uuid(session["id"], "session_id"),

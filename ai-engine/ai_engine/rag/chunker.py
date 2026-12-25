@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-from typing import List, Optional
 
 from ai_engine.models.schemas import DocumentChunk, PageContent, ProcessedDocument
 
@@ -25,10 +24,10 @@ class SemanticChunker:
     def chunk_document(
         self,
         doc: ProcessedDocument,
-        scheme_id: Optional[str] = None,
-    ) -> List[DocumentChunk]:
+        scheme_id: str | None = None,
+    ) -> list[DocumentChunk]:
         """Chunk each page independently so page_number citations remain exact."""
-        chunks: List[DocumentChunk] = []
+        chunks: list[DocumentChunk] = []
         chunk_counter = 0
 
         for page in doc.pages:
@@ -37,7 +36,7 @@ class SemanticChunker:
                 continue
 
             segments = self._split_by_headings_and_paragraphs(page_text)
-            current_heading: Optional[str] = None
+            current_heading: str | None = None
             buffer = ""
 
             for seg in segments:
@@ -92,8 +91,8 @@ class SemanticChunker:
         return "\n\n".join(parts)
 
     @staticmethod
-    def _split_by_headings_and_paragraphs(text: str) -> List[str]:
-        blocks: List[str] = []
+    def _split_by_headings_and_paragraphs(text: str) -> list[str]:
+        blocks: list[str] = []
         for para in text.split("\n\n"):
             lines = [ln.strip() for ln in para.splitlines() if ln.strip()]
             if not lines:
@@ -105,10 +104,10 @@ class SemanticChunker:
                 blocks.append("\n".join(lines))
         return blocks
 
-    def _window_split(self, text: str) -> List[str]:
+    def _window_split(self, text: str) -> list[str]:
         if len(text) <= self.chunk_size:
             return [text]
-        pieces: List[str] = []
+        pieces: list[str] = []
         start = 0
         step = max(1, self.chunk_size - self.chunk_overlap)
         while start < len(text):
@@ -125,8 +124,8 @@ class SemanticChunker:
         page: PageContent,
         chunk_index: int,
         text: str,
-        heading: Optional[str],
-        scheme_id: Optional[str],
+        heading: str | None,
+        scheme_id: str | None,
     ) -> DocumentChunk:
         return DocumentChunk(
             chunk_id=f"{doc.metadata.document_id}::p{page.page_number}::c{chunk_index}",

@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter
-
 from app.core.deps import CurrentUser, DbDep
 from app.schemas.user import ProfileUpdateRequest, UserOut
 from app.services.user_service import UserService
+from fastapi import APIRouter
 
 router = APIRouter(prefix="/users", tags=["Users"])
 

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, status
-
 from app.core.deps import CurrentUser, DbDep
 from app.schemas.checklist import (
     ChecklistGenerateRequest,
@@ -11,6 +9,7 @@ from app.schemas.checklist import (
     ChecklistOut,
 )
 from app.services.checklist_service import ChecklistService
+from fastapi import APIRouter, status
 
 router = APIRouter(prefix="/checklists", tags=["Checklists"])
 

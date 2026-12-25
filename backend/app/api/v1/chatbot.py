@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Query
-
 from app.core.deps import AIServiceDep, CurrentUser, DbDep
 from app.schemas.chat import ChatHistoryResponse, ChatQueryRequest, ChatQueryResponse
 from app.schemas.common import MessageResponse
 from app.services.chat_service import ChatService
+from fastapi import APIRouter, Query
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
 

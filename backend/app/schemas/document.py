@@ -7,6 +7,7 @@ from typing import Any
 
 from app.models.enums import DocumentStatus, DocumentType
 from app.schemas.common import APIModel, RequestModel
+from pydantic import Field
 
 
 class DocumentOut(APIModel):
@@ -59,7 +60,7 @@ class DocumentProcessRequest(RequestModel):
 
 class ProcessedDocument(APIModel):
     document_type: str | None = None
-    extracted_data: dict[str, Any] = {}
+    extracted_data: dict[str, Any] = Field(default_factory=dict)
     summary: str | None = None
     confidence: float | None = None
     provider: str | None = None

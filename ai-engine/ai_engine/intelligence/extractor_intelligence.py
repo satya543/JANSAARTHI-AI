@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from ai_engine.models.schemas import (
     DocumentType,
@@ -56,7 +56,7 @@ _FORM_FIELD_PATTERNS = (
 )
 
 
-def _parse_inr_amount(num_str: str, unit: Optional[str]) -> Optional[float]:
+def _parse_inr_amount(num_str: str, unit: str | None) -> float | None:
     try:
         base = float(num_str.replace(",", ""))
     except ValueError:
@@ -74,12 +74,12 @@ def extract_notification_intelligence(
     doc: ProcessedDocument,
 ) -> NotificationIntelligence:
     """Extract structured Pydantic NotificationIntelligence from a ProcessedDocument."""
-    eligibilities: List[EligibilityCondition] = []
-    deadlines: List[ImportantDate] = []
-    important_dates: List[ImportantDate] = []
-    monetary_limits: List[MonetaryLimit] = []
-    procedure_steps: List[str] = []
-    form_fields: List[FormField] = []
+    eligibilities: list[EligibilityCondition] = []
+    deadlines: list[ImportantDate] = []
+    important_dates: list[ImportantDate] = []
+    monetary_limits: list[MonetaryLimit] = []
+    procedure_steps: list[str] = []
+    form_fields: list[FormField] = []
     seen_fields = set()
 
     for page in doc.pages:
@@ -148,11 +148,11 @@ def extract_notification_intelligence(
                 )
 
             # 4. Application procedure steps
-            if re.match(r"^(?:step\s*\d+|\d+[\.\)])\s+", low) or any(
-                k in low for k in ("visit ", "submit ", "apply online", "portal", "upload ")
-            ):
-                if len(line) >= 12:
-                    procedure_steps.append(line[:220])
+            if (
+                re.match(r"^(?:step\s*\d+|\d+[\.\)])\s+", low)
+                or any(k in low for k in ("visit ", "submit ", "apply online", "portal", "upload "))
+            ) and len(line) >= 12:
+                procedure_steps.append(line[:220])
 
             # 5. Form fields
             for fname, keywords, ftype in _FORM_FIELD_PATTERNS:
@@ -209,7 +209,7 @@ def extract_supporting_document_info(
         ensure_identity_consent(doc_type.value, user_consent=user_consent)
 
     text = doc.full_cleaned_text
-    fields: Dict[str, Any] = {}
+    fields: dict[str, Any] = {}
 
     name_m = re.search(r"(?im)^(?:name|applicant\s*name)\s*[:\-]\s*(.+)$", text)
     if name_m:
@@ -249,9 +249,9 @@ def extract_supporting_document_info(
 
 def _build_summary(
     doc: ProcessedDocument,
-    eligibilities: List[EligibilityCondition],
-    deadlines: List[ImportantDate],
-    monetary_limits: List[MonetaryLimit],
+    eligibilities: list[EligibilityCondition],
+    deadlines: list[ImportantDate],
+    monetary_limits: list[MonetaryLimit],
 ) -> str:
     title = doc.metadata.title or doc.metadata.file_name
     parts = [f"Document '{title}' ({doc.metadata.document_type.value}, {doc.metadata.page_count} page(s))."]
@@ -270,11 +270,11 @@ def _build_summary(
 
 def _build_citizen_summary(
     doc: ProcessedDocument,
-    eligibilities: List[EligibilityCondition],
-    required_docs: List[str],
-    deadlines: List[ImportantDate],
-    monetary_limits: List[MonetaryLimit],
-    procedure_steps: List[str],
+    eligibilities: list[EligibilityCondition],
+    required_docs: list[str],
+    deadlines: list[ImportantDate],
+    monetary_limits: list[MonetaryLimit],
+    procedure_steps: list[str],
 ) -> str:
     lines = [
         f"Here is a simple breakdown of {doc.metadata.title or doc.metadata.file_name}:"

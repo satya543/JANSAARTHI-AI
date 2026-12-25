@@ -6,7 +6,6 @@ from datetime import timedelta
 from uuid import UUID
 
 import pytest
-
 from app.core.config import Settings
 from tests.helpers import DEFAULT_PASSWORD, auth_headers, register_user
 from tests.supabase_mock import mint_supabase_jwt

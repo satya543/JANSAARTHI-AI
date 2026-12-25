@@ -6,7 +6,6 @@ import hashlib
 import logging
 import re
 from abc import ABC, abstractmethod
-from typing import List
 
 import numpy as np
 
@@ -23,7 +22,7 @@ class EmbeddingProvider(ABC):
     dimension: int
 
     @abstractmethod
-    def embed_texts(self, texts: List[str]) -> np.ndarray:
+    def embed_texts(self, texts: list[str]) -> np.ndarray:
         """Return an (N, D) float32 L2-normalized embedding matrix."""
 
     def embed_query(self, text: str) -> np.ndarray:
@@ -42,7 +41,7 @@ class HashingMultilingualEmbeddingProvider(EmbeddingProvider):
     def __init__(self, dimension: int = 384) -> None:
         self.dimension = dimension
 
-    def embed_texts(self, texts: List[str]) -> np.ndarray:
+    def embed_texts(self, texts: list[str]) -> np.ndarray:
         if not texts:
             return np.zeros((0, self.dimension), dtype=np.float32)
 
@@ -86,7 +85,7 @@ class SentenceTransformerEmbeddingProvider(EmbeddingProvider):
         self._model = SentenceTransformer(model_name)
         self.dimension = int(self._model.get_sentence_embedding_dimension())
 
-    def embed_texts(self, texts: List[str]) -> np.ndarray:
+    def embed_texts(self, texts: list[str]) -> np.ndarray:
         if not texts:
             return np.zeros((0, self.dimension), dtype=np.float32)
         embs = self._model.encode(texts, normalize_embeddings=True)
@@ -103,7 +102,7 @@ def create_embedding_provider(config: AIEngineConfig | None = None) -> Embedding
             import sentence_transformers  # noqa: F401
             # Only load if explicitly cached/available; otherwise fallback cleanly
             return SentenceTransformerEmbeddingProvider(cfg.embedding_model_name)
-        except Exception:
+        except (ImportError, OSError, RuntimeError):
             logger.info(
                 "Using HashingMultilingualEmbeddingProvider (offline/local fallback)."
             )

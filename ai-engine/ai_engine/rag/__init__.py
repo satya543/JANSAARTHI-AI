@@ -7,7 +7,12 @@ from ai_engine.rag.embeddings import (
     SentenceTransformerEmbeddingProvider,
     create_embedding_provider,
 )
-from ai_engine.rag.llm import GroundedExtractiveLLM, LLMBackend, OpenAICompatibleLLM, create_llm_backend
+from ai_engine.rag.llm import (
+    GroundedExtractiveLLM,
+    LLMBackend,
+    OpenAICompatibleLLM,
+    create_llm_backend,
+)
 from ai_engine.rag.pipeline import RAGPipeline
 from ai_engine.rag.reranker import HybridReranker
 from ai_engine.rag.vector_store import (

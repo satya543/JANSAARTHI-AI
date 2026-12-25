@@ -5,9 +5,8 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import Field, field_validator
-
 from app.schemas.common import APIModel, RequestModel
+from pydantic import Field, field_validator
 
 
 class ChatQueryRequest(RequestModel):
@@ -29,7 +28,7 @@ class ChatQueryResponse(APIModel):
     reply: str
     language: str
     provider: Literal["ai", "fallback"] = "ai"
-    suggestions: list[str] = []
+    suggestions: list[str] = Field(default_factory=list)
     created_at: datetime
 
 
@@ -54,8 +53,8 @@ class ChatMessageOut(APIModel):
 
 class ChatHistoryResponse(APIModel):
     session_id: str | None = None
-    sessions: list[ChatSessionOut] = []
-    messages: list[ChatMessageOut] = []
+    sessions: list[ChatSessionOut] = Field(default_factory=list)
+    messages: list[ChatMessageOut] = Field(default_factory=list)
     total: int = 0
     page: int = 1
     page_size: int = 20

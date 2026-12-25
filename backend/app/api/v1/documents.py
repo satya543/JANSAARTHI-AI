@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Body, File, Form, Query, UploadFile, status
+from typing import Annotated
 
 from app.core.deps import AIServiceDep, CurrentUser, DbDep, SettingsDep, StorageDep
 from app.models.enums import DocumentStatus, DocumentType
@@ -27,6 +27,7 @@ from app.schemas.document import (
     DocumentVersionOut,
 )
 from app.services.document_service import DocumentService
+from fastapi import APIRouter, Body, File, Form, Query, UploadFile, status
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -42,8 +43,8 @@ async def upload_document(
     db: DbDep,
     settings: SettingsDep,
     storage: StorageDep,
-    file: UploadFile = File(..., description="Document file (PDF, JPEG, or PNG)"),
-    document_type: DocumentType = Form(DocumentType.other),
+    file: Annotated[UploadFile, File(..., description="Document file (PDF, JPEG, or PNG)")],
+    document_type: Annotated[DocumentType, Form()] = DocumentType.other,
 ) -> dict:
     service = DocumentService(db, settings, storage)
     return await service.upload(current_user["id"], file, document_type)
@@ -55,8 +56,8 @@ async def list_documents(
     db: DbDep,
     settings: SettingsDep,
     storage: StorageDep,
-    document_type: DocumentType | None = Query(default=None),
-    status_filter: DocumentStatus | None = Query(default=None, alias="status"),
+    document_type: Annotated[DocumentType | None, Query()] = None,
+    status_filter: Annotated[DocumentStatus | None, Query(alias="status")] = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
 ) -> dict:
@@ -163,8 +164,8 @@ async def replace_document(
     db: DbDep,
     settings: SettingsDep,
     storage: StorageDep,
-    file: UploadFile = File(..., description="Replacement document file (PDF, JPEG, or PNG)"),
-    document_type: DocumentType = Form(DocumentType.other),
+    file: Annotated[UploadFile, File(..., description="Replacement document file (PDF, JPEG, or PNG)")],
+    document_type: Annotated[DocumentType, Form()] = DocumentType.other,
     change_note: str | None = Form(default=None),
 ) -> dict:
     return await DocumentService(db, settings, storage).replace_document(
@@ -207,7 +208,7 @@ async def process_document(
     settings: SettingsDep,
     storage: StorageDep,
     ai_service: AIServiceDep,
-    payload: DocumentProcessRequest | None = Body(default=None),
+    payload: Annotated[DocumentProcessRequest | None, Body()] = None,
 ) -> dict:
     language = payload.language if payload else "en"
     return await DocumentService(db, settings, storage).process_document(
@@ -246,7 +247,7 @@ async def summarize_document(
     settings: SettingsDep,
     storage: StorageDep,
     ai_service: AIServiceDep,
-    payload: SummarizeDocumentRequest | None = Body(default=None),
+    payload: Annotated[SummarizeDocumentRequest | None, Body()] = None,
 ) -> dict:
     request_payload = payload or SummarizeDocumentRequest()
     return await DocumentService(db, settings, storage).summarize_document(
@@ -285,7 +286,7 @@ async def extract_document(
     settings: SettingsDep,
     storage: StorageDep,
     ai_service: AIServiceDep,
-    payload: ExtractDocumentRequest | None = Body(default=None),
+    payload: Annotated[ExtractDocumentRequest | None, Body()] = None,
 ) -> dict:
     request_payload = payload or ExtractDocumentRequest()
     return await DocumentService(db, settings, storage).extract_document(

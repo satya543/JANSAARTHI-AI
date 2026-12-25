@@ -11,11 +11,16 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from supabase import AsyncClient, acreate_client
+from app.core.config import Settings
+from app.core.monitoring import (
+    DATABASE_UP,
+    SUPABASE_ERRORS,
+    SUPABASE_OPERATION_LATENCY,
+    observe_duration,
+)
 from supabase.lib.client_options import AsyncClientOptions
 
-from app.core.config import Settings
-from app.core.monitoring import DATABASE_UP, SUPABASE_ERRORS, SUPABASE_OPERATION_LATENCY, observe_duration
+from supabase import AsyncClient, acreate_client
 
 logger = logging.getLogger(__name__)
 
@@ -133,8 +138,8 @@ class SupabaseManager:
             if client is not None:
                 try:
                     await client.auth.close()
-                except Exception:  # noqa: BLE001
-                    pass
+                except Exception as exc:  # noqa: BLE001
+                    logger.debug("Ignored Supabase client close error: %s", type(exc).__name__)
                 setattr(self, attr, None)
         self.connected = False
         DATABASE_UP.set(0)

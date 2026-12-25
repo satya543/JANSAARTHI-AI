@@ -6,16 +6,10 @@ import hmac
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, Response
-from fastapi.exceptions import RequestValidationError
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
-from starlette.exceptions import HTTPException as StarletteHTTPException
-
 from app.api.v1 import api_router
 from app.core.config import Settings, get_settings
 from app.core.database import DatabaseManager
+from app.core.deps import CurrentUser
 from app.core.exceptions import AppError, DatabaseUnavailableError
 from app.core.monitoring import DATABASE_UP, SERVICE_UP
 from app.core.rate_limit import RateLimiter
@@ -26,6 +20,12 @@ from app.middleware.correlation import CorrelationIdMiddleware
 from app.middleware.observability import PrometheusMiddleware, SecurityHeadersMiddleware
 from app.services.ai_client import HttpAIService
 from app.services.seed import seed_schemes
+from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 
 class _PIIRedactingFilter(logging.Filter):
@@ -39,7 +39,7 @@ class _PIIRedactingFilter(logging.Filter):
                 record.msg = redacted
                 record.args = ()
         except Exception:  # noqa: BLE001 - never break logging
-            pass
+            return True
         return True
 
 
@@ -75,6 +75,15 @@ def _metrics_authorized(request: Request, token: str | None) -> bool:
     if not candidate:
         candidate = request.headers.get("X-Metrics-Token", "").strip()
     return bool(candidate) and hmac.compare_digest(candidate, token)
+
+
+def _engine_auth_bridge(current_user: CurrentUser):
+    from backend.eligibility.router import AuthenticatedUser
+
+    return AuthenticatedUser(
+        user_id=str(current_user["id"]),
+        role=str(current_user.get("role") or "citizen"),
+    )
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -214,16 +223,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Mount the deterministic Eligibility Engine router under /api/v1/engine
     # using the core Supabase JWT authentication dependency.
     try:
-        from fastapi import Depends
-
-        from app.core.deps import get_current_user
-        from backend.eligibility.router import AuthenticatedUser, create_eligibility_router
-
-        def _engine_auth_bridge(current_user: dict = Depends(get_current_user)) -> AuthenticatedUser:
-            return AuthenticatedUser(
-                user_id=str(current_user["id"]),
-                role=str(current_user.get("role") or "citizen"),
-            )
+        from backend.eligibility.router import create_eligibility_router
 
         app.include_router(
             create_eligibility_router(

@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
 
 import pytest
-
 from app.core.exceptions import BadRequestError
 from app.models.enums import ApplicationStatus, DocumentStatus, DocumentType
 from app.repositories.applications import ApplicationRepository
@@ -184,14 +183,14 @@ async def test_scheme_repository_filters_and_seed(db):
     assert total == 2
     assert {d["slug"] for d in docs} == {"central-farmer", "state-health"}
 
-    all_docs, all_total = await repo.list(active_only=False, limit=10)
+    _all_docs, all_total = await repo.list(active_only=False, limit=10)
     assert all_total == 3
 
     searched, search_total = await repo.list(search="farmer", limit=10)
     assert search_total == 1
     assert searched[0]["slug"] == "central-farmer"
 
-    escaped, escaped_total = await repo.list(search=".*", limit=10)
+    _escaped, escaped_total = await repo.list(search=".*", limit=10)
     assert escaped_total == 0
 
     category, _ = await repo.list(category="health", limit=10)
@@ -401,7 +400,7 @@ def test_serialize_record_converts_uuids_decimals_and_datetimes():
     uid = uuid4()
     nested = uuid4()
     naive = datetime(2024, 1, 2, 3, 4, 5)
-    aware = datetime(2024, 1, 2, 3, 4, 5, tzinfo=timezone.utc)
+    aware = datetime(2024, 1, 2, 3, 4, 5, tzinfo=UTC)
     result = serialize_record(
         {
             "id": uid,

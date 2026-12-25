@@ -7,7 +7,6 @@ scheme names, legal terminology, dates, and financial amounts verbatim.
 from __future__ import annotations
 
 import re
-from typing import Dict, List, Tuple
 
 from ai_engine.models.schemas import LanguageCode
 
@@ -15,7 +14,7 @@ _TOKEN_RE = re.compile(r"[\w\u0900-\u097F\u0C00-\u0C7F]+", re.UNICODE)
 
 # Cross-lingual concept glossary for Indian government schemes & documents.
 # Each entry maps a canonical concept to (en_terms, hi_terms, te_terms).
-CONCEPT_GLOSSARY: Dict[str, Tuple[Tuple[str, ...], Tuple[str, ...], Tuple[str, ...]]] = {
+CONCEPT_GLOSSARY: dict[str, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] = {
     "eligibility": (
         ("eligibility", "eligible", "criteria", "qualification", "who can apply"),
         ("पात्रता", "योग्यता", "कौन आवेदन कर सकता है", "शर्तें"),
@@ -58,7 +57,7 @@ CONCEPT_GLOSSARY: Dict[str, Tuple[Tuple[str, ...], Tuple[str, ...], Tuple[str, .
     ),
 }
 
-_LOCALIZED_STRINGS: Dict[str, Dict[LanguageCode, str]] = {
+_LOCALIZED_STRINGS: dict[str, dict[LanguageCode, str]] = {
     "insufficient_evidence": {
         LanguageCode.EN: (
             "The uploaded documents do not contain enough verified information to answer "
@@ -111,7 +110,7 @@ def get_localized_message(key: str, lang: LanguageCode) -> str:
     return entry.get(lang) or entry.get(LanguageCode.EN, "")
 
 
-def expand_query_multilingual(query: str) -> List[str]:
+def expand_query_multilingual(query: str) -> list[str]:
     """Expand a user query with cross-lingual EN/HI/TE government terminology.
 
     Allows Hindi or Telugu questions to retrieve English official notifications
@@ -119,9 +118,9 @@ def expand_query_multilingual(query: str) -> List[str]:
     """
     low = query.lower()
     tokens = set(_TOKEN_RE.findall(low))
-    expanded_terms: List[str] = []
+    expanded_terms: list[str] = []
 
-    for _concept, (en_terms, hi_terms, te_terms) in CONCEPT_GLOSSARY.items():
+    for en_terms, hi_terms, te_terms in CONCEPT_GLOSSARY.values():
         all_terms = en_terms + hi_terms + te_terms
         matched = any(
             (term in tokens if len(term) <= 4 and " " not in term else term in low)
@@ -141,7 +140,7 @@ def expand_query_multilingual(query: str) -> List[str]:
 
 
 def format_grounded_response(
-    official_statements: List[str],
+    official_statements: list[str],
     ai_explanation: str,
     target_lang: LanguageCode,
     has_sufficient_evidence: bool,
@@ -151,7 +150,7 @@ def format_grounded_response(
     if not has_sufficient_evidence:
         return get_localized_message("insufficient_evidence", target_lang)
 
-    parts: List[str] = []
+    parts: list[str] = []
     if has_contradictions:
         parts.append(get_localized_message("contradiction_warning", target_lang))
 

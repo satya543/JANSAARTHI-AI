@@ -5,10 +5,9 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from pydantic import Field, field_validator
-
 from app.models.enums import ApplicationStatus
 from app.schemas.common import APIModel, RequestModel
+from pydantic import Field, field_validator
 
 
 class ApplicationCreateRequest(RequestModel):
@@ -42,8 +41,8 @@ class ApplicationOut(APIModel):
     scheme_id: str
     scheme_name: str
     status: ApplicationStatus
-    documents: list[str] = []
-    form_data: dict[str, Any] = {}
+    documents: list[str] = Field(default_factory=list)
+    form_data: dict[str, Any] = Field(default_factory=dict)
     notes: str | None = None
     submitted_at: datetime | None = None
     created_at: datetime
