@@ -50,17 +50,22 @@ class AIConfig:
         default_factory=lambda: os.getenv("GROQ_CHAT_MODEL", "llama-3.3-70b-versatile")
     )
 
-    # Embedding provider (Gemini gemini-embedding-001 at 768 dims -> Supabase halfvec(768))
-    gemini_embed_api_key: str = field(
-        default_factory=lambda: os.getenv("GEMINI_EMBED_API_KEY", "")
+    # Embedding provider (Jina Embeddings v3 at 1024 dims -> Supabase halfvec(1024))
+    jina_api_key: str = field(
+        default_factory=lambda: os.getenv("JINA_API_KEY", "")
+    )
+    jina_api_url: str = field(
+        default_factory=lambda: os.getenv(
+            "JINA_API_URL", "https://api.jina.ai/v1/embeddings"
+        )
     )
     embedding_model: str = field(
-        default_factory=lambda: os.getenv("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001")
+        default_factory=lambda: os.getenv("JINA_EMBEDDING_MODEL", "jina-embeddings-v3")
     )
     embedding_dim: int = field(
-        default_factory=lambda: int(os.getenv("EMBEDDING_DIM", "768"))
+        default_factory=lambda: int(os.getenv("EMBEDDING_DIM", "1024"))
     )
-    embedding_vector_type: str = "halfvec(768)"
+    embedding_vector_type: str = "halfvec(1024)"
     embedding_batch_size: int = field(
         default_factory=lambda: int(os.getenv("EMBEDDING_BATCH_SIZE", "32"))
     )
@@ -104,11 +109,14 @@ class AIConfig:
     )
     supabase_match_schemes_rpc: str = field(
         default_factory=lambda: os.getenv(
-            "SUPABASE_MATCH_SCHEMES_RPC", "match_scheme_embeddings"
+            "SUPABASE_MATCH_SCHEMES_RPC", "match_schemes"
         )
     )
 
     # Document ingestion & OCR
+    ocr_service_url: str = field(
+        default_factory=lambda: os.getenv("OCR_SERVICE_URL", "")
+    )
     upload_max_size_mb: int = field(
         default_factory=lambda: int(os.getenv("UPLOAD_MAX_SIZE_MB", "10"))
     )
@@ -145,9 +153,9 @@ class AIConfig:
     )
 
     def __post_init__(self) -> None:
-        if self.embedding_dim != 768:
+        if self.embedding_dim != 1024:
             raise ValueError(
-                f"EMBEDDING_DIM must be 768 to match Supabase halfvec(768) schema; got {self.embedding_dim}."
+                f"EMBEDDING_DIM must be 1024 to match Supabase halfvec(1024) schema (jina-embeddings-v3); got {self.embedding_dim}."
             )
 
     @property
@@ -159,8 +167,8 @@ class AIConfig:
         return _is_real_secret(self.gemini_chat_api_key)
 
     @property
-    def has_gemini_embed(self) -> bool:
-        return _is_real_secret(self.gemini_embed_api_key)
+    def has_jina_embed(self) -> bool:
+        return _is_real_secret(self.jina_api_key)
 
     @property
     def has_groq(self) -> bool:
@@ -187,7 +195,8 @@ class AIConfig:
             "embedding_model": self.embedding_model,
             "embedding_dim": self.embedding_dim,
             "embedding_vector_type": self.embedding_vector_type,
-            "gemini_embed_configured": self.has_gemini_embed,
+            "jina_embed_configured": self.has_jina_embed,
+            "ocr_service_configured": bool(self.ocr_service_url.startswith("http")),
             "supabase_configured": self.has_supabase,
             "voice_provider": self.voice_provider,
         }

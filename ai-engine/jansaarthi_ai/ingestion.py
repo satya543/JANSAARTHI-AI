@@ -239,9 +239,28 @@ class DocumentIngestionPipeline:
         self._ocr_callable = ocr_callable
 
     def _run_ocr(self, image_bytes: bytes) -> tuple[str, str]:
-        """Run injectable OCR callable or pytesseract, degrading gracefully if binary absent."""
+        """Run injectable OCR callable, Docker OCR microservice (when OCR_SERVICE_URL is set), or local pytesseract."""
         if self._ocr_callable is not None:
             return self._ocr_callable(image_bytes, self.config.tesseract_lang), "custom_ocr"
+
+        if self.config.ocr_service_url.startswith("http"):
+            try:
+                import httpx
+
+                url = f"{self.config.ocr_service_url.rstrip('/')}/ocr/extract"
+                with httpx.Client(timeout=self.config.request_timeout_seconds) as client:
+                    resp = client.post(
+                        url,
+                        files={"file": ("page.png", image_bytes, "image/png")},
+                        data={"languages": self.config.tesseract_lang},
+                    )
+                    resp.raise_for_status()
+                    payload = resp.json()
+                    pages = payload.get("pages") or []
+                    text = "\n\n".join(str(p.get("text", "")) for p in pages)
+                    return text, "docker_ocr_service"
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Docker OCR service unavailable (%s); falling back locally.", type(exc).__name__)
 
         try:
             import io

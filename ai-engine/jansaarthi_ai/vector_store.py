@@ -1,4 +1,4 @@
-"""Supabase pgvector (`halfvec(768)`, cosine similarity) repository adapter.
+"""Supabase pgvector (`halfvec(1024)`, cosine similarity) repository adapter.
 
 IMPORTANT:
 - Does NOT create a separate vector database.
@@ -35,7 +35,7 @@ def cosine_similarity(a: list[float], b: list[float]) -> float:
 
 
 def format_halfvec_literal(vector: list[float]) -> str:
-    """Format a 768-dim float list as a pgvector `halfvec(768)` literal string."""
+    """Format a 1024-dim float list as a pgvector `halfvec(1024)` literal string."""
     return "[" + ",".join(f"{v:.6f}" for v in vector) + "]"
 
 
@@ -48,7 +48,7 @@ class VectorStoreProtocol(Protocol):
         entity_id: str,
         content_hash: str,
         embedding_model: str,
-        embedding_dim: int = 768,
+        embedding_dim: int = 1024,
     ) -> bool: ...
 
     def upsert_embeddings(self, records: list[EmbeddingRecord]) -> int: ...
@@ -73,9 +73,9 @@ class VectorStoreProtocol(Protocol):
 
 
 class InMemoryPgVectorMirror:
-    """Exact cosine-similarity in-memory mirror of Supabase `halfvec(768)` storage."""
+    """Exact cosine-similarity in-memory mirror of Supabase `halfvec(1024)` storage."""
 
-    def __init__(self, expected_dim: int = 768) -> None:
+    def __init__(self, expected_dim: int = 1024) -> None:
         self.expected_dim = expected_dim
         self._records: dict[tuple[str, str], EmbeddingRecord] = {}
         self._schemes: dict[str, dict[str, Any]] = {}
@@ -93,7 +93,7 @@ class InMemoryPgVectorMirror:
         entity_id: str,
         content_hash: str,
         embedding_model: str,
-        embedding_dim: int = 768,
+        embedding_dim: int = 1024,
     ) -> bool:
         existing = self._records.get((entity_type, entity_id))
         if existing is None:
@@ -192,7 +192,7 @@ class InMemoryPgVectorMirror:
 
 
 class SupabasePgVectorStore:
-    """Supabase PostgREST + pgvector (`halfvec(768)`) adapter aligned with Laptop 1's schema."""
+    """Supabase PostgREST + pgvector (`halfvec(1024)`) adapter aligned with Laptop 1's schema."""
 
     def __init__(
         self,
@@ -226,7 +226,7 @@ class SupabasePgVectorStore:
         entity_id: str,
         content_hash: str,
         embedding_model: str,
-        embedding_dim: int = 768,
+        embedding_dim: int = 1024,
     ) -> bool:
         table = self._table_for(entity_type)
         resp = self._client.get(
@@ -252,7 +252,7 @@ class SupabasePgVectorStore:
         for rec in records:
             if len(rec.embedding) != self.config.embedding_dim:
                 raise ValueError(
-                    f"Supabase halfvec(768) requires {self.config.embedding_dim} dims, got {len(rec.embedding)}."
+                    f"Supabase halfvec(1024) requires {self.config.embedding_dim} dims, got {len(rec.embedding)}."
                 )
             if self.has_embedding(
                 entity_type=rec.entity_type,

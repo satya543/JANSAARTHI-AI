@@ -127,7 +127,7 @@ class EmbeddingRecord(BaseModel):
     text: str
     embedding: list[float]
     embedding_model: str
-    embedding_dim: int = 768
+    embedding_dim: int = 1024
     task_type: EmbeddingTaskType
     page_number: int | None = None
     language: LanguageCode = LanguageCode.EN

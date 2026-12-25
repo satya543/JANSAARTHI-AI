@@ -28,7 +28,7 @@ from jansaarthi_ai.eligibility_intelligence import (
     EligibilityIntelligence,
     EligibilitySimulationResponse,
 )
-from jansaarthi_ai.embeddings import GeminiEmbeddingService
+from jansaarthi_ai.embeddings import JinaEmbeddingService
 from jansaarthi_ai.form_copilot import SmartFormCopilot
 from jansaarthi_ai.ingestion import DocumentIngestionPipeline
 from jansaarthi_ai.llm import LLMRouter
@@ -57,7 +57,7 @@ class JanSaarthiAIService:
     def __init__(
         self,
         config: AIConfig | None = None,
-        embedding_service: GeminiEmbeddingService | None = None,
+        embedding_service: JinaEmbeddingService | None = None,
         vector_store: VectorStoreProtocol | None = None,
         llm_router: LLMRouter | None = None,
         ingestion: DocumentIngestionPipeline | None = None,
@@ -65,7 +65,7 @@ class JanSaarthiAIService:
     ) -> None:
         self.config = config or get_ai_config()
         self.metrics = metrics or DEFAULT_METRICS
-        self.embeddings = embedding_service or GeminiEmbeddingService(config=self.config)
+        self.embeddings = embedding_service or JinaEmbeddingService(config=self.config)
         self.vector_store = vector_store or build_vector_store(config=self.config)
         self.llm = llm_router or LLMRouter(config=self.config)
         self.ingestion = ingestion or DocumentIngestionPipeline(config=self.config)

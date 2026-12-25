@@ -6,6 +6,7 @@ from fastapi import FastAPI
 
 from backend.monitoring.metrics import DEFAULT_METRICS, JanSaarthiMetrics
 from backend.monitoring.middleware import PrometheusMiddleware, create_metrics_endpoint
+from jansaarthi_ai.backend_compat import create_backend_compat_router
 from jansaarthi_ai.router import create_ai_router
 from jansaarthi_ai.service import JanSaarthiAIService
 
@@ -20,7 +21,7 @@ def create_ai_app(
         title="JANSAARTHI-AI Intelligence Service",
         version="1.0.0",
         description=(
-            "Complete RAG pipeline, Gemini 768-dim embeddings, Supabase pgvector retrieval, "
+            "Complete RAG pipeline, Jina Embeddings v3 (1024-dim), Supabase pgvector retrieval, "
             "document intelligence, contradiction detection, form copilot, multilingual EN/HI/TE, "
             "voice assistant, and deterministic eligibility explanation API."
         ),
@@ -28,4 +29,5 @@ def create_ai_app(
     app.add_middleware(PrometheusMiddleware, metrics=active_metrics)
     app.include_router(create_metrics_endpoint(metrics=active_metrics))
     app.include_router(create_ai_router(service=active_service))
+    app.include_router(create_backend_compat_router(service=active_service))
     return app

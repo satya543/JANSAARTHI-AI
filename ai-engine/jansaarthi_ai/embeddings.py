@@ -1,15 +1,15 @@
-"""Gemini embedding service (`gemini-embedding-001`, 768 dimensions).
+"""Jina Embeddings v3 service (`jina-embeddings-v3`, 1024 dimensions).
 
 Features:
-- Explicitly requests `output_dimensionality=768` to match Supabase `halfvec(768)`.
-- Supports `RETRIEVAL_DOCUMENT` and `RETRIEVAL_QUERY` task types.
+- Explicitly requests `dimensions=1024` and `normalized=True` to match Supabase `halfvec(1024)`.
+- Maps `RETRIEVAL_DOCUMENT` -> `retrieval.passage` and `RETRIEVAL_QUERY` -> `retrieval.query`.
 - Batch embedding with configurable batch size.
 - Exponential backoff retry handling.
 - Thread-safe token/interval rate limiting.
 - Content-hash in-memory + optional JSON disk cache.
 - Model version tracking on every embedding result.
-- Deterministic 768-dim offline fallback ONLY when `allow_offline_fallback=True`
-  and no `GEMINI_EMBED_API_KEY` is configured.
+- Deterministic 1024-dim offline fallback ONLY when `allow_offline_fallback=True`
+  and no `JINA_API_KEY` is configured.
 """
 
 from __future__ import annotations
@@ -24,6 +24,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+import httpx
 
 from jansaarthi_ai.config import AIConfig, get_ai_config
 from jansaarthi_ai.schemas import EmbeddingTaskType
@@ -86,8 +88,8 @@ def _normalize_vector(vec: list[float]) -> list[float]:
     return [v / norm for v in vec]
 
 
-def _offline_hash_embed(text: str, dim: int = 768) -> list[float]:
-    """Deterministic 768-dim hashing embedding for offline dev/unit tests only."""
+def _offline_hash_embed(text: str, dim: int = 1024) -> list[float]:
+    """Deterministic 1024-dim hashing embedding for offline dev/unit tests only."""
     vec = [0.0] * dim
     tokens = _WORD_RE.findall(text.lower())
     if not tokens:
@@ -144,8 +146,14 @@ class _RateLimiter:
             self._last_call = time.monotonic()
 
 
-class GeminiEmbeddingService:
-    """Google GenAI `gemini-embedding-001` service fixed to 768 output dimensions."""
+_JINA_TASK_MAP: dict[EmbeddingTaskType, str] = {
+    EmbeddingTaskType.RETRIEVAL_DOCUMENT: "retrieval.passage",
+    EmbeddingTaskType.RETRIEVAL_QUERY: "retrieval.query",
+}
+
+
+class JinaEmbeddingService:
+    """Jina AI `jina-embeddings-v3` service fixed to 1024 output dimensions."""
 
     def __init__(
         self,
@@ -154,8 +162,8 @@ class GeminiEmbeddingService:
         sleep_fn: Callable[[float], None] = time.sleep,
     ) -> None:
         self.config = config or get_ai_config()
-        if self.config.embedding_dim != 768:
-            raise ValueError("Gemini embedding dimension must be 768.")
+        if self.config.embedding_dim != 1024:
+            raise ValueError("Jina embedding dimension must be 1024.")
         self._client = client_override
         self._sleep_fn = sleep_fn
         self._rate_limiter = _RateLimiter(self.config.embedding_requests_per_second)
@@ -192,14 +200,12 @@ class GeminiEmbeddingService:
         with self._cache_lock:
             path.write_text(json.dumps(self._cache), encoding="utf-8")
 
-    def _get_genai_client(self) -> Any:
+    def _get_http_client(self) -> Any:
         if self._client is not None:
             return self._client
-        if not self.config.has_gemini_embed:
-            raise RuntimeError("GEMINI_EMBED_API_KEY is not configured.")
-        from google import genai  # type: ignore[import-untyped]
-
-        self._client = genai.Client(api_key=self.config.gemini_embed_api_key)
+        if not self.config.has_jina_embed:
+            raise RuntimeError("JINA_API_KEY is not configured.")
+        self._client = httpx.Client(timeout=self.config.request_timeout_seconds)
         return self._client
 
     def _call_remote_batch(
@@ -207,23 +213,36 @@ class GeminiEmbeddingService:
         texts: list[str],
         task_type: EmbeddingTaskType,
     ) -> list[list[float]]:
-        client = self._get_genai_client()
+        client = self._get_http_client()
         last_exc: Exception | None = None
+        jina_task = _JINA_TASK_MAP.get(task_type, "retrieval.passage")
+        headers = {
+            "Authorization": f"Bearer {self.config.jina_api_key}",
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "model": self.config.embedding_model,
+            "task": jina_task,
+            "dimensions": self.config.embedding_dim,
+            "normalized": True,
+            "input": texts,
+        }
 
         for attempt in range(self.config.embedding_max_retries):
             self._rate_limiter.wait()
             try:
-                response = client.models.embed_content(
-                    model=self.config.embedding_model,
-                    contents=texts,
-                    config={
-                        "task_type": task_type.value,
-                        "output_dimensionality": self.config.embedding_dim,
-                    },
+                response = client.post(
+                    self.config.jina_api_url,
+                    headers=headers,
+                    json=payload,
                 )
+                response.raise_for_status()
+                body = response.json()
+                data = body.get("data", [])
+                data_sorted = sorted(data, key=lambda item: item.get("index", 0))
                 vectors: list[list[float]] = []
-                for item in response.embeddings:
-                    values = [float(v) for v in item.values]
+                for item in data_sorted:
+                    values = [float(v) for v in item["embedding"]]
                     if len(values) != self.config.embedding_dim:
                         raise ValueError(
                             f"Expected {self.config.embedding_dim}-dim embedding from "
@@ -240,14 +259,14 @@ class GeminiEmbeddingService:
                 if attempt + 1 < self.config.embedding_max_retries:
                     self._sleep_fn(0.5 * (2**attempt))
 
-        raise RuntimeError(f"Gemini embedding request failed after retries: {last_exc}") from last_exc
+        raise RuntimeError(f"Jina embedding request failed after retries: {last_exc}") from last_exc
 
     def embed_batch(
         self,
         texts: list[str],
         task_type: EmbeddingTaskType,
     ) -> list[EmbeddingResult]:
-        """Embed a batch of texts using caching, rate limiting, and explicit 768-dim config."""
+        """Embed a batch of texts using caching, rate limiting, and explicit 1024-dim config."""
         if not texts:
             return []
 
@@ -255,10 +274,10 @@ class GeminiEmbeddingService:
         missing_indices: list[int] = []
         missing_texts: list[str] = []
 
-        use_remote = (self._client is not None) or self.config.has_gemini_embed
+        use_remote = (self._client is not None) or self.config.has_jina_embed
         if not use_remote and not self.config.allow_offline_fallback:
             raise RuntimeError(
-                "GEMINI_EMBED_API_KEY is missing and AI_ALLOW_OFFLINE_FALLBACK is disabled."
+                "JINA_API_KEY is missing and AI_ALLOW_OFFLINE_FALLBACK is disabled."
             )
 
         with self._cache_lock:
@@ -267,7 +286,7 @@ class GeminiEmbeddingService:
                 if key in self._cache:
                     results[idx] = EmbeddingResult(
                         vector=self._cache[key],
-                        model=self.config.embedding_model if use_remote else "offline-hash-768",
+                        model=self.config.embedding_model if use_remote else "offline-hash-1024",
                         dimensions=self.config.embedding_dim,
                         task_type=task_type,
                         content_hash=compute_content_hash(text),
@@ -292,7 +311,7 @@ class GeminiEmbeddingService:
                 vectors = [
                     _offline_hash_embed(t, dim=self.config.embedding_dim) for t in sub_texts
                 ]
-                model_label = "offline-hash-768"
+                model_label = "offline-hash-1024"
                 is_offline = True
 
             with self._cache_lock:

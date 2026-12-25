@@ -5,7 +5,7 @@ from jansaarthi_ai.consistency import DocumentConsistencyAssistant
 from jansaarthi_ai.contradiction import ContradictionDetector
 from jansaarthi_ai.document_intelligence import extract_document_intelligence
 from jansaarthi_ai.eligibility_intelligence import EligibilityIntelligence
-from jansaarthi_ai.embeddings import GeminiEmbeddingService
+from jansaarthi_ai.embeddings import JinaEmbeddingService
 from jansaarthi_ai.form_copilot import SmartFormCopilot
 from jansaarthi_ai.ingestion import DocumentIngestionPipeline, UnsupportedDocumentError
 from jansaarthi_ai.llm import LLMRouter
@@ -26,7 +26,7 @@ __all__ = [
     "DocumentConsistencyAssistant",
     "DocumentIngestionPipeline",
     "EligibilityIntelligence",
-    "GeminiEmbeddingService",
+    "JinaEmbeddingService",
     "InMemoryPgVectorMirror",
     "JanSaarthiAIService",
     "LLMRouter",

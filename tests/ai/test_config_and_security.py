@@ -13,24 +13,27 @@ from jansaarthi_ai.security import (
 )
 
 
-def test_config_enforces_768_dim_and_masks_secrets():
+def test_config_enforces_1024_dim_and_masks_secrets():
     cfg = AIConfig(
         gemini_chat_api_key="AIzaSySecretKeyValue1234",
-        gemini_embed_api_key="replace_with_real_key",
+        jina_api_key="replace_with_real_key",
         groq_api_key="gsk_1234567890abcdef",
     )
-    assert cfg.embedding_model == "gemini-embedding-001"
-    assert cfg.embedding_dim == 768
-    assert cfg.embedding_vector_type == "halfvec(768)"
+    assert cfg.embedding_model == "jina-embeddings-v3"
+    assert cfg.embedding_dim == 1024
+    assert cfg.embedding_vector_type == "halfvec(1024)"
     assert cfg.has_gemini_chat is True
-    assert cfg.has_gemini_embed is False  # placeholder rejected
+    assert cfg.has_jina_embed is False  # placeholder rejected
     assert cfg.has_groq is True
 
     summary = cfg.safe_summary()
     assert "SecretKeyValue" not in str(summary)
     assert mask_secret("AIzaSySecretKeyValue1234") == "AIza...1234"
 
-    with pytest.raises(ValueError, match="768"):
+    with pytest.raises(ValueError, match="1024"):
+        AIConfig(embedding_dim=768)
+
+    with pytest.raises(ValueError, match="1024"):
         AIConfig(embedding_dim=384)
 
 

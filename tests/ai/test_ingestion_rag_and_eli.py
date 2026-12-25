@@ -102,7 +102,7 @@ def test_explain_like_citizen_all_four_modes(ai_service, mode):
 
 
 def test_llm_router_supports_gemini_primary_and_groq_optional():
-    from jansaarthi_ai.embeddings import GeminiEmbeddingService
+    from jansaarthi_ai.embeddings import JinaEmbeddingService
     from jansaarthi_ai.ingestion import DocumentIngestionPipeline
 
     cfg = AIConfig(
@@ -117,7 +117,7 @@ def test_llm_router_supports_gemini_primary_and_groq_optional():
 
     rag = RAGPipeline(
         config=cfg,
-        embedding_service=GeminiEmbeddingService(config=embed_cfg),
+        embedding_service=JinaEmbeddingService(config=embed_cfg),
         vector_store=InMemoryPgVectorMirror(),
         llm_router=llm,
     )

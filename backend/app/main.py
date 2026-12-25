@@ -211,6 +211,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(api_router, prefix=settings.api_v1_prefix)
 
+    # Mount the deterministic Eligibility Engine router under /api/v1/engine
+    # using the core Supabase JWT authentication dependency.
+    try:
+        from fastapi import Depends
+
+        from app.core.deps import get_current_user
+        from backend.eligibility.router import AuthenticatedUser, create_eligibility_router
+
+        def _engine_auth_bridge(current_user: dict = Depends(get_current_user)) -> AuthenticatedUser:
+            return AuthenticatedUser(
+                user_id=str(current_user["id"]),
+                role=str(current_user.get("role") or "citizen"),
+            )
+
+        app.include_router(
+            create_eligibility_router(
+                auth_dependency=_engine_auth_bridge,
+                prefix=f"{settings.api_v1_prefix}/engine",
+            )
+        )
+    except ImportError as exc:
+        logger.debug("Deterministic eligibility engine router not mounted: %s", exc)
+
     @app.get("/", tags=["Health"], summary="Service information")
     async def root() -> dict:
         return {

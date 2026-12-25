@@ -175,4 +175,12 @@ def track_ai_processing(
         )
 
 
-DEFAULT_METRICS = create_metrics()
+def _build_default_metrics() -> JanSaarthiMetrics:
+    """Create process-default metrics, using an isolated registry if names collide."""
+    try:
+        return create_metrics()
+    except ValueError:
+        return create_metrics(registry=CollectorRegistry())
+
+
+DEFAULT_METRICS = _build_default_metrics()

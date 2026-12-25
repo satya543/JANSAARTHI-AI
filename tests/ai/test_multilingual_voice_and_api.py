@@ -54,7 +54,7 @@ def test_ai_router_end_to_end(ai_client, ai_service, ap_student_profile, student
 
     health = ai_client.get("/api/ai/health")
     assert health.status_code == 200
-    assert health.json()["config"]["embedding_dim"] == 768
+    assert health.json()["config"]["embedding_dim"] == 1024
 
     chat = ai_client.post(
         "/api/ai/chat",
@@ -97,14 +97,14 @@ def test_ai_router_end_to_end(ai_client, ai_service, ap_student_profile, student
 
 
 @pytest.mark.skipif(
-    not (os.getenv("GEMINI_EMBED_API_KEY") and os.getenv("SUPABASE_URL")),
-    reason="Live integration test requires GEMINI_EMBED_API_KEY and SUPABASE_URL.",
+    not (os.getenv("JINA_API_KEY") and os.getenv("SUPABASE_URL")),
+    reason="Live integration test requires JINA_API_KEY and SUPABASE_URL.",
 )
-def test_live_gemini_embedding_dimension_integration():
+def test_live_jina_embedding_dimension_integration():
     """Optional live smoke test separated from mocked CI unit tests."""
-    from jansaarthi_ai.embeddings import GeminiEmbeddingService
+    from jansaarthi_ai.embeddings import JinaEmbeddingService
 
-    svc = GeminiEmbeddingService()
+    svc = JinaEmbeddingService()
     res = svc.embed_query("PM-KISAN eligibility criteria")
-    assert res.dimensions == 768
+    assert res.dimensions == 1024
     assert res.is_offline_fallback is False

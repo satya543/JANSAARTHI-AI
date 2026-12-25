@@ -1,4 +1,15 @@
-# JANSAARTHI-AI Observability — Prometheus & Grafana Cloud
+# JANSAARTHI-AI Observability — Consolidated Prometheus & Grafana Guide
+
+> **Consolidated Layout:**
+> - **Local / Docker Stack (Canonical):**
+>   - `monitoring/prometheus/prometheus.yml` — Prometheus scrape config (FastAPI `/metrics` & AI service `/metrics`)
+>   - `monitoring/prometheus/alert_rules.yml` — Prometheus alerting rules
+>   - `monitoring/grafana/provisioning/` — Grafana datasource & dashboard auto-provisioning
+>   - `monitoring/grafana/dashboards/jansaarthi_overview.json` — Overview dashboard
+> - **Grafana Cloud `remote_write` Stack:**
+>   - `monitoring/prometheus.yml` — Template with `remote_write` for Grafana Cloud
+>   - `monitoring/alerts.yml` — Cloud-ready alert rules
+>   - `monitoring/grafana-dashboard.json` — Importable Grafana Cloud dashboard
 
 ## 1. Metrics Exposed by FastAPI (`/metrics`)
 The backend exposes Prometheus exposition metrics via `prometheus-client`:

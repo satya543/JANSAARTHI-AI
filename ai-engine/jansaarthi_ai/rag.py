@@ -14,7 +14,7 @@ import uuid
 from dataclasses import dataclass
 
 from jansaarthi_ai.config import AIConfig, get_ai_config
-from jansaarthi_ai.embeddings import GeminiEmbeddingService
+from jansaarthi_ai.embeddings import JinaEmbeddingService
 from jansaarthi_ai.llm import LLMRouter
 from jansaarthi_ai.multilingual import (
     LANGUAGE_LABELS,
@@ -90,22 +90,22 @@ def _lexical_overlap(query_tokens: set[str], doc_text: str) -> float:
 
 
 class RAGPipeline:
-    """End-to-end grounded RAG pipeline backed by Gemini 768-dim embeddings and Supabase pgvector."""
+    """End-to-end grounded RAG pipeline backed by Jina v3 1024-dim embeddings and Supabase pgvector."""
 
     def __init__(
         self,
         config: AIConfig | None = None,
-        embedding_service: GeminiEmbeddingService | None = None,
+        embedding_service: JinaEmbeddingService | None = None,
         vector_store: VectorStoreProtocol | None = None,
         llm_router: LLMRouter | None = None,
     ) -> None:
         self.config = config or get_ai_config()
-        self.embeddings = embedding_service or GeminiEmbeddingService(config=self.config)
+        self.embeddings = embedding_service or JinaEmbeddingService(config=self.config)
         self.vector_store = vector_store or build_vector_store(config=self.config)
         self.llm = llm_router or LLMRouter(config=self.config)
 
     def index_document(self, processed: ProcessedDocument) -> int:
-        """Embed chunks using `RETRIEVAL_DOCUMENT` (768-dim) and upsert without duplicates."""
+        """Embed chunks using `retrieval.passage` (1024-dim Jina v3) and upsert without duplicates."""
         if not processed.chunks:
             return 0
         texts = [c.text for c in processed.chunks]

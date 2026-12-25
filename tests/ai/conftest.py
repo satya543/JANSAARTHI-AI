@@ -20,7 +20,7 @@ if str(AI_ENGINE_DIR) not in sys.path:
 
 from jansaarthi_ai.app import create_ai_app
 from jansaarthi_ai.config import AIConfig
-from jansaarthi_ai.embeddings import GeminiEmbeddingService
+from jansaarthi_ai.embeddings import JinaEmbeddingService
 from jansaarthi_ai.ingestion import DocumentIngestionPipeline
 from jansaarthi_ai.llm import LLMRouter
 from jansaarthi_ai.service import JanSaarthiAIService
@@ -37,29 +37,32 @@ from backend.monitoring.metrics import create_metrics
 FIXED_REF_DATE = date(2026, 12, 24)
 
 
-class FakeGeminiEmbedClient:
-    """Mock Google GenAI client verifying `gemini-embedding-001` and `output_dimensionality=768`."""
+class FakeJinaEmbedClient:
+    """Mock httpx client verifying `jina-embeddings-v3`, `dimensions=1024`, and `task` mapping."""
 
     def __init__(self, fail_times: int = 0) -> None:
         self.calls: list[dict] = []
         self._remaining_failures = fail_times
-        self.models = self
 
-    def embed_content(self, model: str, contents: list[str], config: dict) -> SimpleNamespace:
-        self.calls.append({"model": model, "contents": list(contents), "config": dict(config)})
+    def post(self, url: str, headers: dict, json: dict) -> SimpleNamespace:
+        self.calls.append({"url": url, "headers": dict(headers), "json": dict(json)})
         if self._remaining_failures > 0:
             self._remaining_failures -= 1
             raise RuntimeError("transient 429 rate limit")
-        dim = int(config["output_dimensionality"])
-        embeddings = []
-        for idx, text in enumerate(contents):
+        dim = int(json["dimensions"])
+        texts = json["input"]
+        data = []
+        for idx, text in enumerate(texts):
             vec = [0.0] * dim
             base = float((len(text) + idx) % 11 + 1)
             vec[0] = base / 10.0
             vec[1] = 0.5
             vec[idx % dim] = max(vec[idx % dim], 0.25)
-            embeddings.append(SimpleNamespace(values=vec))
-        return SimpleNamespace(embeddings=embeddings)
+            data.append({"index": idx, "embedding": vec})
+        return SimpleNamespace(
+            raise_for_status=lambda: None,
+            json=lambda: {"data": data, "usage": {"total_tokens": len(texts) * 5}},
+        )
 
 
 class FakeGeminiChatClient:
@@ -95,8 +98,8 @@ def ai_config() -> AIConfig:
 
 @pytest.fixture
 def ai_service(ai_config: AIConfig) -> JanSaarthiAIService:
-    store = InMemoryPgVectorMirror(expected_dim=768)
-    emb = GeminiEmbeddingService(config=ai_config)
+    store = InMemoryPgVectorMirror(expected_dim=1024)
+    emb = JinaEmbeddingService(config=ai_config)
     llm = LLMRouter(config=ai_config)
     ingestion = DocumentIngestionPipeline(
         config=ai_config,

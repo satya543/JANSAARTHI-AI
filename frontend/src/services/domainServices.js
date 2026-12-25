@@ -8,7 +8,7 @@ export const authService = {
     USE_MOCK_API ? mockService.register(payload) : apiClient.post('/auth/register', payload),
   getMe: () => (USE_MOCK_API ? mockService.getMe() : apiClient.get('/auth/me')),
   updateProfile: (payload) =>
-    USE_MOCK_API ? mockService.updateProfile(payload) : apiClient.put('/profile', payload),
+    USE_MOCK_API ? mockService.updateProfile(payload) : apiClient.patch('/users/me', payload),
 };
 
 export const schemeService = {
@@ -19,7 +19,7 @@ export const schemeService = {
   compareSchemes: (schemeIds) =>
     USE_MOCK_API
       ? mockService.compareSchemes(schemeIds)
-      : apiClient.post('/schemes/compare', { schemeIds }),
+      : apiClient.post('/engine/schemes/compare', { scheme_ids: schemeIds }),
 };
 
 export const documentService = {
@@ -29,9 +29,9 @@ export const documentService = {
     if (USE_MOCK_API) return mockService.uploadDocument(formDataPayload);
     const formData = new FormData();
     formData.append('file', formDataPayload.file);
-    formData.append('documentType', formDataPayload.documentType);
+    formData.append('document_type', formDataPayload.documentType);
     if (formDataPayload.notes) formData.append('notes', formDataPayload.notes);
-    return apiClient.post('/documents/upload', formData, {
+    return apiClient.post('/documents', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
   },
@@ -41,22 +41,22 @@ export const documentService = {
 
 export const aiService = {
   sendMessage: (payload) =>
-    USE_MOCK_API ? mockService.sendChatMessage(payload) : apiClient.post('/ai/chat', payload),
+    USE_MOCK_API ? mockService.sendChatMessage(payload) : apiClient.post('/chat/query', payload),
   getHistory: () =>
-    USE_MOCK_API ? mockService.getChatHistory() : apiClient.get('/ai/history'),
+    USE_MOCK_API ? mockService.getChatHistory() : apiClient.get('/chat/history'),
   analyzeDocument: (documentId) =>
     USE_MOCK_API
       ? mockService.analyzeDocument(documentId)
-      : apiClient.post('/ai/analyze-document', { documentId }),
+      : apiClient.post(`/documents/${documentId}/process`, {}),
 };
 
 export const eligibilityService = {
   evaluate: (payload) =>
     USE_MOCK_API
       ? mockService.evaluateEligibility(payload)
-      : apiClient.post('/eligibility/evaluate', payload),
+      : apiClient.post('/eligibility/assess', payload),
   getChecklist: (schemeId) =>
-    USE_MOCK_API ? mockService.getChecklist(schemeId) : apiClient.get(`/checklist/${schemeId}`),
+    USE_MOCK_API ? mockService.getChecklist(schemeId) : apiClient.get(`/checklists/${schemeId}`),
 };
 
 export const applicationService = {
