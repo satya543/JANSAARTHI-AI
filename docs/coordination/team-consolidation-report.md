@@ -7,9 +7,19 @@
 
 ## Final Verdict
 
-> **PARTIALLY INTEGRATED**
+> **PARTIALLY INTEGRATED** *(Live Jina v3, Gemini LLM, and Supabase pgvector verified PASS; Docker OCR container not started on this run.)*
 
-All code-level integration mismatches across the four laptops' branches have been resolved and verified on `integration/team-consolidation` (173 Python tests passing, 9/9 frontend tests passing, 0 ESLint errors, production build green, 49 backend OpenAPI routes + 15 canonical AI OpenAPI routes verified). The verdict is `PARTIALLY INTEGRATED` rather than `FULLY INTEGRATED` solely because **no `.env` file with live cloud credentials** (`JINA_API_KEY`, `GEMINI_CHAT_API_KEY`, `SUPABASE_URL`) or running Docker OCR container is present on this laptop, so the 2 live cloud smoke tests were skipped.
+All code-level integration mismatches across the four laptops' branches have been resolved and verified on `integration/team-consolidation` (173 Python tests passing, 9/9 frontend tests passing, 0 ESLint errors, production build green, 49 backend OpenAPI routes + 15 canonical AI OpenAPI routes verified).
+
+### Live Cloud Verification Results (`backend/.env`, 2026-12-25)
+
+| Service | Result | Evidence |
+| :--- | :---: | :--- |
+| **Jina Embeddings v3 (1024-dim)** | **PASS** | `model=jina-embeddings-v3`, `dims=1024`, `offline=False`, `norm_sq=1.0000` (added `JINA_EMBEDDINGS_API_KEY` alias in `config.py`) |
+| **Gemini Chat LLM** | **PASS** | `model=gemini-3.5-flash-lite` responded live (`gemini-2.5-flash` returned `404 NOT_FOUND` for this key, so default model was updated to `gemini-3.5-flash-lite`) |
+| **Supabase `schemes` table** | **PASS** | `HTTP 206`, **`10,494` rows** (`content-range=0-0/10494`; added `SUPABASE_SECRET_KEY` / `VITE_SUPABASE_PUBLISHABLE_KEY` aliases in `config.py`) |
+| **Supabase `match_schemes` RPC (`halfvec(1024)`)** | **PASS** | `HTTP 200` for query `"PM-KISAN farmer income support eligibility"` → top match `pm-kisan` (`sim=0.6343`), `test-pm-kisan` (`sim=0.6119`), `pmkmdy` (`sim=0.5583`) |
+| **Docker OCR Service** | *Not run* | `OCR_SERVICE_URL` not set in `backend/.env` |
 
 ---
 

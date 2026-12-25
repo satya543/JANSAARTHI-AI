@@ -43,7 +43,7 @@ class AIConfig:
         default_factory=lambda: os.getenv("GEMINI_CHAT_API_KEY", "")
     )
     gemini_chat_model: str = field(
-        default_factory=lambda: os.getenv("GEMINI_CHAT_MODEL", "gemini-2.5-flash")
+        default_factory=lambda: os.getenv("GEMINI_CHAT_MODEL", "gemini-3.5-flash-lite")
     )
     groq_api_key: str = field(default_factory=lambda: os.getenv("GROQ_API_KEY", ""))
     groq_chat_model: str = field(
@@ -52,7 +52,9 @@ class AIConfig:
 
     # Embedding provider (Jina Embeddings v3 at 1024 dims -> Supabase halfvec(1024))
     jina_api_key: str = field(
-        default_factory=lambda: os.getenv("JINA_API_KEY", "")
+        default_factory=lambda: (
+            os.getenv("JINA_API_KEY") or os.getenv("JINA_EMBEDDINGS_API_KEY") or ""
+        )
     )
     jina_api_url: str = field(
         default_factory=lambda: os.getenv(
@@ -86,10 +88,19 @@ class AIConfig:
     # Supabase PostgreSQL + pgvector (schema owned by Laptop 1 / DB access coordinated with Laptop 2)
     supabase_url: str = field(default_factory=lambda: os.getenv("SUPABASE_URL", ""))
     supabase_service_role_key: str = field(
-        default_factory=lambda: os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+        default_factory=lambda: (
+            os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+            or os.getenv("SUPABASE_SECRET_KEY")
+            or ""
+        )
     )
     supabase_anon_key: str = field(
-        default_factory=lambda: os.getenv("SUPABASE_ANON_KEY", "")
+        default_factory=lambda: (
+            os.getenv("SUPABASE_ANON_KEY")
+            or os.getenv("SUPABASE_PUBLISHABLE_KEY")
+            or os.getenv("VITE_SUPABASE_PUBLISHABLE_KEY")
+            or ""
+        )
     )
     supabase_doc_chunks_table: str = field(
         default_factory=lambda: os.getenv("SUPABASE_DOC_CHUNKS_TABLE", "document_chunks")
