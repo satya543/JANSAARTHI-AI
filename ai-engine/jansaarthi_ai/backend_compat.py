@@ -137,7 +137,7 @@ def create_backend_compat_router(
             return {
                 "answer": ans.answer,
                 "citations": [c.model_dump(mode="json") for c in ans.citations],
-                "confidence": 0.0 if ans.refused else 0.85,
+                "confidence": 0.0 if ans.safe_refusal_triggered else ans.confidence,
                 "provider": "jansaarthi-ai-canonical",
             }
         except PermissionError as exc:
