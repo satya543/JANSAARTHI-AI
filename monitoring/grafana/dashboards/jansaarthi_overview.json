@@ -1,0 +1,90 @@
+{
+  "title": "JANSAARTHI-AI Service Overview",
+  "uid": "jansaarthi-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "tags": ["jansaarthi-ai", "fastapi", "eligibility"],
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "API Request Rate (req/s)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum by (method, path, status_code) (rate(jansaarthi_api_requests_total[5m]))",
+          "legendFormat": "{{method}} {{path}} [{{status_code}}]"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "API Request Latency p50 / p95 (s)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, path) (rate(jansaarthi_api_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "p50 {{path}}"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, path) (rate(jansaarthi_api_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "p95 {{path}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "API Errors (rate/s)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum by (error_class, status_code, path) (rate(jansaarthi_api_errors_total[5m]))",
+          "legendFormat": "{{error_class}} {{status_code}} {{path}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "AI Processing Duration p95 (s)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, task_type, pipeline) (rate(jansaarthi_ai_processing_duration_seconds_bucket[5m])))",
+          "legendFormat": "p95 {{task_type}} ({{pipeline}})"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Document Processing Failures",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [
+        {
+          "expr": "sum by (document_type, reason) (increase(jansaarthi_document_processing_failures_total[15m]))",
+          "legendFormat": "{{document_type}}: {{reason}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Eligibility Assessments by Scheme & Status",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "targets": [
+        {
+          "expr": "sum by (scheme_id, status) (increase(jansaarthi_eligibility_assessments_total[1h]))",
+          "legendFormat": "{{scheme_id}} [{{status}}]"
+        }
+      ]
+    }
+  ]
+}
