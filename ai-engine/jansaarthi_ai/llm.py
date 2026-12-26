@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -14,6 +15,11 @@ class LLMResponse:
     provider: str
     model: str
     is_offline_fallback: bool = False
+    input_tokens: int = 0
+    output_tokens: int = 0
+    total_tokens: int = 0
+    is_estimated_tokens: bool = False
+    latency_ms: int = 0
 
 
 class LLMRouter:
@@ -47,6 +53,7 @@ class LLMRouter:
 
     def _call_gemini(self, system_prompt: str, user_prompt: str, temperature: float) -> LLMResponse:
         client = self._get_gemini_client()
+        started = time.perf_counter()
         response = client.models.generate_content(
             model=self.config.gemini_chat_model,
             contents=user_prompt,
@@ -55,14 +62,33 @@ class LLMRouter:
                 "temperature": temperature,
             },
         )
+        latency_ms = int((time.perf_counter() - started) * 1000)
+        text = str(getattr(response, "text", "") or "").strip()
+        usage = getattr(response, "usage_metadata", None)
+        if usage is not None:
+            in_tok = int(getattr(usage, "prompt_token_count", 0) or 0)
+            out_tok = int(getattr(usage, "candidates_token_count", 0) or 0)
+            tot_tok = int(getattr(usage, "total_token_count", in_tok + out_tok) or (in_tok + out_tok))
+            is_est = False
+        else:
+            in_tok = max(1, (len(system_prompt) + len(user_prompt)) // 4)
+            out_tok = max(1, len(text) // 4)
+            tot_tok = in_tok + out_tok
+            is_est = True
         return LLMResponse(
-            text=str(getattr(response, "text", "") or "").strip(),
+            text=text,
             provider="gemini",
             model=self.config.gemini_chat_model,
+            input_tokens=in_tok,
+            output_tokens=out_tok,
+            total_tokens=tot_tok,
+            is_estimated_tokens=is_est,
+            latency_ms=latency_ms,
         )
 
     def _call_groq(self, system_prompt: str, user_prompt: str, temperature: float) -> LLMResponse:
         client = self._get_groq_client()
+        started = time.perf_counter()
         completion = client.chat.completions.create(
             model=self.config.groq_chat_model,
             messages=[
@@ -71,11 +97,20 @@ class LLMRouter:
             ],
             temperature=temperature,
         )
-        content = completion.choices[0].message.content or ""
+        latency_ms = int((time.perf_counter() - started) * 1000)
+        content = (completion.choices[0].message.content or "").strip()
+        usage = getattr(completion, "usage", None)
+        in_tok = int(getattr(usage, "prompt_tokens", 0) or 0) if usage else max(1, (len(system_prompt) + len(user_prompt)) // 4)
+        out_tok = int(getattr(usage, "completion_tokens", 0) or 0) if usage else max(1, len(content) // 4)
         return LLMResponse(
-            text=content.strip(),
+            text=content,
             provider="groq",
             model=self.config.groq_chat_model,
+            input_tokens=in_tok,
+            output_tokens=out_tok,
+            total_tokens=in_tok + out_tok,
+            is_estimated_tokens=(usage is None),
+            latency_ms=latency_ms,
         )
 
     def generate(

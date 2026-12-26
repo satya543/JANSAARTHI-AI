@@ -19,19 +19,36 @@ class SchemeService:
         search: str | None = None,
         category: str | None = None,
         state: str | None = None,
+        level: str | None = None,
+        beneficiary: str | None = None,
+        scholarship_only: bool = False,
         page: int = 1,
         page_size: int = 20,
     ) -> dict[str, Any]:
+        effective_search = search
+        if beneficiary and not effective_search:
+            effective_search = beneficiary
+        elif scholarship_only and not effective_search and not category:
+            effective_search = "scholarship"
+
         skip = (page - 1) * page_size
         docs, total = await self.schemes.list(
-            search=search,
+            search=effective_search,
             category=category,
             state=state,
             active_only=True,
             skip=skip,
             limit=page_size,
         )
+        if level:
+            lvl = level.strip().lower()
+            docs = [d for d in docs if str(d.get("level") or "").lower() == lvl]
+            total = len(docs) if len(docs) < total and page == 1 else total
         return build_page(docs, total, page, page_size)
+
+    async def get_stats(self) -> dict[str, Any]:
+        _, total = await self.schemes.list(active_only=True, skip=0, limit=1)
+        return {"total_schemes": total, "source": "supabase_live"}
 
     async def get_scheme(self, identifier: str) -> dict[str, Any]:
         scheme = await self.schemes.find_by_identifier(identifier)

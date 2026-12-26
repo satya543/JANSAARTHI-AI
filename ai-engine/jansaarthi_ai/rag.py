@@ -10,6 +10,7 @@ Supports all 4 Explain Like I'm a Citizen modes:
 from __future__ import annotations
 
 import re
+import time
 import uuid
 from dataclasses import dataclass
 
@@ -23,6 +24,7 @@ from jansaarthi_ai.multilingual import (
     expand_query_to_english,
     localized_refusal,
 )
+from jansaarthi_ai.reranker import CrossEncoderReranker, reciprocal_rank_fusion
 from jansaarthi_ai.schemas import (
     Citation,
     EmbeddingRecord,
@@ -98,11 +100,19 @@ class RAGPipeline:
         embedding_service: JinaEmbeddingService | None = None,
         vector_store: VectorStoreProtocol | None = None,
         llm_router: LLMRouter | None = None,
+        reranker: CrossEncoderReranker | None = None,
     ) -> None:
         self.config = config or get_ai_config()
         self.embeddings = embedding_service or JinaEmbeddingService(config=self.config)
         self.vector_store = vector_store or build_vector_store(config=self.config)
         self.llm = llm_router or LLMRouter(config=self.config)
+        self.reranker = reranker or CrossEncoderReranker()
+
+    @staticmethod
+    def _rewrite_query(expanded_query: str) -> str:
+        """Normalize citizen questions into clean retrieval queries preserving numbers and entities."""
+        cleaned = re.sub(r"[?!]+", " ", expanded_query).strip()
+        return re.sub(r"\s+", " ", cleaned)
 
     def index_document(self, processed: ProcessedDocument) -> int:
         """Embed chunks using `retrieval.passage` (1024-dim Jina v3) and upsert without duplicates."""
@@ -161,8 +171,13 @@ class RAGPipeline:
         top_k: int,
         document_id: str | None = None,
         scheme_id: str | None = None,
-    ) -> list[RankedMatch]:
-        query_emb = self.embeddings.embed_query(expanded_query)
+        filter_level: str | None = None,
+        filter_state: str | None = None,
+        filter_category: str | None = None,
+    ) -> tuple[list[RankedMatch], int, int, str]:
+        t_ret_start = time.perf_counter()
+        rewritten = self._rewrite_query(expanded_query)
+        query_emb = self.embeddings.embed_query(rewritten)
         candidates = self.vector_store.search_document_chunks(
             query_embedding=query_emb.vector,
             top_k=max(top_k, self.config.top_k_retrieve),
@@ -173,30 +188,64 @@ class RAGPipeline:
         if not document_id:
             scheme_hits = self.vector_store.search_schemes(
                 query_embedding=query_emb.vector,
-                top_k=min(5, top_k),
+                top_k=max(5, top_k),
             )
             if scheme_id:
                 scheme_hits = [s for s in scheme_hits if s.parent_id == scheme_id]
             candidates.extend(scheme_hits)
 
+        # Metadata-aware filtering
+        if filter_level or filter_state or filter_category:
+            filtered = []
+            for m in candidates:
+                meta = m.metadata or {}
+                if filter_level and meta.get("level") and str(meta["level"]).lower() != filter_level.lower():
+                    continue
+                if filter_state and meta.get("state") and str(meta["state"]).lower() not in {filter_state.lower(), "all", "central"}:
+                    continue
+                if filter_category and meta.get("category") and filter_category.lower() not in str(meta["category"]).lower():
+                    continue
+                filtered.append(m)
+            if filtered:
+                candidates = filtered
+
+        retrieval_ms = int((time.perf_counter() - t_ret_start) * 1000)
+
+        t_rerank_start = time.perf_counter()
         query_tokens = {
-            t for t in _TOKEN_RE.findall(expanded_query.lower()) if t not in _STOPWORDS and len(t) >= 2
+            t for t in _TOKEN_RE.findall(rewritten.lower()) if t not in _STOPWORDS and len(t) >= 2
         }
-        has_numeric_intent = bool(_NUMERIC_OR_DATE_RE.search(expanded_query))
+        has_numeric_intent = bool(_NUMERIC_OR_DATE_RE.search(rewritten))
+
+        # Rank independently for Reciprocal Rank Fusion (RRF)
+        dense_sorted = sorted(candidates, key=lambda m: m.similarity, reverse=True)
+        lexical_sorted = sorted(
+            candidates,
+            key=lambda m: _lexical_overlap(query_tokens, m.text),
+            reverse=True,
+        )
+        rrf_scores = reciprocal_rank_fusion(dense_sorted, lexical_sorted, k=60)
+        max_rrf = max(rrf_scores.values(), default=1.0) or 1.0
+
+        # Genuine Cross-Encoder Reranking over candidates
+        rerank_results = self.reranker.score_pairs(rewritten, [m.text for m in candidates])
+        reranker_model = rerank_results[0].model if rerank_results else "pair-interaction-cross-scorer-v1"
 
         ranked: list[RankedMatch] = []
-        for match in candidates:
+        for match, rr in zip(candidates, rerank_results, strict=True):
             lex = _lexical_overlap(query_tokens, match.text)
             dense = max(0.0, min(1.0, match.similarity))
+            rrf_norm = (rrf_scores.get(match.entity_id, 0.0) / max_rrf) if len(candidates) > 1 else 0.0
             boost = 0.05 if (has_numeric_intent and _NUMERIC_OR_DATE_RE.search(match.text)) else 0.0
             combined = min(
                 1.0,
-                (self.config.dense_weight * dense) + (self.config.lexical_weight * lex) + boost,
+                (0.50 * dense) + (0.15 * rrf_norm * rr.score) + (0.20 * rr.score) + (0.15 * lex) + boost,
             )
             ranked.append(RankedMatch(match=match, combined_score=combined, lexical_score=lex))
 
         ranked.sort(key=lambda r: r.combined_score, reverse=True)
-        return ranked[:top_k]
+        rerank_ms = int((time.perf_counter() - t_rerank_start) * 1000)
+        return ranked[:top_k], retrieval_ms, rerank_ms, reranker_model
 
     def _build_offline_answer(
         self,
@@ -243,11 +292,14 @@ class RAGPipeline:
         response_lang = request.language or detected_lang
         expanded_query = expand_query_to_english(request.query, detected_lang)
 
-        ranked = self._hybrid_retrieve_and_rerank(
+        ranked, retrieval_ms, rerank_ms, reranker_model = self._hybrid_retrieve_and_rerank(
             expanded_query=expanded_query,
             top_k=request.top_k,
             document_id=request.document_id,
             scheme_id=request.scheme_id,
+            filter_level=request.filter_level,
+            filter_state=request.filter_state,
+            filter_category=request.filter_category,
         )
 
         best_score = ranked[0].combined_score if ranked else 0.0
@@ -274,6 +326,10 @@ class RAGPipeline:
                 provider_used="safe_refusal",
                 model_used="evidence_gate",
                 conversation_id=conv_id,
+                retrieval_latency_ms=retrieval_ms,
+                rerank_latency_ms=rerank_ms,
+                reranker_model=reranker_model,
+                grounding_status="insufficient_evidence",
             )
 
         warnings: list[str] = []
@@ -336,4 +392,15 @@ class RAGPipeline:
             model_used=llm_res.model,
             conversation_id=conv_id,
             warnings=warnings,
+            retrieval_latency_ms=retrieval_ms,
+            rerank_latency_ms=rerank_ms,
+            generation_latency_ms=llm_res.latency_ms,
+            reranker_model=reranker_model,
+            grounding_status="grounded",
+            token_usage={
+                "input_tokens": llm_res.input_tokens,
+                "output_tokens": llm_res.output_tokens,
+                "total_tokens": llm_res.total_tokens,
+                "is_estimated": llm_res.is_estimated_tokens,
+            },
         )

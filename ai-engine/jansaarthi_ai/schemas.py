@@ -172,6 +172,9 @@ class RAGQueryRequest(BaseModel):
     provider: Literal["auto", "gemini", "groq"] = "auto"
     top_k: int = Field(default=5, ge=1, le=20)
     conversation_id: str | None = None
+    filter_level: str | None = None
+    filter_state: str | None = None
+    filter_category: str | None = None
 
 
 class RAGQueryResponse(BaseModel):
@@ -190,6 +193,12 @@ class RAGQueryResponse(BaseModel):
     model_used: str = "deterministic_extractive"
     conversation_id: str
     warnings: list[str] = Field(default_factory=list)
+    retrieval_latency_ms: int = 0
+    rerank_latency_ms: int = 0
+    generation_latency_ms: int = 0
+    reranker_model: str = "pair-interaction-cross-scorer-v1"
+    grounding_status: str = "grounded"
+    token_usage: dict[str, Any] = Field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------------

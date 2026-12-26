@@ -20,6 +20,9 @@ async def list_schemes(
     search: str | None = Query(default=None, max_length=100),
     category: str | None = Query(default=None, max_length=100),
     state: str | None = Query(default=None, max_length=100),
+    level: str | None = Query(default=None, max_length=30),
+    beneficiary: str | None = Query(default=None, max_length=60),
+    scholarship_only: bool = Query(default=False),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
 ) -> dict:
@@ -27,9 +30,17 @@ async def list_schemes(
         search=search,
         category=category,
         state=state,
+        level=level,
+        beneficiary=beneficiary,
+        scholarship_only=scholarship_only,
         page=page,
         page_size=page_size,
     )
+
+
+@router.get("/stats", summary="Get live scheme catalogue statistics")
+async def scheme_stats(current_user: CurrentUser, db: DbDep) -> dict:
+    return await SchemeService(db).get_stats()
 
 
 @router.get(

@@ -8,7 +8,7 @@ import hmac
 import logging
 import secrets
 import smtplib
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from typing import Any, Protocol
@@ -134,7 +134,7 @@ class OTPService(BaseRepository):
         return raw.encode("utf-8")
 
     def _hash_otp(self, email: str, purpose: str, otp_code: str) -> str:
-        msg = f"{email.strip().lower()}:{purpose}:{otp_code}".encode("utf-8")
+        msg = f"{email.strip().lower()}:{purpose}:{otp_code}".encode()
         return hmac.new(self._secret(), msg, hashlib.sha256).hexdigest()
 
     @staticmethod
@@ -144,10 +144,10 @@ class OTPService(BaseRepository):
     @staticmethod
     def _parse_ts(val: Any) -> datetime:
         if isinstance(val, datetime):
-            return val if val.tzinfo else val.replace(tzinfo=timezone.utc)
+            return val if val.tzinfo else val.replace(tzinfo=UTC)
         if isinstance(val, str):
-            dt = datetime.fromisoformat(val.replace("Z", "+00:00"))
-            return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+            dt = datetime.fromisoformat(val)
+            return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
         return utcnow()
 
     async def issue_otp(

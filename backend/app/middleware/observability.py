@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import time
+from collections import deque
+from datetime import UTC, datetime
+from typing import Any
 
 from app.core.monitoring import (
     HTTP_ERRORS,
@@ -12,6 +15,9 @@ from app.core.monitoring import (
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
+
+# Bounded ring buffer of sanitized request metadata (no PII, tokens, or bodies)
+RECENT_REQUESTS: deque[dict[str, Any]] = deque(maxlen=500)
 
 
 def _route_label(request: Request) -> str:
@@ -44,6 +50,25 @@ class PrometheusMiddleware(BaseHTTPMiddleware):
             HTTP_REQUEST_DURATION.labels(method=method, route=route).observe(duration)
             if status_code >= 400:
                 HTTP_ERRORS.labels(method=method, route=route, status=status).inc()
+            RECENT_REQUESTS.append(
+                {
+                    "request_id": getattr(request.state, "request_id", None)
+                    or request.headers.get("X-Request-ID")
+                    or "req-untracked",
+                    "timestamp": datetime.now(UTC).isoformat(),
+                    "endpoint": route,
+                    "method": method,
+                    "status_code": status_code,
+                    "latency_ms": round(duration * 1000, 2),
+                    "error_category": (
+                        "client_error"
+                        if 400 <= status_code < 500
+                        else ("server_error" if status_code >= 500 else "none")
+                    ),
+                    "service": "jansaarthi-backend",
+                    "correlation_id": getattr(request.state, "request_id", None),
+                }
+            )
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):

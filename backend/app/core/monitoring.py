@@ -79,6 +79,31 @@ AI_SERVICE_UP = Gauge(
     "jansaarthi_ai_service_up",
     "AI engine last-call availability (1 = healthy, 0 = failed)",
 )
+AI_REQUESTS_TOTAL = Counter(
+    "jansaarthi_ai_requests_total",
+    "Total AI/RAG requests by category, provider, model, and status",
+    ["category", "provider", "model", "status"],
+)
+GEMINI_INPUT_TOKENS = Counter(
+    "jansaarthi_gemini_input_tokens_total",
+    "Total Gemini input tokens consumed",
+    ["model", "category"],
+)
+GEMINI_OUTPUT_TOKENS = Counter(
+    "jansaarthi_gemini_output_tokens_total",
+    "Total Gemini output tokens generated",
+    ["model", "category"],
+)
+AI_REQUEST_FAILURES_TOTAL = Counter(
+    "jansaarthi_ai_request_failures_total",
+    "Total AI provider request failures",
+    ["provider", "reason"],
+)
+OCR_REQUESTS_TOTAL = Counter(
+    "jansaarthi_ocr_requests_total",
+    "Total OCR requests by language and status",
+    ["language", "status"],
+)
 
 
 @contextmanager
