@@ -8,6 +8,7 @@ from datetime import timedelta
 import httpx
 import pytest
 from app.core.config import Settings
+from app.core.exceptions import RateLimitError
 from app.core.rate_limit import RateLimiter
 from app.services.otp_service import OTPService
 from app.utils.time import utcnow
@@ -225,7 +226,7 @@ async def test_rate_limiter_window_expiration_and_shared_rpc_multi_worker():
     limiter = RateLimiter()
     for _ in range(5):
         await limiter.check("auth:ip:1.2.3.4", 5, 1)
-    with pytest.raises(Exception):
+    with pytest.raises(RateLimitError):
         await limiter.check("auth:ip:1.2.3.4", 5, 1)
     await asyncio.sleep(1.05)
     await limiter.check("auth:ip:1.2.3.4", 5, 1)
@@ -244,5 +245,5 @@ async def test_rate_limiter_window_expiration_and_shared_rpc_multi_worker():
     for i in range(5):
         w = worker1 if i % 2 == 0 else worker2
         await w.check("auth:ip:shared", 5, 60)
-    with pytest.raises(Exception):
+    with pytest.raises(RateLimitError):
         await worker2.check("auth:ip:shared", 5, 60)
