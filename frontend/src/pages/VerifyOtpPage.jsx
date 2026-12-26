@@ -24,7 +24,7 @@ export default function VerifyOtpPage() {
 
   const [digits, setDigits] = useState(['', '', '', '', '', '']);
   const [secondsLeft, setSecondsLeft] = useState(state.expiresIn || 300);
-  const [resendCooldown, setResendCooldown] = useState(state.resendCooldown || 45);
+  const [resendCooldown, setResendCooldown] = useState(state.resendCooldown || 60);
   const [verifying, setVerifying] = useState(false);
   const [verified, setVerified] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -109,7 +109,7 @@ export default function VerifyOtpPage() {
         completeOtpAuth(res.access_token, res.user);
       }
       toast.success('Email verified securely!');
-      setTimeout(() => navigate('/dashboard'), 900);
+      setTimeout(() => navigate(state.redirectTo || '/dashboard'), 900);
     } catch (err) {
       setErrorMsg(err?.message || 'Invalid or expired 6-digit code. Please check and try again.');
     } finally {

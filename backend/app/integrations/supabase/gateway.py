@@ -180,7 +180,11 @@ _LIVE_TABLE_COLUMNS: dict[str, frozenset[str]] = {
 
 
 _LIVE_COLUMN_ALIASES: dict[str, dict[str, str]] = {
-    "documents": {"created_at": "uploaded_at"},
+    "documents": {
+        "created_at": "uploaded_at",
+        "content_type": "mime_type",
+        "size_bytes": "file_size_bytes",
+    },
     "checklists": {"created_at": "updated_at"},
     "applications": {
         "created_at": "updated_at",

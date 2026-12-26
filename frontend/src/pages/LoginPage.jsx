@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import { ArrowRight, Eye, EyeOff, Lock, ShieldCheck, AlertCircle } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import FormField from '../components/FormField';
-import { useAuth } from '../context/AuthContext';
+import { authService } from '../services/domainServices';
 import { useLanguage } from '../context/LanguageContext';
 import { PageTransition } from '../components/animations/MotionPrimitives';
 import { HeroCivicIllustration } from '../components/CivicIllustrations';
@@ -19,7 +19,6 @@ const loginSchema = z.object({
 });
 
 export default function LoginPage() {
-  const { login } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
@@ -42,10 +41,24 @@ export default function LoginPage() {
 
   const onSubmit = async (data) => {
     setAuthError(null);
+    const cleanEmail = data.email.trim();
     try {
-      await login({ email: data.email.trim(), password: data.password });
-      toast.success('Welcome back to JANSAARTHI-AI');
-      navigate(from, { replace: true });
+      const challenge = await authService.initiateLogin({
+        email: cleanEmail,
+        password: data.password,
+      });
+      toast.success('6-digit verification code sent to your email.');
+      navigate('/verify-otp', {
+        replace: true,
+        state: {
+          email: cleanEmail,
+          password: data.password,
+          purpose: 'login',
+          expiresIn: challenge?.expires_in || 300,
+          resendCooldown: Math.max(60, challenge?.resend_cooldown || 60),
+          redirectTo: from,
+        },
+      });
     } catch (err) {
       const msg = err.message || 'Invalid email or password.';
       setAuthError({ message: msg, code: err.errorCode });

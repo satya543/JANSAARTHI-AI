@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Send, Bot, User, Copy, Check } from 'lucide-react';
 import MessageCitations from './MessageCitations';
+import SafeMarkdown from './SafeMarkdown';
 import { useLanguage } from '../context/LanguageContext';
 
 const QUICK_PROMPTS = [
@@ -70,7 +71,11 @@ export default function ChatbotInterface({ messages, onSendMessage, sending }) {
                   : 'bg-[#F5F2E8] border border-[#B7C5A5] text-[#30352F]'
               }`}
             >
-              <p className="whitespace-pre-wrap">{msg.text}</p>
+              {msg.role === 'assistant' ? (
+                <SafeMarkdown content={msg.text} />
+              ) : (
+                <p className="whitespace-pre-wrap">{msg.text}</p>
+              )}
               {msg.role === 'assistant' && <MessageCitations citations={msg.citations} />}
               <div className="mt-1.5 flex items-center justify-between gap-2">
                 <span

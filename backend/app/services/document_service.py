@@ -158,6 +158,7 @@ class DocumentService:
             "original_filename": original_filename,
             "file_name": original_filename,
             "stored_filename": f"{document_id}{extension_for_content_type(content_type)}",
+            "storage_bucket": self.settings.supabase_storage_bucket,
             "storage_path": "",
             "content_type": content_type,
             "size_bytes": len(data),

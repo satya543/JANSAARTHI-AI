@@ -44,18 +44,48 @@ export const schemeService = {
 };
 
 export const documentService = {
-  getDocuments: () =>
-    USE_MOCK_API ? mockService.getDocuments() : apiClient.get('/documents'),
-  uploadDocument: (formDataPayload) => {
+  getDocuments: async (params) => {
+    if (USE_MOCK_API) return mockService.getDocuments();
+    const res = await apiClient.get('/documents/', { params });
+    const rawItems = Array.isArray(res?.items)
+      ? res.items
+      : Array.isArray(res?.documents)
+        ? res.documents
+        : [];
+    const normalized = rawItems.map((d) => ({
+      ...d,
+      fileName: d.fileName || d.original_filename || d.file_name || 'Document',
+      documentType: d.documentType || d.document_type || 'other',
+      uploadedAt: d.uploadedAt || d.uploaded_at || d.created_at,
+      extractedData: d.extractedData || d.extracted_data || null,
+    }));
+    return {
+      ...res,
+      items: normalized,
+      documents: normalized,
+      total: res?.total ?? normalized.length,
+    };
+  },
+  uploadDocument: async (formDataPayload) => {
     if (USE_MOCK_API) return mockService.uploadDocument(formDataPayload);
     const formData = new FormData();
     formData.append('file', formDataPayload.file);
-    formData.append('document_type', formDataPayload.documentType);
+    formData.append('document_type', formDataPayload.documentType || 'other');
     if (formDataPayload.notes) formData.append('notes', formDataPayload.notes);
-    return apiClient.post('/documents', formData, {
+    const doc = await apiClient.post('/documents/upload', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
+    const normalized = {
+      ...doc,
+      fileName: doc.fileName || doc.original_filename || doc.file_name || 'Document',
+      documentType: doc.documentType || doc.document_type || formDataPayload.documentType || 'other',
+      uploadedAt: doc.uploadedAt || doc.uploaded_at || doc.created_at,
+      extractedData: doc.extractedData || doc.extracted_data || null,
+    };
+    return { ...normalized, document: normalized };
   },
+  getDownloadUrl: (id) =>
+    USE_MOCK_API ? Promise.resolve({ url: '#' }) : apiClient.get(`/documents/${id}/download`),
   deleteDocument: (id) =>
     USE_MOCK_API ? mockService.deleteDocument(id) : apiClient.delete(`/documents/${id}`),
 };
