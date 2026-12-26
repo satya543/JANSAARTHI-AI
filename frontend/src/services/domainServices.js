@@ -36,10 +36,11 @@ export const schemeService = {
     USE_MOCK_API ? mockService.getSchemes(params) : apiClient.get('/schemes', { params }),
   getSchemeById: (id) =>
     USE_MOCK_API ? mockService.getSchemeById(id) : apiClient.get(`/schemes/${id}`),
-  compareSchemes: (schemeIds) =>
-    USE_MOCK_API
-      ? mockService.compareSchemes(schemeIds)
-      : apiClient.post('/engine/schemes/compare', { scheme_ids: schemeIds }),
+  compareSchemes: (schemeIds) => {
+    if (USE_MOCK_API) return mockService.compareSchemes(schemeIds);
+    const idsParam = Array.isArray(schemeIds) ? schemeIds.join(',') : String(schemeIds || '');
+    return apiClient.get('/schemes/compare', { params: { ids: idsParam } });
+  },
 };
 
 export const documentService = {

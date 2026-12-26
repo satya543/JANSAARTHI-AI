@@ -11,14 +11,27 @@ from pydantic import Field, field_validator
 
 class EligibilityProfileOverride(RequestModel):
     date_of_birth: date | None = None
+    age: int | None = Field(default=None, ge=0, le=120)
     gender: Gender | None = None
     state: str | None = Field(default=None, max_length=100)
+    district: str | None = Field(default=None, max_length=100)
     category: SocialCategory | None = None
+    social_category: SocialCategory | None = None
     annual_income: float | None = Field(default=None, ge=0, le=1_000_000_000)
+    annual_family_income: float | None = Field(default=None, ge=0, le=1_000_000_000)
     occupation: str | None = Field(default=None, max_length=100)
+    education_level: str | None = Field(default=None, max_length=100)
+    employment_status: str | None = Field(default=None, max_length=100)
+    rural_urban: str | None = Field(default=None, max_length=30)
     is_student: bool | None = None
     is_farmer: bool | None = None
+    land_ownership: bool | None = None
+    land_holding_acres: float | None = Field(default=None, ge=0, le=10000)
+    owns_house: bool | None = None
+    disability_status: bool | None = None
     disability_percentage: float | None = Field(default=None, ge=0, le=100)
+    marital_status: str | None = Field(default=None, max_length=50)
+    beneficiary_categories: list[str] = Field(default_factory=list)
 
     @field_validator("date_of_birth")
     @classmethod

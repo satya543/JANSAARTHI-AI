@@ -1,41 +1,42 @@
 :root {
-  /* V3 Deep Forest, Warm Ivory & Muted Gold Palette */
-  --color-forest-deep: #173A32;
-  --color-forest: #245B4A;
-  --color-emerald: #3A8B6F;
-  --color-sage: #DCE8D8;
-  --color-ivory: #F7F5ED;
-  --color-stone: #EAE8DF;
-  --color-charcoal: #202B28;
-  --color-gold: #C7A96B;
+  /* V4 Editorial Civic Palette */
+  --color-forest-deep: #102B25;
+  --color-forest: #173B32;
+  --color-emerald: #278567;
+  --color-sage: #E1EBDD;
+  --color-ivory: #F8F6EF;
+  --color-paper: #EFEEE5;
+  --color-charcoal: #222C28;
+  --color-gold: #B99B5C;
+  --color-muted: #727B73;
 
   /* Semantic tokens */
-  --color-bg: #F7F5ED;
+  --color-bg: #F8F6EF;
   --color-bg-elevated: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-surface-hover: #EAE8DF;
-  --color-surface-light: #F7F5ED;
+  --color-surface-hover: #EFEEE5;
+  --color-surface-light: #F8F6EF;
 
-  --color-primary: #173A32;
-  --color-primary-hover: #245B4A;
-  --color-secondary: #3A8B6F;
-  --color-accent: #C7A96B;
+  --color-primary: #173B32;
+  --color-primary-hover: #102B25;
+  --color-secondary: #278567;
+  --color-accent: #B99B5C;
 
-  --color-text: #202B28;
-  --color-text-muted: #52605B;
-  --color-text-dark: #173A32;
+  --color-text: #222C28;
+  --color-text-muted: #727B73;
+  --color-text-dark: #102B25;
 
-  --color-border: rgba(23, 58, 50, 0.14);
-  --color-border-glow: rgba(58, 139, 111, 0.35);
+  --color-border: rgba(23, 59, 50, 0.14);
+  --color-border-glow: rgba(39, 133, 103, 0.35);
 
-  --color-success: #245B4A;
+  --color-success: #278567;
   --color-warning: #B45309;
   --color-error: #B91C1C;
 
-  /* Typography */
+  /* V4 Typography Stack (with Hindi & Telugu script support) */
   --font-display: 'Instrument Serif', Georgia, serif;
-  --font-heading: 'Plus Jakarta Sans', system-ui, sans-serif;
-  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-heading: 'Manrope', 'Noto Sans Devanagari', 'Noto Sans Telugu', system-ui, sans-serif;
+  --font-body: 'DM Sans', 'Noto Sans Devanagari', 'Noto Sans Telugu', system-ui, -apple-system, sans-serif;
   --font-editorial: 'Instrument Serif', Georgia, serif;
 
   /* Motion */

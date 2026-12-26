@@ -1,69 +1,144 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Search, GitCompare, AlertCircle } from 'lucide-react';
 import AppLayout from '../components/AppLayout';
 import SchemeComparisonTable from '../components/SchemeComparisonTable';
-import { MOCK_SCHEMES } from '../services/mockData';
 import { schemeService } from '../services/domainServices';
 
 export default function ComparePage() {
-  const [selectedIds, setSelectedIds] = useState([
-    'pm-kisan',
-    'ayushman-bharat',
-    'ysr-rythu-bharosa',
-  ]);
+  const [searchParams] = useSearchParams();
+  const [availableSchemes, setAvailableSchemes] = useState([]);
+  const [search, setSearch] = useState('');
+  const [selectedIds, setSelectedIds] = useState(() => {
+    const raw = searchParams.get('ids');
+    return raw ? raw.split(',').filter(Boolean).slice(0, 3) : [];
+  });
   const [compared, setCompared] = useState([]);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (selectedIds.length) {
-      schemeService.compareSchemes(selectedIds).then((res) => setCompared(res.comparison));
-    } else {
+    let active = true;
+    schemeService
+      .getSchemes({ search: search || undefined, page_size: 15 })
+      .then((res) => {
+        if (!active) return;
+        const list = res.items || res.schemes || [];
+        setAvailableSchemes(list);
+        if (selectedIds.length === 0 && list.length >= 2) {
+          setSelectedIds(list.slice(0, 2).map((s) => s.slug || s.id));
+        }
+      })
+      .catch(() => {
+        if (active) setAvailableSchemes([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    let active = true;
+    if (selectedIds.length < 2) {
       setCompared([]);
+      return undefined;
     }
+    setLoading(true);
+    setError('');
+    schemeService
+      .compareSchemes(selectedIds)
+      .then((res) => {
+        if (!active) return;
+        setCompared(res.schemes || res.comparison || []);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.message || 'Unable to load comparison data.');
+        setCompared([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [selectedIds]);
 
-  const toggleScheme = (id) => {
+  const toggleScheme = (identifier) => {
     setSelectedIds((prev) => {
-      if (prev.includes(id)) return prev.filter((item) => item !== id);
-      if (prev.length >= 3) return [...prev.slice(1), id];
-      return [...prev, id];
+      if (prev.includes(identifier)) return prev.filter((item) => item !== identifier);
+      if (prev.length >= 3) return [...prev.slice(1), identifier];
+      return [...prev, identifier];
     });
   };
 
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#405B43]">
-            Side-by-Side
-          </p>
-          <h1 className="font-heading mt-1 text-3xl font-extrabold uppercase text-[#293F30] sm:text-4xl">
-            Scheme Comparison
-          </h1>
-          <p className="text-sm text-[#30352F]/80">
-            Select up to 3 Central or State schemes to compare benefits, documents, and timelines.
-          </p>
+        <div className="rounded-3xl border border-[#173B32]/12 bg-white p-6 sm:p-8 space-y-4">
+          <div>
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#245B4A]">
+              <GitCompare className="h-3.5 w-3.5" /> Side-by-Side Comparison
+            </p>
+            <h1 className="font-display mt-1 text-3xl text-[#173B32] sm:text-4xl">
+              Compare Government Schemes
+            </h1>
+            <p className="text-sm text-[#727B73]">
+              Select 2 or 3 Central or State schemes from the live database to compare benefits, eligibility, and official portals.
+            </p>
+          </div>
+
+          <div className="relative max-w-md">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#727B73]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search schemes to compare..."
+              className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] pl-9 pr-3 py-2 text-sm"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {availableSchemes.map((s) => {
+              const id = s.slug || s.id;
+              const active = selectedIds.includes(id);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => toggleScheme(id)}
+                  className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+                    active
+                      ? 'bg-[#173B32] text-[#F8F6EF]'
+                      : 'border border-[#173B32]/20 bg-[#F8F6EF] text-[#173B32] hover:bg-[#E1EBDD]'
+                  }`}
+                >
+                  {s.name?.slice(0, 38) || s.code || id}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {MOCK_SCHEMES.map((s) => {
-            const active = selectedIds.includes(s.id);
-            return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => toggleScheme(s.id)}
-                className={`rounded-full px-4 py-2 text-xs font-bold transition-colors ${
-                  active
-                    ? 'bg-[#405B43] text-[#F5F2E8]'
-                    : 'border border-[#B7C5A5] bg-[#F5F2E8] text-[#293F30] hover:bg-[#DCE3C8]'
-                }`}
-              >
-                {s.code}
-              </button>
-            );
-          })}
-        </div>
+        {error && (
+          <div className="flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800" role="alert">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
 
-        <SchemeComparisonTable schemes={compared} />
+        {selectedIds.length < 2 ? (
+          <div className="rounded-2xl border border-[#173B32]/12 bg-white p-8 text-center text-sm text-[#727B73]">
+            Select at least 2 schemes above to display the side-by-side comparison table.
+          </div>
+        ) : loading ? (
+          <div className="rounded-2xl border border-[#173B32]/12 bg-white p-8 text-center text-sm text-[#727B73]">
+            Loading verified scheme comparison…
+          </div>
+        ) : (
+          <SchemeComparisonTable schemes={compared} />
+        )}
       </div>
     </AppLayout>
   );
