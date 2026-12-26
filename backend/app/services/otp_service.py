@@ -14,11 +14,20 @@ from email.mime.text import MIMEText
 from typing import Any, Protocol
 
 from app.core.config import Settings
-from app.core.exceptions import BadRequestError, RateLimitError, UnauthorizedError
+from app.core.exceptions import (
+    AppError,
+    BadRequestError,
+    RateLimitError,
+    UnauthorizedError,
+)
 from app.repositories.base import BaseRepository
 from app.utils.time import utcnow
 
 logger = logging.getLogger(__name__)
+
+# Process-local HMAC-hashed OTP fallback ONLY when `public.auth_otps` migration
+# has not yet been applied in non-production environments.
+_DEV_MEMORY_OTPS: list[dict[str, Any]] = []
 
 
 class EmailSenderProtocol(Protocol):
@@ -108,7 +117,9 @@ class SMTPEmailSender:
             server.starttls()
             server.ehlo()
             server.login(self.settings.email_name, self.settings.email_password)
-            server.sendmail(self.settings.email_name, [to_email], msg.as_string())
+            refused = server.sendmail(self.settings.email_name, [to_email], msg.as_string())
+            if refused:
+                raise BadRequestError("Email recipient was rejected by SMTP server", "email_delivery_failed")
 
     async def send_otp_email(self, to_email: str, otp_code: str, purpose: str, expires_minutes: int) -> None:
         await asyncio.to_thread(self._send_sync, to_email, otp_code, purpose, expires_minutes)
@@ -161,11 +172,24 @@ class OTPService(BaseRepository):
     ) -> dict[str, Any]:
         normalized_email = email.strip().lower()
         now = utcnow()
-        existing = await self._find_many(
-            {"email": normalized_email, "purpose": purpose, "is_used": False, "invalidated": False},
-            sort=[("created_at", -1)],
-            limit=10,
-        )
+        use_memory_fallback = False
+        try:
+            existing = await self._find_many(
+                {"email": normalized_email, "purpose": purpose, "is_used": False, "invalidated": False},
+                sort=[("created_at", -1)],
+                limit=10,
+            )
+        except AppError as exc:
+            if exc.error_code == "database_table_missing" and self.settings.app_env != "production":
+                logger.warning("auth_otps table missing; using dev fallback store (apply 004_v3_platform_tables.sql)")
+                use_memory_fallback = True
+                existing = [
+                    r for r in _DEV_MEMORY_OTPS
+                    if r["email"] == normalized_email and r["purpose"] == purpose and not r["is_used"] and not r["invalidated"]
+                ]
+                existing.sort(key=lambda r: r["created_at"], reverse=True)
+            else:
+                raise
 
         if enforce_cooldown and existing:
             latest_created = self._parse_ts(existing[0].get("created_at"))
@@ -176,27 +200,33 @@ class OTPService(BaseRepository):
 
         # Invalidate all prior active OTPs for this email + purpose
         for row in existing:
-            await self.collection.update_one({"id": row["id"]}, {"$set": {"invalidated": True}})
+            if use_memory_fallback:
+                row["invalidated"] = True
+            else:
+                await self.collection.update_one({"id": row["id"]}, {"$set": {"invalidated": True}})
 
         otp_code = self.generate_code()
         otp_hash = self._hash_otp(normalized_email, purpose, otp_code)
         expires_at = now + timedelta(seconds=self.settings.otp_expiry_seconds)
 
-        await self._insert(
-            {
-                "email": normalized_email,
-                "user_id": user_id,
-                "purpose": purpose,
-                "otp_hash": otp_hash,
-                "attempts": 0,
-                "max_attempts": self.settings.otp_max_attempts,
-                "is_used": False,
-                "invalidated": False,
-                "ip_address": ip_address,
-                "expires_at": expires_at.isoformat(),
-                "created_at": now.isoformat(),
-            }
-        )
+        record_doc = {
+            "id": f"otp-{secrets.token_hex(8)}",
+            "email": normalized_email,
+            "user_id": user_id,
+            "purpose": purpose,
+            "otp_hash": otp_hash,
+            "attempts": 0,
+            "max_attempts": self.settings.otp_max_attempts,
+            "is_used": False,
+            "invalidated": False,
+            "ip_address": ip_address,
+            "expires_at": expires_at.isoformat(),
+            "created_at": now.isoformat(),
+        }
+        if use_memory_fallback:
+            _DEV_MEMORY_OTPS.append(record_doc)
+        else:
+            await self._insert(record_doc)
 
         expires_minutes = max(1, self.settings.otp_expiry_seconds // 60)
         if self.settings.email_name and self.settings.email_password:
@@ -220,11 +250,23 @@ class OTPService(BaseRepository):
         if len(code) != 6 or not code.isdigit():
             raise UnauthorizedError("Verification code must be 6 digits", "invalid_otp")
 
-        records = await self._find_many(
-            {"email": normalized_email, "purpose": purpose, "is_used": False, "invalidated": False},
-            sort=[("created_at", -1)],
-            limit=1,
-        )
+        use_memory_fallback = False
+        try:
+            records = await self._find_many(
+                {"email": normalized_email, "purpose": purpose, "is_used": False, "invalidated": False},
+                sort=[("created_at", -1)],
+                limit=1,
+            )
+        except AppError as exc:
+            if exc.error_code == "database_table_missing" and self.settings.app_env != "production":
+                use_memory_fallback = True
+                records = [
+                    r for r in _DEV_MEMORY_OTPS
+                    if r["email"] == normalized_email and r["purpose"] == purpose and not r["is_used"] and not r["invalidated"]
+                ]
+                records.sort(key=lambda r: r["created_at"], reverse=True)
+            else:
+                raise
         if not records:
             raise UnauthorizedError("Invalid or expired verification code", "invalid_otp")
 
@@ -232,29 +274,44 @@ class OTPService(BaseRepository):
         now = utcnow()
         expires_at = self._parse_ts(record.get("expires_at"))
         if now > expires_at:
-            await self.collection.update_one({"id": record["id"]}, {"$set": {"invalidated": True}})
+            if use_memory_fallback:
+                record["invalidated"] = True
+            else:
+                await self.collection.update_one({"id": record["id"]}, {"$set": {"invalidated": True}})
             raise UnauthorizedError("Verification code has expired", "otp_expired")
 
         attempts = int(record.get("attempts") or 0)
         max_attempts = int(record.get("max_attempts") or self.settings.otp_max_attempts)
         if attempts >= max_attempts:
-            await self.collection.update_one({"id": record["id"]}, {"$set": {"invalidated": True}})
+            if use_memory_fallback:
+                record["invalidated"] = True
+            else:
+                await self.collection.update_one({"id": record["id"]}, {"$set": {"invalidated": True}})
             raise UnauthorizedError("Maximum verification attempts exceeded", "otp_max_attempts")
 
         expected_hash = self._hash_otp(normalized_email, purpose, code)
         if not hmac.compare_digest(expected_hash, str(record.get("otp_hash", ""))):
             new_attempts = attempts + 1
-            patch: dict[str, Any] = {"attempts": new_attempts}
-            if new_attempts >= max_attempts:
-                patch["invalidated"] = True
-            await self.collection.update_one({"id": record["id"]}, {"$set": patch})
+            if use_memory_fallback:
+                record["attempts"] = new_attempts
+                if new_attempts >= max_attempts:
+                    record["invalidated"] = True
+            else:
+                patch: dict[str, Any] = {"attempts": new_attempts}
+                if new_attempts >= max_attempts:
+                    patch["invalidated"] = True
+                await self.collection.update_one({"id": record["id"]}, {"$set": patch})
             raise UnauthorizedError("Invalid or expired verification code", "invalid_otp")
 
         # Mark single-use OTP as consumed
-        await self.collection.update_one(
-            {"id": record["id"]},
-            {"$set": {"is_used": True, "used_at": now.isoformat()}},
-        )
+        if use_memory_fallback:
+            record["is_used"] = True
+            record["used_at"] = now.isoformat()
+        else:
+            await self.collection.update_one(
+                {"id": record["id"]},
+                {"$set": {"is_used": True, "used_at": now.isoformat()}},
+            )
         return {
             "verified": True,
             "email": normalized_email,

@@ -1,3 +1,5 @@
+param([ValidateSet("CLOUD", "LOCAL")][string]$SupabaseMode = "CLOUD")
+
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $Root
@@ -6,7 +8,7 @@ $LogsDir = Join-Path $Root "logs"
 if (-not (Test-Path $LogsDir)) { New-Item -ItemType Directory -Path $LogsDir | Out-Null }
 $PidFile = Join-Path $LogsDir "dev-pids.json"
 
-Write-Host "[1/6] Checking Python, Node.js, and npm..." -ForegroundColor Cyan
+Write-Host "[1/7] Validating Python, Node.js, npm, and Supabase mode ($SupabaseMode)..." -ForegroundColor Cyan
 $PyExe = Join-Path $Root ".venv\Scripts\python.exe"
 if (-not (Test-Path $PyExe)) {
     throw "Canonical .venv not found at $PyExe. Create it with: py -3.12 -m venv .venv"
@@ -14,36 +16,30 @@ if (-not (Test-Path $PyExe)) {
 & node --version | Out-Null
 & npm --version | Out-Null
 
-Write-Host "[2/6] Checking frontend dependencies..." -ForegroundColor Cyan
+if ($SupabaseMode -eq "LOCAL") {
+    $supaCli = Get-Command supabase -ErrorAction SilentlyContinue
+    if (-not $supaCli) {
+        throw "LOCAL mode requested, but Supabase CLI is not installed on this machine."
+    }
+    supabase start
+}
+
+Write-Host "[2/7] Checking frontend dependencies..." -ForegroundColor Cyan
 if (-not (Test-Path (Join-Path $Root "frontend\node_modules"))) {
     Push-Location (Join-Path $Root "frontend")
     npm install
     Pop-Location
 }
 
-Write-Host "[3/6] Checking Docker & OCR service (optional if Docker Desktop is stopped)..." -ForegroundColor Cyan
-$dockerCmd = Get-Command docker -ErrorAction SilentlyContinue
-if ($dockerCmd) {
-    docker info --format "{{.ServerVersion}}" *> $null
-    if ($LASTEXITCODE -ne 0) {
-        $dockerDesktop = "C:\Program Files\Docker\Docker\Docker Desktop.exe"
-        if (Test-Path $dockerDesktop) {
-            Write-Host "      Attempting to launch Docker Desktop..." -ForegroundColor Yellow
-            Start-Process $dockerDesktop
-            Start-Sleep -Seconds 5
-        }
-    }
-    docker info --format "{{.ServerVersion}}" *> $null
-    if ($LASTEXITCODE -eq 0) {
-        docker compose -f (Join-Path $Root "docker\ocr-compose.yml") up -d | Out-Null
-    } else {
-        Write-Host "      [WARN] Docker daemon not running. OCR (:8002) will remain UNAVAILABLE until Docker Desktop starts." -ForegroundColor Yellow
-    }
+Write-Host "[3/7] Starting Docker Desktop & OCR microservice..." -ForegroundColor Cyan
+& (Join-Path $Root "start-docker.ps1") -TimeoutSeconds 25
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "      [WARN] Continuing without OCR container (Docker daemon not ready)." -ForegroundColor Yellow
 }
 
 $pids = @{}
 
-Write-Host "[4/6] Starting FastAPI Backend (http://127.0.0.1:8000)..." -ForegroundColor Cyan
+Write-Host "[4/7] Starting FastAPI Backend (http://127.0.0.1:8000)..." -ForegroundColor Cyan
 $port8000 = Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue
 if ($port8000) {
     Write-Host "      Port 8000 is already active (PID $($port8000[0].OwningProcess)); reusing running backend." -ForegroundColor Yellow
@@ -57,7 +53,20 @@ if ($port8000) {
     $pids["backend"] = $beProc.Id
 }
 
-Write-Host "[5/6] Starting Vite Frontend (http://127.0.0.1:5173)..." -ForegroundColor Cyan
+Write-Host "[5/7] Verifying Backend Readiness (/health)..." -ForegroundColor Cyan
+$beReady = $false
+for ($i = 0; $i -lt 20; $i++) {
+    try {
+        $h = Invoke-WebRequest -Uri "http://127.0.0.1:8000/health" -TimeoutSec 2 -UseBasicParsing
+        if ($h.StatusCode -eq 200) { $beReady = $true; break }
+    } catch {}
+    Start-Sleep -Seconds 1
+}
+if (-not $beReady) {
+    Write-Host "      [ERROR] Backend failed to respond on http://127.0.0.1:8000/health" -ForegroundColor Red
+}
+
+Write-Host "[6/7] Starting Vite Frontend (http://127.0.0.1:5173)..." -ForegroundColor Cyan
 $port5173 = Get-NetTCPConnection -LocalPort 5173 -State Listen -ErrorAction SilentlyContinue
 if ($port5173) {
     Write-Host "      Port 5173 is already active (PID $($port5173[0].OwningProcess)); reusing running frontend." -ForegroundColor Yellow
@@ -73,13 +82,13 @@ if ($port5173) {
 
 $pids | ConvertTo-Json | Set-Content -Path $PidFile -Encoding UTF8
 
-Write-Host "[6/6] Waiting for health endpoints..." -ForegroundColor Cyan
 for ($i = 0; $i -lt 15; $i++) {
     try {
-        $h = Invoke-WebRequest -Uri "http://127.0.0.1:8000/health" -TimeoutSec 2 -UseBasicParsing
-        if ($h.StatusCode -eq 200) { break }
+        $fe = Invoke-WebRequest -Uri "http://127.0.0.1:5173/" -TimeoutSec 2 -UseBasicParsing
+        if ($fe.StatusCode -eq 200) { break }
     } catch {}
     Start-Sleep -Seconds 1
 }
 
+Write-Host "[7/7] Final Service Verification..." -ForegroundColor Cyan
 & (Join-Path $Root "check-services.ps1")

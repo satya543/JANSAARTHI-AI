@@ -1,0 +1,5 @@
+# JANSAARTHI-AI V5.1 — UI/UX Redesign Report
+
+- **Landing Page (`LandingPage.jsx`):** Rebuilt with an asymmetrical editorial split hero, `EditorialPublicInfraIllustration`, verified live stats (`10,494` schemes, `624` scholarships, `3` languages), Citizen Problem/Solution band, 4-pillar showcase, 3-step How It Works, interactive EN/HI/TE preview tabs, Privacy & Security strip, interactive FAQ accordion, Contact block, and Footer.
+- **Palette & Typography:** Warm Ivory `#F8F6EF`, Deep Forest `#173B32`, Muted Sage `#82977E`, Antique Gold `#B99B5C`, Soft Stone `#E8E6DC`, Charcoal `#202A27`; `DM Serif Display`, `Inter`, `IBM Plex Mono`, `Noto Sans Devanagari`, `Noto Sans Telugu`.
+- **Authenticated Workspace:** `DashboardPage.jsx`, `SchemesPage.jsx`, `ScholarshipsPage.jsx`, `ComparePage.jsx`, `EligibilityWizardPage.jsx`, `SmartApplyPage.jsx`, `FormAssistantPage.jsx`, `VoiceAssistantPage.jsx`, and `AdminMonitoringPage.jsx` all aligned with live FastAPI contracts and the V5.1 editorial theme.

@@ -105,3 +105,60 @@ export function CitizenInclusionIllustration() {
     </svg>
   );
 }
+
+export function EditorialPublicInfraIllustration() {
+  return (
+    <motion.svg
+      initial={{ opacity: 0, scale: 0.97 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.65 }}
+      viewBox="0 0 560 440"
+      className="w-full h-auto"
+      role="img"
+      aria-label="JANSAARTHI-AI Digital Public Infrastructure Architecture Illustration"
+    >
+      <rect x="16" y="16" width="528" height="408" rx="28" fill="#173B32" />
+      <rect x="34" y="34" width="492" height="372" rx="20" fill="#102B25" stroke="#B99B5C" strokeOpacity="0.35" strokeWidth="1.5" />
+
+      {/* Top editorial bar */}
+      <circle cx="62" cy="62" r="5" fill="#B99B5C" />
+      <circle cx="80" cy="62" r="5" fill="#82977E" />
+      <text x="104" y="66" fill="#E8E6DC" fontSize="11" fontFamily="monospace" letterSpacing="2">
+        CIVIC INTELLIGENCE DOSSIER • VERIFIED
+      </text>
+
+      {/* Left: Citizen Eligibility Matrix */}
+      <rect x="56" y="92" width="220" height="176" rx="16" fill="#F8F6EF" />
+      <text x="74" y="120" fill="#173B32" fontSize="12" fontWeight="700">ELIGIBILITY SNAPSHOT</text>
+      <rect x="74" y="136" width="184" height="28" rx="8" fill="#E2EBDD" />
+      <text x="86" y="154" fill="#173B32" fontSize="11" fontWeight="600">✓ State &amp; Central Match</text>
+      <rect x="74" y="174" width="184" height="28" rx="8" fill="#E8E6DC" />
+      <text x="86" y="192" fill="#202A27" fontSize="11" fontWeight="600">✓ Income &amp; Category Check</text>
+      <rect x="74" y="212" width="184" height="34" rx="8" fill="#173B32" />
+      <text x="166" y="233" textAnchor="middle" fill="#B99B5C" fontSize="11" fontWeight="700">
+        10,494+ Schemes Indexed
+      </text>
+
+      {/* Right: Multilingual RAG + Citations */}
+      <rect x="294" y="92" width="210" height="176" rx="16" fill="#245B4A" stroke="#82977E" strokeOpacity="0.4" />
+      <text x="312" y="120" fill="#B99B5C" fontSize="11" fontWeight="700">MULTILINGUAL VOICE &amp; AI</text>
+      <text x="312" y="150" fill="#FFFFFF" fontSize="15" fontWeight="600">English • हिन्दी • తెలుగు</text>
+      <rect x="312" y="170" width="174" height="8" rx="4" fill="#82977E" opacity="0.55" />
+      <rect x="312" y="188" width="144" height="8" rx="4" fill="#82977E" opacity="0.4" />
+      <rect x="312" y="214" width="174" height="34" rx="10" fill="#F8F6EF" />
+      <text x="399" y="235" textAnchor="middle" fill="#173B32" fontSize="11" fontWeight="700">
+        Source-Cited Responses
+      </text>
+
+      {/* Bottom: Private Document Vault Strip */}
+      <rect x="56" y="286" width="448" height="94" rx="16" fill="#F8F6EF" />
+      <text x="76" y="314" fill="#173B32" fontSize="12" fontWeight="700">PRIVATE CITIZEN VAULT &amp; 6-DIGIT OTP SECURITY</text>
+      <text x="76" y="336" fill="#5A6661" fontSize="11">
+        Row Level Security • Encrypted Storage • Tesseract OCR (EN / HI / TE)
+      </text>
+      <rect x="76" y="350" width="110" height="14" rx="7" fill="#173B32" />
+      <rect x="196" y="350" width="90" height="14" rx="7" fill="#B99B5C" />
+      <rect x="296" y="350" width="130" height="14" rx="7" fill="#82977E" opacity="0.5" />
+    </motion.svg>
+  );
+}

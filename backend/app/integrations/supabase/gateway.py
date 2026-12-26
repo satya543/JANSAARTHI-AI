@@ -19,7 +19,12 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
-from app.core.exceptions import BadRequestError, ConflictError, DatabaseUnavailableError
+from app.core.exceptions import (
+    AppError,
+    BadRequestError,
+    ConflictError,
+    DatabaseUnavailableError,
+)
 from app.core.monitoring import (
     SUPABASE_ERRORS,
     SUPABASE_OPERATION_LATENCY,
@@ -420,9 +425,33 @@ def _translate_db_error(exc: Exception) -> Exception:
         and ("duplicate" in message or "unique" in message or "409" in message)
     ):
         return ConflictError("A record with these details already exists", "duplicate_record")
-    if "foreign key" in message or "violates" in message and "constraint" in message:
+    if "foreign key" in message or ("violates" in message and "constraint" in message):
         return BadRequestError("Referenced record does not exist", "invalid_reference")
-    return DatabaseUnavailableError("The database is currently unavailable. Please try again later.")
+    if "pgrst205" in message or "could not find the table" in message:
+        return AppError(
+            "Required database table is missing. Apply pending Supabase migrations.",
+            error_code="database_table_missing",
+            status_code=503,
+        )
+    if "pgrst204" in message or "could not find the" in message and "column" in message:
+        return AppError(
+            "Database schema mismatch detected.",
+            error_code="database_schema_mismatch",
+            status_code=500,
+        )
+    if "42501" in message or "permission denied" in message:
+        return AppError(
+            "Database permission denied.",
+            error_code="database_permission_denied",
+            status_code=403,
+        )
+    if "timeout" in message or "timed out" in message:
+        return AppError(
+            "Database request timed out. Please try again.",
+            error_code="database_timeout",
+            status_code=504,
+        )
+    return DatabaseUnavailableError("Database connection failed. Please try again later.")
 
 
 class SupabaseGateway:
