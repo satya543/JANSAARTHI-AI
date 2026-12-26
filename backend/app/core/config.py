@@ -158,7 +158,10 @@ class Settings(BaseSettings):
 
     # Configurable Gemini Token Pricing (USD per 1M tokens)
     gemini_pricing_json: str = (
-        '{"gemini-2.5-flash-lite":{"input_per_1m":0.10,"output_per_1m":0.40},'
+        '{"gemini-flash-lite-latest":{"input_per_1m":0.10,"output_per_1m":0.40},'
+        '"gemini-3.1-flash-lite-preview":{"input_per_1m":0.10,"output_per_1m":0.40},'
+        '"gemini-3-flash-preview":{"input_per_1m":0.15,"output_per_1m":0.60},'
+        '"gemini-2.5-flash-lite":{"input_per_1m":0.10,"output_per_1m":0.40},'
         '"gemini-2.5-flash":{"input_per_1m":0.15,"output_per_1m":0.60},'
         '"gemini-2.5-pro":{"input_per_1m":1.25,"output_per_1m":10.00}}'
     )

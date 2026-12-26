@@ -307,13 +307,15 @@ class SupabasePgVectorStore:
             headers=self._headers,
             json=payload,
         )
+        if resp.status_code == 404:
+            return []
         resp.raise_for_status()
         return [
             SearchMatch(
                 entity_type="document_chunk",
-                entity_id=str(row.get("entity_id") or row.get("id")),
+                entity_id=str(row.get("entity_id") or row.get("chunk_id") or row.get("id")),
                 parent_id=str(row.get("parent_id") or row.get("document_id", "")),
-                text=str(row.get("content") or row.get("text", "")),
+                text=str(row.get("chunk_text") or row.get("content") or row.get("text", "")),
                 similarity=float(row.get("similarity", 0.0)),
                 page_number=row.get("page_number"),
                 language=LanguageCode(row.get("language", "en")),
@@ -337,19 +339,30 @@ class SupabasePgVectorStore:
             json=payload,
         )
         resp.raise_for_status()
-        return [
-            SearchMatch(
-                entity_type="scheme",
-                entity_id=str(row.get("entity_id") or row.get("id")),
-                parent_id=str(row.get("parent_id") or row.get("scheme_id", "")),
-                text=str(row.get("content") or row.get("text", "")),
-                similarity=float(row.get("similarity", 0.0)),
-                page_number=None,
-                language=LanguageCode(row.get("language", "en")),
-                metadata=row.get("metadata") or {},
+        results: list[SearchMatch] = []
+        for idx, row in enumerate(resp.json()):
+            sid = str(row.get("scheme_id") or row.get("parent_id") or row.get("id") or idx)
+            meta = dict(row.get("metadata") or {})
+            if row.get("name") and "title" not in meta:
+                meta["title"] = row["name"]
+            if row.get("official_url") and "source_url" not in meta:
+                meta["source_url"] = row["official_url"]
+            for k in ("level", "state", "category", "ministry", "slug"):
+                if row.get(k) and k not in meta:
+                    meta[k] = row[k]
+            results.append(
+                SearchMatch(
+                    entity_type="scheme",
+                    entity_id=str(row.get("entity_id") or row.get("id") or f"scheme-{sid}-{idx}"),
+                    parent_id=sid,
+                    text=str(row.get("chunk_text") or row.get("content") or row.get("text", "")),
+                    similarity=float(row.get("similarity", 0.0)),
+                    page_number=None,
+                    language=LanguageCode(row.get("language", "en")),
+                    metadata=meta,
+                )
             )
-            for row in resp.json()
-        ]
+        return results
 
     def fetch_schemes(self) -> list[dict[str, Any]]:
         resp = self._client.get(
