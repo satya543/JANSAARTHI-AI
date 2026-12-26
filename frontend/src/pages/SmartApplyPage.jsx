@@ -1,29 +1,27 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { Sparkles, Send } from 'lucide-react';
+import { FileCheck2, Send, AlertCircle } from 'lucide-react';
 import AppLayout from '../components/AppLayout';
 import FormField from '../components/FormField';
+import StateSelect from '../components/StateSelect';
+import DistrictSelect from '../components/DistrictSelect';
 import { useAuth } from '../context/AuthContext';
-import { applicationService } from '../services/domainServices';
-import { INDIAN_STATES, MOCK_SCHEMES } from '../services/mockData';
+import { applicationService, schemeService } from '../services/domainServices';
 
 const applySchema = z.object({
-  schemeId: z.string().min(1),
-  applicantName: z.string().min(3, 'Applicant name is required'),
-  aadhaarLast4: z.string().regex(/^\d{4}$/, 'Enter last 4 digits of Aadhaar'),
+  schemeId: z.string().min(1, 'Please select a government scheme'),
+  applicantName: z.string().min(2, 'Applicant name is required'),
   phone: z.string().min(10, 'Valid mobile number required'),
-  state: z.string().min(2),
-  district: z.string().min(2, 'District is required'),
-  bankAccount: z.string().min(8, 'Enter valid bank account number'),
-  ifscCode: z
-    .string()
-    .regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, 'Enter valid 11-char IFSC (e.g. SBIN0001234)'),
+  state: z.string().min(2, 'Select your state'),
+  district: z.string().optional(),
+  aadhaarLast4: z.string().optional(),
+  notes: z.string().optional(),
   declaration: z.literal(true, {
-    errorMap: () => ({ message: 'Please confirm the citizen declaration' }),
+    errorMap: () => ({ message: 'Please confirm the citizen review declaration' }),
   }),
 });
 
@@ -31,90 +29,114 @@ export default function SmartApplyPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const defaultScheme = searchParams.get('scheme') || MOCK_SCHEMES[0].id;
-  const [autoFilled, setAutoFilled] = useState(false);
+  const [schemes, setSchemes] = useState([]);
+  const [submitError, setSubmitError] = useState('');
 
   const {
     register,
     handleSubmit,
+    watch,
     setValue,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(applySchema),
     defaultValues: {
-      schemeId: defaultScheme,
-      applicantName: user?.fullName || '',
-      aadhaarLast4: '4829',
+      schemeId: searchParams.get('scheme') || '',
+      applicantName: user?.full_name || user?.fullName || '',
       phone: user?.phone || '',
       state: user?.state || 'Andhra Pradesh',
-      district: user?.district || 'Guntur',
-      bankAccount: '',
-      ifscCode: '',
+      district: user?.district || '',
+      aadhaarLast4: '',
+      notes: '',
       declaration: false,
     },
   });
 
-  const handleAutoFillFromVault = () => {
-    setValue('applicantName', user?.fullName || 'Ramesh Kumar Reddy');
-    setValue('aadhaarLast4', '4829');
-    setValue('district', user?.district || 'Guntur');
-    setValue('bankAccount', '389100452910');
-    setValue('ifscCode', 'SBIN0004120');
-    setAutoFilled(true);
-    toast.success('Pre-filled fields from verified Citizen Vault!');
-  };
+  const selectedState = watch('state');
+
+  useEffect(() => {
+    let active = true;
+    schemeService
+      .getSchemes({ page_size: 25 })
+      .then((res) => {
+        if (!active) return;
+        const list = res.items || res.schemes || [];
+        setSchemes(list);
+        if (!searchParams.get('scheme') && list.length > 0) {
+          setValue('schemeId', list[0].id);
+        }
+      })
+      .catch(() => {
+        if (active) setSchemes([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [searchParams, setValue]);
 
   const onSubmit = async (data) => {
+    setSubmitError('');
     try {
-      const res = await applicationService.submitApplication({
-        schemeId: data.schemeId,
-        formData: data,
-      });
-      toast.success(`Application ${res.application.referenceNumber} submitted!`);
+      // Canonical FastAPI ApplicationCreateRequest payload (snake_case)
+      const payload = {
+        scheme_id: data.schemeId,
+        documents: [],
+        form_data: {
+          applicant_name: data.applicantName.trim(),
+          phone: data.phone.trim(),
+          state: data.state,
+          district: data.district || null,
+          aadhaar_last4: data.aadhaarLast4 ? data.aadhaarLast4.slice(-4) : null,
+        },
+        notes: data.notes?.trim() || null,
+      };
+      const res = await applicationService.submitApplication(payload);
+      const refNum = res?.application_number || res?.application?.referenceNumber || 'DRAFT';
+      toast.success(`Application draft ${refNum} saved! Review before official portal submission.`);
       navigate('/tracker');
     } catch (err) {
-      toast.error(err.message || 'Submission failed');
+      const msg = err.message || 'Unable to save application draft.';
+      setSubmitError(msg);
+      toast.error(msg);
     }
   };
 
   return (
     <AppLayout>
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#405B43]">
-              Smart Copilot
-            </p>
-            <h1 className="font-heading mt-1 text-3xl font-extrabold uppercase text-[#293F30] sm:text-4xl">
-              Smart Application Form Assistant
-            </h1>
-            <p className="text-sm text-[#30352F]/80">
-              Auto-fill verified citizen details and prepare error-free scheme submissions.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleAutoFillFromVault}
-            className="inline-flex items-center gap-2 rounded-full border border-[#405B43] bg-[#DCE3C8] px-5 py-2 text-xs font-bold text-[#293F30] hover:bg-[#B7C5A5]"
-          >
-            <Sparkles className="h-4 w-4" />
-            {autoFilled ? 'Vault Fields Applied' : 'Auto-Fill from Vault'}
-          </button>
+      <div className="mx-auto max-w-4xl space-y-6">
+        <div className="rounded-3xl border border-[#173B32]/12 bg-white p-6 sm:p-8">
+          <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#245B4A]">
+            <FileCheck2 className="h-4 w-4" /> Scheme Application Preparation
+          </p>
+          <h1 className="font-display mt-1 text-3xl text-[#173B32] sm:text-4xl">
+            Smart Application Draft Assistant
+          </h1>
+          <p className="mt-1 text-sm text-[#727B73]">
+            Prefills only verified details from your citizen profile. No fake identities, and drafts are never auto-submitted.
+          </p>
         </div>
 
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="rounded-2xl border border-[#B7C5A5] bg-[#F5F2E8] p-6 space-y-5"
+          className="rounded-3xl border border-[#173B32]/12 bg-white p-6 sm:p-8 space-y-5"
           noValidate
         >
+          {submitError && (
+            <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800" role="alert">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{submitError}</span>
+            </div>
+          )}
+
           <FormField label="Target Government Scheme" error={errors.schemeId?.message} required>
             <select
               {...register('schemeId')}
-              className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#293F30] focus:border-[#405B43] focus:outline-none"
+              className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
             >
-              {MOCK_SCHEMES.map((s) => (
+              <option value="">Select a scheme</option>
+              {schemes.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.code} — {s.name}
+                  {s.name}
                 </option>
               ))}
             </select>
@@ -125,16 +147,8 @@ export default function SmartApplyPage() {
               <input
                 type="text"
                 {...register('applicantName')}
-                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
-              />
-            </FormField>
-
-            <FormField label="Aadhaar Last 4 Digits" error={errors.aadhaarLast4?.message} required>
-              <input
-                type="text"
-                maxLength={4}
-                {...register('aadhaarLast4')}
-                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
+                placeholder="Enter your legal name"
+                className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm focus:border-[#173B32] focus:bg-white focus:outline-none"
               />
             </FormField>
 
@@ -142,76 +156,54 @@ export default function SmartApplyPage() {
               <input
                 type="tel"
                 {...register('phone')}
-                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
+                placeholder="+91 98765 43210"
+                className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm focus:border-[#173B32] focus:bg-white focus:outline-none"
               />
             </FormField>
 
-            <FormField label="State" error={errors.state?.message} required>
-              <select
-                {...register('state')}
-                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
-              >
-                {INDIAN_STATES.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
+            <FormField label="State / Union Territory" error={errors.state?.message} required>
+              <StateSelect registerProps={register('state')} />
             </FormField>
 
-            <FormField label="District" error={errors.district?.message} required>
+            <FormField label="District (Optional)">
+              <DistrictSelect stateName={selectedState} registerProps={register('district')} />
+            </FormField>
+
+            <FormField label="Aadhaar Last 4 Digits (Optional, Masked)">
               <input
                 type="text"
-                {...register('district')}
-                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
+                maxLength={4}
+                {...register('aadhaarLast4')}
+                placeholder="e.g., last 4 digits only"
+                className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm focus:border-[#173B32] focus:bg-white focus:outline-none"
               />
             </FormField>
 
-            <FormField label="DBT Bank Account Number" error={errors.bankAccount?.message} required>
+            <FormField label="Preparation Notes (Optional)">
               <input
                 type="text"
-                {...register('bankAccount')}
-                placeholder="Enter account number"
-                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
-              />
-            </FormField>
-
-            <FormField label="Bank IFSC Code" error={errors.ifscCode?.message} required>
-              <input
-                type="text"
-                {...register('ifscCode')}
-                placeholder="e.g. SBIN0004120"
-                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm uppercase focus:border-[#405B43] focus:outline-none"
+                {...register('notes')}
+                placeholder="Any notes for your application checklist"
+                className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm focus:border-[#173B32] focus:bg-white focus:outline-none"
               />
             </FormField>
           </div>
 
-          <div className="rounded-xl border border-[#D8D0BD] bg-[#E8EDDC]/60 p-4">
-            <label className="flex items-start gap-2.5 text-xs text-[#30352F] cursor-pointer">
-              <input
-                type="checkbox"
-                {...register('declaration')}
-                className="mt-0.5 rounded accent-[#405B43]"
-              />
-              <span>
-                I hereby declare that all information provided is true and matches my official
-                documents.
-              </span>
-            </label>
-            {errors.declaration && (
-              <p className="mt-1 text-xs font-medium text-[#8A3B32]">
-                {errors.declaration.message}
-              </p>
-            )}
-          </div>
+          <label className="flex items-start gap-2.5 pt-2 text-xs text-[#52605B] cursor-pointer">
+            <input type="checkbox" {...register('declaration')} className="mt-0.5 accent-[#173B32]" />
+            <span>I understand JANSAARTHI-AI saves a preparation draft only and does not submit applications to government portals automatically.</span>
+          </label>
+          {errors.declaration && (
+            <p className="text-xs font-medium text-red-600">{errors.declaration.message}</p>
+          )}
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex items-center gap-2 rounded-full bg-[#405B43] px-6 py-3 text-sm font-semibold text-[#F5F2E8] hover:bg-[#293F30] disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-full bg-[#173B32] px-6 py-3 text-sm font-semibold text-[#F8F6EF] hover:bg-[#245B4A] disabled:opacity-60"
           >
             <Send className="h-4 w-4" />
-            {isSubmitting ? 'Submitting Application...' : 'Submit Application Draft'}
+            {isSubmitting ? 'Saving Draft…' : 'Save Application Draft'}
           </button>
         </form>
       </div>

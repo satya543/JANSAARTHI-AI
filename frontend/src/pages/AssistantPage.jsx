@@ -62,12 +62,15 @@ export default function AssistantPage() {
       const res = await aiService.sendMessage({
         message: text,
         language,
-        conversationId: activeConvId,
+        session_id: activeConvId || undefined,
       });
+      if (res.session_id && !activeConvId) {
+        setActiveConvId(res.session_id);
+      }
       const botMsg = {
-        id: `a-${Date.now()}`,
+        id: res.assistant_message_id || `a-${Date.now()}`,
         role: 'assistant',
-        text: res.reply,
+        text: res.reply || res.answer || 'No grounded response returned.',
         citations: res.citations || [],
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };

@@ -180,8 +180,9 @@ async def test_scheme_repository_filters_and_seed(db):
         ]
     )
     docs, total = await repo.list(skip=0, limit=10)
-    assert total == 2
-    assert {d["slug"] for d in docs} == {"central-farmer", "state-health"}
+    # Live public.schemes has no `is_active` column; all indexed scheme records are returned.
+    assert total == 3
+    assert {d["slug"] for d in docs} == {"central-farmer", "state-health", "inactive-one"}
 
     _all_docs, all_total = await repo.list(active_only=False, limit=10)
     assert all_total == 3
@@ -194,10 +195,10 @@ async def test_scheme_repository_filters_and_seed(db):
     assert escaped_total == 0
 
     category, _ = await repo.list(category="health", limit=10)
-    assert [d["slug"] for d in category] == ["state-health"]
+    assert {d["slug"] for d in category} == {"inactive-one", "state-health"}
 
     state, state_total = await repo.list(state="Telangana", limit=10)
-    assert state_total == 2
+    assert state_total == 3
     assert {d["slug"] for d in state} == {"central-farmer", "state-health"}
 
     assert (await repo.find_by_identifier("state-health"))["slug"] == "state-health"

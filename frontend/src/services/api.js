@@ -39,7 +39,15 @@ function classifyApiError(error) {
   }
   if (status === 403) return detail || 'Access denied. You do not have permission for this action.';
   if (status === 429) return detail || 'Too many attempts. Please wait a moment and try again.';
-  if (status === 503) return 'Authentication service is temporarily unavailable. Please try again shortly.';
+  if (status === 503) {
+    if (code === 'database_unavailable') return detail || 'Database service is temporarily unavailable. Please try again shortly.';
+    if (code === 'ai_service_unavailable' || code === 'ai_service_timeout') {
+      return detail || 'AI assistant service is temporarily unavailable. Please try again shortly.';
+    }
+    if (code === 'auth_not_configured') return 'Authentication service is not configured on the backend.';
+    return detail || 'A backend service is temporarily unavailable. Please try again shortly.';
+  }
+  if (status === 500) return detail || 'An internal server error occurred. Please try again.';
   return detail || data.error?.message || data.message || error.message || 'An unexpected network error occurred.';
 }
 

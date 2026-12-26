@@ -121,8 +121,13 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
     });
   });
 
-  it('evaluates eligibility in Eligibility Wizard', async () => {
+  it('evaluates eligibility in Eligibility Wizard and hides redundant gender for Woman', async () => {
     renderWithProviders(['/eligibility']);
+    // Selecting Woman must hide the separate Gender (Optional) field
+    const womanRadio = screen.getByLabelText('Woman');
+    fireEvent.click(womanRadio);
+    expect(screen.queryByText(/Gender \(Optional\)/i)).not.toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: /Evaluate Eligible Schemes/i }));
 
     await waitFor(() => {

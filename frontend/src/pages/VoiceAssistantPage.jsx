@@ -108,11 +108,10 @@ export default function VoiceAssistantPage() {
     setLoading(true);
     try {
       const res = await aiService.sendMessage({
-        query: q,
+        message: q,
         language: selectedLang,
-        explanation_mode: 'simple',
       });
-      const answer = res.answer || res.message || 'No grounded response returned.';
+      const answer = res.reply || res.answer || res.message || 'No grounded response returned.';
       const citations = res.citations || [];
       setHistory((prev) => [{ id: Date.now(), query: q, answer, language: selectedLang, citations }, ...prev]);
       speakResponse(answer);

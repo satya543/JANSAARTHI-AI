@@ -81,7 +81,9 @@ export default function EligibilityWizardPage() {
           annual_family_income: Number(data.annualIncome),
           state: data.state,
           district: data.district || null,
-          gender: data.gender && data.gender !== 'prefer_not_to_say' ? data.gender : null,
+          gender: data.beneficiary === 'woman'
+            ? 'female'
+            : (data.gender && data.gender !== 'prefer_not_to_say' ? data.gender : null),
           category: catMap[data.category] || 'general',
           social_category: catMap[data.category] || 'general',
           occupation: data.occupation,
@@ -201,17 +203,19 @@ export default function EligibilityWizardPage() {
               </select>
             </FormField>
 
-            <FormField label="Gender (Optional)">
-              <select
-                {...register('gender')}
-                className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
-              >
-                <option value="prefer_not_to_say">Prefer not to disclose</option>
-                <option value="female">Female</option>
-                <option value="male">Male</option>
-                <option value="other">Other</option>
-              </select>
-            </FormField>
+            {beneficiary !== 'woman' && (
+              <FormField label="Gender (Optional)">
+                <select
+                  {...register('gender')}
+                  className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
+                >
+                  <option value="prefer_not_to_say">Prefer not to disclose</option>
+                  <option value="female">Female</option>
+                  <option value="male">Male</option>
+                  <option value="other">Other</option>
+                </select>
+              </FormField>
+            )}
 
             <FormField label="Primary Occupation" error={errors.occupation?.message} required>
               <select

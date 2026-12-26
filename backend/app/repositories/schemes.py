@@ -45,8 +45,7 @@ class SchemeRepository(BaseRepository):
         limit: int = 20,
     ) -> tuple[list[dict[str, Any]], int]:
         conditions: list[dict[str, Any]] = []
-        if active_only:
-            conditions.append({"is_active": True})
+        # Note: live public.schemes has no `is_active` or `tags` columns; filter strictly on verified columns.
         if category:
             conditions.append(
                 {"category": {"$regex": f"^{re.escape(category.strip())}$", "$options": "i"}}
@@ -70,7 +69,7 @@ class SchemeRepository(BaseRepository):
                     "$or": [
                         {"name": regex},
                         {"description": regex},
-                        {"tags": regex},
+                        {"benefit_summary": regex},
                         {"category": regex},
                         {"slug": regex},
                     ]

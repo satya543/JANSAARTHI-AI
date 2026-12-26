@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { GraduationCap, Search, ArrowRight, GitCompare, Calendar, Building2 } from 'lucide-react';
 import AppLayout from '../components/AppLayout';
+import StateSelect from '../components/StateSelect';
 import { schemeService } from '../services/domainServices';
 
 const EDUCATION_LEVELS = ['All', 'Pre-Matric', 'Post-Matric', 'Undergraduate', 'Postgraduate', 'PhD / Research'];
@@ -125,13 +126,14 @@ export default function ScholarshipsPage() {
             placeholder="Max Family Income (₹)"
             className="rounded-xl border border-[#173A32]/20 bg-[#F7F5ED] px-3 py-2 text-sm"
           />
-          <input
-            type="text"
-            value={stateFilter}
-            onChange={(e) => setStateFilter(e.target.value)}
-            placeholder="State (e.g., Andhra Pradesh)"
-            className="sm:col-span-2 lg:col-span-5 rounded-xl border border-[#173A32]/20 bg-[#F7F5ED] px-3 py-2 text-sm"
-          />
+          <div className="sm:col-span-2 lg:col-span-5">
+            <StateSelect
+              value={stateFilter}
+              onChange={(e) => setStateFilter(e.target.value)}
+              includeAllOption
+              allLabel="All States & Union Territories"
+            />
+          </div>
         </div>
 
         {loading ? (
