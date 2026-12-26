@@ -3,6 +3,7 @@ import { Mic, MicOff, Volume2, Square, Send, Languages, AlertCircle } from 'luci
 import AppLayout from '../components/AppLayout';
 import { aiService } from '../services/domainServices';
 import { useLanguage } from '../context/LanguageContext';
+import { formatForSpeech } from '../utils/speechFormatter';
 
 const SPEECH_LOCALES = {
   en: 'en-IN',
@@ -86,9 +87,10 @@ export default function VoiceAssistantPage() {
   };
 
   const speakResponse = (text) => {
-    if (!window.speechSynthesis || !text) return;
+    const cleanSpeech = formatForSpeech(text);
+    if (!window.speechSynthesis || !cleanSpeech) return;
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
+    const utter = new SpeechSynthesisUtterance(cleanSpeech);
     utter.lang = SPEECH_LOCALES[selectedLang] || 'en-IN';
     utter.onstart = () => setSpeaking(true);
     utter.onend = () => setSpeaking(false);

@@ -1,39 +1,42 @@
 :root {
-  /* V5.0 Editorial Civic Palette */
-  --color-ivory: #F8F6EF;
-  --color-forest: #173B32;
-  --color-forest-deep: #102B25;
-  --color-sage: #82977E;
-  --color-sage-soft: #E2EBDD;
-  --color-gold: #B99B5C;
-  --color-stone: #E8E6DC;
-  --color-charcoal: #202A27;
+  /* V6.0 Civic Intelligence Palette: Deep Navy / Forest Green / Ice White */
+  --color-navy: #10243A;
+  --color-royal: #245B9B;
+  --color-forest: #176B52;
+  --color-forest-deep: #104B39;
+  --color-mint: #A9DCC7;
+  --color-ivory: #F5F9FC;
+  --color-sage: #4B7D6C;
+  --color-sage-soft: #E6F4EF;
+  --color-gold: #C29848;
+  --color-stone: #E8F1FA;
+  --color-charcoal: #1E293B;
   --color-white: #FFFFFF;
 
   /* Semantic tokens */
-  --color-bg: #F8F6EF;
+  --color-bg: #F5F9FC;
   --color-bg-elevated: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-surface-hover: #E8E6DC;
-  --color-surface-light: #F8F6EF;
+  --color-surface-hover: #E8F1FA;
+  --color-surface-light: #F5F9FC;
 
-  --color-primary: #173B32;
-  --color-primary-hover: #102B25;
-  --color-secondary: #82977E;
-  --color-accent: #B99B5C;
+  --color-primary: #10243A;
+  --color-primary-hover: #1A3656;
+  --color-secondary: #176B52;
+  --color-accent: #245B9B;
 
-  --color-text: #202A27;
-  --color-text-muted: #5A6661;
-  --color-text-dark: #173B32;
+  --color-text: #1E293B;
+  --color-text-muted: #607184;
+  --color-text-dark: #10243A;
 
-  --color-border: rgba(23, 59, 50, 0.14);
-  --color-border-glow: rgba(130, 151, 126, 0.35);
+  --color-border: rgba(16, 36, 58, 0.12);
+  --color-border-glow: rgba(36, 91, 155, 0.3);
 
-  --color-success: #245B4A;
+  --color-success: #176B52;
   --color-warning: #B45309;
   --color-error: #B91C1C;
 
-  /* V5.0 Typography Stack */
+  /* Typography Stack */
   --font-display: 'DM Serif Display', Georgia, serif;
   --font-heading: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Telugu', system-ui, sans-serif;
   --font-body: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Telugu', system-ui, -apple-system, sans-serif;
@@ -42,4 +45,13 @@
 
   /* Motion */
   --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

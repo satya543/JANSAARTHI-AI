@@ -20,35 +20,39 @@ class SchemeService:
         category: str | None = None,
         state: str | None = None,
         level: str | None = None,
+        ministry: str | None = None,
         beneficiary: str | None = None,
         scholarship_only: bool = False,
         page: int = 1,
         page_size: int = 20,
     ) -> dict[str, Any]:
         effective_search = search
-        if beneficiary and not effective_search:
-            effective_search = beneficiary
-        elif scholarship_only and not effective_search and not category:
+        if scholarship_only and not effective_search:
             effective_search = "scholarship"
+        elif beneficiary and not effective_search:
+            effective_search = beneficiary
 
         skip = (page - 1) * page_size
         docs, total = await self.schemes.list(
             search=effective_search,
             category=category,
             state=state,
+            level=level,
+            ministry=ministry,
             active_only=True,
             skip=skip,
             limit=page_size,
         )
-        if level:
-            lvl = level.strip().lower()
-            docs = [d for d in docs if str(d.get("level") or "").lower() == lvl]
-            total = len(docs) if len(docs) < total and page == 1 else total
         return build_page(docs, total, page, page_size)
 
     async def get_stats(self) -> dict[str, Any]:
         _, total = await self.schemes.list(active_only=True, skip=0, limit=1)
-        return {"total_schemes": total, "source": "supabase_live"}
+        _, scholarships = await self.schemes.list(search="scholarship", active_only=True, skip=0, limit=1)
+        return {
+            "total_schemes": total,
+            "total_scholarships": scholarships,
+            "source": "supabase_live",
+        }
 
     async def get_scheme(self, identifier: str) -> dict[str, Any]:
         scheme = await self.schemes.find_by_identifier(identifier)
@@ -63,11 +67,67 @@ class SchemeService:
             "slug": scheme.get("slug"),
             "name": scheme.get("name"),
             "ministry": scheme.get("ministry"),
+            "level": scheme.get("level"),
             "state": scheme.get("state"),
             "official_url": scheme.get("official_url") or scheme.get("application_url"),
+            "source_name": scheme.get("source_name"),
+            "source_url": scheme.get("source_url"),
+            "license_attribution": scheme.get("license_attribution"),
+            "source_updated_at": scheme.get("source_updated_at"),
+            "missing_fields": scheme.get("missing_fields") or [],
             "apply_mode": scheme.get("apply_mode"),
             "deadline": scheme.get("deadline"),
             "updated_at": scheme.get("updated_at"),
+        }
+
+    @staticmethod
+    def _build_compare_analysis(schemes: list[dict[str, Any]]) -> dict[str, Any]:
+        levels = {str(s.get("level") or "unspecified").lower() for s in schemes}
+        states = {str(s.get("state") or "unspecified").lower() for s in schemes}
+        categories = {str(s.get("category") or "unspecified").lower() for s in schemes}
+        ministries = {str(s.get("ministry") or "unspecified").lower() for s in schemes}
+
+        similarities: list[str] = []
+        differences: list[str] = []
+        missing_info: dict[str, list[str]] = {}
+
+        if len(levels) == 1 and "unspecified" not in levels:
+            similarities.append(f"All compared schemes are at the {next(iter(levels)).title()} level.")
+        elif len(levels) > 1:
+            differences.append(f"Different government levels: {', '.join(sorted(l.title() for l in levels))}.")
+
+        if len(states) == 1 and "unspecified" not in states:
+            similarities.append(f"Same geographic scope: {next(iter(states)).title()}.")
+        elif len(states) > 1:
+            differences.append(f"Different geographic applicability: {', '.join(sorted(s.title() for s in states))}.")
+
+        if len(categories) == 1 and "unspecified" not in categories:
+            similarities.append(f"Shared category: {next(iter(categories)).title()}.")
+        elif len(categories) > 1:
+            differences.append(f"Different categories: {', '.join(sorted(c.title() for c in categories))}.")
+
+        if len(ministries) > 1:
+            differences.append("Implemented by different ministries/departments.")
+
+        for s in schemes:
+            missing: list[str] = list(s.get("missing_fields") or [])
+            if not s.get("official_url") and not s.get("application_url"):
+                missing.append("official_url")
+            if not s.get("required_documents"):
+                missing.append("required_documents")
+            if not s.get("benefit_summary") and not s.get("benefits"):
+                missing.append("benefits")
+            if missing:
+                missing_info[s.get("name", s["id"])] = sorted(set(missing))
+
+        return {
+            "similarities": similarities,
+            "differences": differences,
+            "missing_information": missing_info,
+            "disclaimer": (
+                "Comparison is generated strictly from verified database records. "
+                "Verify final eligibility and deadlines on each official government portal."
+            ),
         }
 
     async def compare_schemes(self, raw_ids: list[str]) -> dict[str, Any]:
@@ -102,4 +162,8 @@ class SchemeService:
             raise NotFoundError(
                 f"Scheme(s) not found: {', '.join(missing)}", "scheme_not_found"
             )
-        return {"schemes": schemes, "count": len(schemes)}
+        return {
+            "schemes": schemes,
+            "count": len(schemes),
+            "analysis": self._build_compare_analysis(schemes),
+        }

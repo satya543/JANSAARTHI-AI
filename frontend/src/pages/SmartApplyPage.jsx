@@ -92,8 +92,8 @@ export default function SmartApplyPage() {
       };
       const res = await applicationService.submitApplication(payload);
       const refNum = res?.application_number || res?.application?.referenceNumber || 'DRAFT';
-      toast.success(`Application draft ${refNum} saved! Review before official portal submission.`);
-      navigate('/tracker');
+      toast.success(`Application draft ${refNum} saved! Review your checklist before official portal submission.`);
+      navigate('/checklist?scheme=' + encodeURIComponent(data.schemeId));
     } catch (err) {
       const msg = err.message || 'Unable to save application draft.';
       setSubmitError(msg);

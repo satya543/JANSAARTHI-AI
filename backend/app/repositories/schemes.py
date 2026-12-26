@@ -40,6 +40,8 @@ class SchemeRepository(BaseRepository):
         search: str | None = None,
         category: str | None = None,
         state: str | None = None,
+        level: str | None = None,
+        ministry: str | None = None,
         active_only: bool = True,
         skip: int = 0,
         limit: int = 20,
@@ -48,7 +50,15 @@ class SchemeRepository(BaseRepository):
         # Note: live public.schemes has no `is_active` or `tags` columns; filter strictly on verified columns.
         if category:
             conditions.append(
-                {"category": {"$regex": f"^{re.escape(category.strip())}$", "$options": "i"}}
+                {"category": {"$regex": re.escape(category.strip()), "$options": "i"}}
+            )
+        if level:
+            conditions.append(
+                {"level": {"$regex": f"^{re.escape(level.strip())}$", "$options": "i"}}
+            )
+        if ministry:
+            conditions.append(
+                {"ministry": {"$regex": re.escape(ministry.strip()), "$options": "i"}}
             )
         if state:
             escaped_state = re.escape(state.strip())

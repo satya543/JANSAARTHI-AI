@@ -93,6 +93,14 @@ export const aiService = {
       messages,
     };
   },
+  renameSession: (sessionId, title) =>
+    USE_MOCK_API
+      ? Promise.resolve({ id: sessionId, title })
+      : apiClient.patch(`/chat/sessions/${sessionId}`, { title }),
+  deleteSession: (sessionId) =>
+    USE_MOCK_API
+      ? Promise.resolve({ message: 'deleted' })
+      : apiClient.delete(`/chat/sessions/${sessionId}`),
   analyzeDocument: (documentId) =>
     USE_MOCK_API
       ? mockService.analyzeDocument(documentId)

@@ -4,11 +4,16 @@ from __future__ import annotations
 
 from app.core.deps import AIServiceDep, CurrentUser, DbDep
 from app.schemas.chat import ChatHistoryResponse, ChatQueryRequest, ChatQueryResponse
-from app.schemas.common import MessageResponse
+from app.schemas.common import MessageResponse, RequestModel
 from app.services.chat_service import ChatService
 from fastapi import APIRouter, Query
+from pydantic import Field
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
+
+
+class ChatSessionRenameRequest(RequestModel):
+    title: str = Field(min_length=1, max_length=120)
 
 
 @router.post("/query", response_model=ChatQueryResponse, summary="Ask the scheme assistant a question")
@@ -35,6 +40,19 @@ async def chat_history(
         page=page,
         page_size=page_size,
     )
+
+
+@router.patch(
+    "/sessions/{session_id}",
+    summary="Rename an owned chat session",
+)
+async def rename_chat_session(
+    session_id: str,
+    payload: ChatSessionRenameRequest,
+    current_user: CurrentUser,
+    db: DbDep,
+) -> dict:
+    return await ChatService(db).rename_session(current_user["id"], session_id, payload.title)
 
 
 @router.delete(

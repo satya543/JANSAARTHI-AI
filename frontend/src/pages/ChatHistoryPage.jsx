@@ -1,6 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bot, MessageSquareText, Search, ArrowRight, Clock } from 'lucide-react';
+import {
+  Bot,
+  MessageSquareText,
+  Search,
+  ArrowRight,
+  Clock,
+  Pencil,
+  Trash2,
+  Check,
+  X,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
 import AppLayout from '../components/AppLayout';
 import EmptyState from '../components/EmptyState';
 import { useLanguage } from '../context/LanguageContext';
@@ -11,13 +22,47 @@ export default function ChatHistoryPage() {
   const [sessions, setSessions] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [editingId, setEditingId] = useState(null);
+  const [editingTitle, setEditingTitle] = useState('');
 
   useEffect(() => {
     aiService
       .getHistory()
-      .then((res) => setSessions(res.conversations || []))
+      .then((res) => setSessions(res.conversations || res.sessions || []))
+      .catch(() => setSessions([]))
       .finally(() => setLoading(false));
   }, []);
+
+  const handleStartRename = (session) => {
+    setEditingId(session.id);
+    setEditingTitle(session.title || '');
+  };
+
+  const handleSaveRename = async (sessionId) => {
+    const trimmed = editingTitle.trim();
+    if (!trimmed) return;
+    try {
+      await aiService.renameSession(sessionId, trimmed);
+      setSessions((prev) =>
+        prev.map((s) => (s.id === sessionId ? { ...s, title: trimmed } : s))
+      );
+      setEditingId(null);
+      toast.success('Conversation renamed');
+    } catch (err) {
+      toast.error(err?.message || 'Unable to rename conversation');
+    }
+  };
+
+  const handleDelete = async (sessionId) => {
+    if (!window.confirm('Delete this conversation and all its messages?')) return;
+    try {
+      await aiService.deleteSession(sessionId);
+      setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+      toast.success('Conversation deleted');
+    } catch (err) {
+      toast.error(err?.message || 'Unable to delete conversation');
+    }
+  };
 
   const filtered = sessions.filter(
     (s) =>
@@ -28,38 +73,38 @@ export default function ChatHistoryPage() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#10243A]/12 bg-white p-6">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#245B4A]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#176B52]">
               AI Copilot Archive
             </p>
-            <h1 className="font-display text-3xl font-bold text-[#173B32] sm:text-4xl">
+            <h1 className="font-display text-3xl text-[#10243A] sm:text-4xl">
               {t.pages.chatHistoryTitle}
             </h1>
           </div>
           <Link
             to="/assistant"
-            className="inline-flex items-center gap-2 rounded-full bg-[#173B32] px-5 py-2.5 text-xs font-bold text-[#FBF9F4] hover:bg-[#245B4A]"
+            className="inline-flex items-center gap-2 rounded-full bg-[#10243A] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#1E3A5F]"
           >
             <Bot className="h-4 w-4" /> {t.pages.newSession}
           </Link>
         </div>
 
         <div className="relative max-w-md">
-          <Search className="absolute left-4 top-3 h-4 w-4 text-[#245B4A]" />
+          <Search className="absolute left-4 top-3 h-4 w-4 text-[#245B9B]" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search past conversations..."
-            className="w-full rounded-full border border-[#173B32]/20 bg-white pl-10 pr-4 py-2.5 text-sm text-[#173B32] placeholder:text-[#727B73] focus:border-[#245B4A] focus:outline-none"
+            className="w-full rounded-full border border-[#10243A]/20 bg-white pl-10 pr-4 py-2.5 text-sm text-[#10243A] placeholder:text-[#607184] focus:border-[#245B9B] focus:outline-none"
           />
         </div>
 
         {loading ? (
           <div className="grid gap-4 sm:grid-cols-2">
             {[1, 2].map((i) => (
-              <div key={i} className="h-32 animate-pulse rounded-3xl bg-[#EFEBE0]" />
+              <div key={i} className="h-32 animate-pulse rounded-3xl bg-[#E8F1FA]" />
             ))}
           </div>
         ) : filtered.length === 0 ? (
@@ -70,7 +115,7 @@ export default function ChatHistoryPage() {
             action={
               <Link
                 to="/assistant"
-                className="inline-flex items-center gap-2 rounded-full bg-[#173B32] px-5 py-2.5 text-xs font-bold text-[#FBF9F4]"
+                className="inline-flex items-center gap-2 rounded-full bg-[#10243A] px-5 py-2.5 text-xs font-bold text-white"
               >
                 {t.nav.assistant} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -81,33 +126,80 @@ export default function ChatHistoryPage() {
             {filtered.map((session) => (
               <div
                 key={session.id}
-                className="flex flex-col justify-between rounded-3xl border border-[#173B32]/15 bg-white p-6 hover:border-[#245B4A]/50 transition-colors"
+                className="flex flex-col justify-between rounded-3xl border border-[#10243A]/12 bg-white p-6 hover:border-[#245B9B]/50 transition-colors"
               >
                 <div>
-                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#245B4A]">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#245B9B]">
                     <span className="inline-flex items-center gap-1 uppercase tracking-wider">
                       <Clock className="h-3 w-3" />{' '}
                       {session.updatedAt ? new Date(session.updatedAt).toLocaleDateString('en-IN') : 'Recent'}
                     </span>
-                    <span className="rounded-full bg-[#E8EDDC] px-2.5 py-0.5 text-[#173B32]">
-                      {(session.language || 'en').toUpperCase()}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded-full bg-[#E6F4EF] px-2.5 py-0.5 text-[#176B52]">
+                        {(session.language || 'en').toUpperCase()}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleStartRename(session)}
+                        aria-label="Rename conversation"
+                        className="rounded p-1 text-[#607184] hover:bg-[#E8F1FA] hover:text-[#10243A]"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(session.id)}
+                        aria-label="Delete conversation"
+                        className="rounded p-1 text-[#607184] hover:bg-red-50 hover:text-red-700"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  <h2 className="font-heading mt-3 text-xl font-bold text-[#173B32]">
-                    {session.title}
-                  </h2>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#727B73] line-clamp-2">
+
+                  {editingId === session.id ? (
+                    <div className="mt-3 flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={editingTitle}
+                        onChange={(e) => setEditingTitle(e.target.value)}
+                        className="flex-1 rounded-lg border border-[#245B9B] px-2.5 py-1.5 text-sm text-[#10243A] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleSaveRename(session.id)}
+                        className="rounded-lg bg-[#176B52] p-1.5 text-white"
+                        aria-label="Save title"
+                      >
+                        <Check className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(null)}
+                        className="rounded-lg bg-[#E8F1FA] p-1.5 text-[#10243A]"
+                        aria-label="Cancel rename"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <h2 className="font-heading mt-3 text-lg font-bold text-[#10243A]">
+                      {session.title}
+                    </h2>
+                  )}
+
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#607184] line-clamp-2">
                     {session.lastMessage || 'Click resume to view full conversation.'}
                   </p>
                 </div>
 
-                <div className="mt-5 flex items-center justify-between border-t border-[#173B32]/10 pt-3">
-                  <span className="text-[11px] text-[#727B73]">
+                <div className="mt-5 flex items-center justify-between border-t border-[#10243A]/10 pt-3">
+                  <span className="text-[11px] text-[#607184]">
                     {session.messageCount || 0} messages
                   </span>
                   <Link
                     to="/assistant"
-                    className="inline-flex items-center gap-1 text-xs font-bold text-[#173B32] hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-[#176B52] hover:underline"
                   >
                     Resume <ArrowRight className="h-3.5 w-3.5" />
                   </Link>

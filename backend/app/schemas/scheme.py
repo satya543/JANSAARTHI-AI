@@ -44,6 +44,11 @@ class SchemeOut(APIModel):
     required_documents: list[RequiredDocument] = Field(default_factory=list)
     application_url: str | None = None
     official_url: str | None = None
+    source_name: str | None = None
+    source_url: str | None = None
+    license_attribution: str | None = None
+    source_updated_at: datetime | None = None
+    missing_fields: list[str] = Field(default_factory=list)
     apply_mode: str | None = None
     deadline: str | None = None
     tags: list[str] = Field(default_factory=list)
@@ -66,7 +71,7 @@ class SchemeOut(APIModel):
     def _none_state(cls, value: object) -> str:
         return str(value) if value else "central"
 
-    @field_validator("benefits", "tags", mode="before")
+    @field_validator("benefits", "tags", "missing_fields", mode="before")
     @classmethod
     def _none_list(cls, value: object) -> list[str]:
         if not value:
@@ -106,3 +111,4 @@ class SchemeOut(APIModel):
 class SchemeCompareResponse(APIModel):
     schemes: list[SchemeOut]
     count: int
+    analysis: dict[str, Any] = Field(default_factory=dict)

@@ -81,9 +81,6 @@ test.describe('JANSAARTHI-AI V5.2 End-to-End Verification', () => {
     await page.goto('/checklist');
     await expect(page.locator('body')).toContainText(/Personalized Document Checklist/i);
 
-    await page.goto('/tracker');
-    await expect(page.locator('body')).toContainText(/Application Progress Tracker/i);
-
     await page.goto('/profile');
     await expect(page.locator('body')).toContainText(/User Profile/i);
   });

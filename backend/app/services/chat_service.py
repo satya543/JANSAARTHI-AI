@@ -210,6 +210,14 @@ class ChatService:
             created_at=assistant_now,
         ).model_dump(mode="json")
 
+    async def rename_session(self, user_id: str, session_id: str, title: str) -> dict[str, Any]:
+        await self._get_owned_session(user_id, session_id)
+        cleaned = (title or "").strip()[:120]
+        if not cleaned:
+            cleaned = "Untitled conversation"
+        updated = await self.sessions.update(session_id, {"title": cleaned})
+        return updated or {"id": session_id, "title": cleaned}
+
     async def delete_session(self, user_id: str, session_id: str) -> None:
         await self._get_owned_session(user_id, session_id)
         await self.messages.collection.delete_many(

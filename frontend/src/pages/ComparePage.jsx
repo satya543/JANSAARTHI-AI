@@ -14,6 +14,7 @@ export default function ComparePage() {
     return raw ? raw.split(',').filter(Boolean).slice(0, 3) : [];
   });
   const [compared, setCompared] = useState([]);
+  const [analysis, setAnalysis] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -50,11 +51,13 @@ export default function ComparePage() {
       .then((res) => {
         if (!active) return;
         setCompared(res.schemes || res.comparison || []);
+        setAnalysis(res.analysis || null);
       })
       .catch((err) => {
         if (!active) return;
         setError(err.message || 'Unable to load comparison data.');
         setCompared([]);
+        setAnalysis(null);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -67,7 +70,7 @@ export default function ComparePage() {
   const toggleScheme = (identifier) => {
     setSelectedIds((prev) => {
       if (prev.includes(identifier)) return prev.filter((item) => item !== identifier);
-      if (prev.length >= 3) return [...prev.slice(1), identifier];
+      if (prev.length >= 4) return [...prev.slice(1), identifier];
       return [...prev, identifier];
     });
   };
@@ -137,7 +140,49 @@ export default function ComparePage() {
             Loading verified scheme comparison…
           </div>
         ) : (
-          <SchemeComparisonTable schemes={compared} />
+          <div className="space-y-5">
+            {analysis && (
+              <div className="rounded-3xl border border-[#10243A]/12 bg-white p-6 space-y-4">
+                <h2 className="font-display text-xl text-[#10243A]">Evidence-Backed Comparison Analysis</h2>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="rounded-2xl bg-[#E6F4EF] p-4 space-y-1.5">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#176B52]">Similarities</p>
+                    {analysis.similarities?.length ? (
+                      <ul className="list-disc pl-4 text-xs text-[#1E293B] space-y-1">
+                        {analysis.similarities.map((item, i) => <li key={i}>{item}</li>)}
+                      </ul>
+                    ) : (
+                      <p className="text-xs text-[#607184]">No shared structured attributes recorded.</p>
+                    )}
+                  </div>
+                  <div className="rounded-2xl bg-[#E8F1FA] p-4 space-y-1.5">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#245B9B]">Key Differences</p>
+                    {analysis.differences?.length ? (
+                      <ul className="list-disc pl-4 text-xs text-[#1E293B] space-y-1">
+                        {analysis.differences.map((item, i) => <li key={i}>{item}</li>)}
+                      </ul>
+                    ) : (
+                      <p className="text-xs text-[#607184]">All compared structured attributes match.</p>
+                    )}
+                  </div>
+                </div>
+                {analysis.missing_information && Object.keys(analysis.missing_information).length > 0 && (
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+                    <p className="font-bold mb-1">Missing Source Fields (verify on official portal):</p>
+                    <ul className="list-disc pl-4 space-y-0.5">
+                      {Object.entries(analysis.missing_information).map(([name, fields]) => (
+                        <li key={name}><strong>{name}:</strong> {fields.join(', ')}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {analysis.disclaimer && (
+                  <p className="text-[11px] text-[#607184]">{analysis.disclaimer}</p>
+                )}
+              </div>
+            )}
+            <SchemeComparisonTable schemes={compared} />
+          </div>
         )}
       </div>
     </AppLayout>

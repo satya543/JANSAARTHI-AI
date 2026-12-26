@@ -70,15 +70,15 @@ export default function DashboardPage() {
     <AppLayout>
       <div className="space-y-7">
         {/* Welcome Banner */}
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#173B32]/15 bg-[#173B32] p-6 sm:p-8 text-[#F8F6EF]">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#10243A]/15 bg-gradient-to-r from-[#10243A] via-[#183C5A] to-[#176B52] p-6 sm:p-8 text-white shadow-md">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#B99B5C]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#A9DCC7]">
               {t.nav.workspace}
             </p>
-            <h1 className="font-display mt-1 text-3xl sm:text-4xl text-[#F8F6EF]">
+            <h1 className="font-display mt-1 text-3xl sm:text-4xl text-white">
               {t.dashboard.welcome}
             </h1>
-            <p className="mt-1.5 text-sm text-[#E8E6DC]">
+            <p className="mt-1.5 text-sm text-[#E8F1FA]">
               Namaste, <span className="font-semibold text-white">{displayName}</span>
               {locationParts ? ` • ${locationParts}` : ''}
             </p>
@@ -86,13 +86,13 @@ export default function DashboardPage() {
           <div className="flex flex-wrap gap-2.5">
             <Link
               to="/documents/upload"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20 transition-colors"
             >
-              <FileUp className="h-4 w-4 text-[#B99B5C]" /> {t.dashboard.uploadDoc}
+              <FileUp className="h-4 w-4 text-[#A9DCC7]" /> {t.dashboard.uploadDoc}
             </Link>
             <Link
               to="/assistant"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#B99B5C] px-4 py-2 text-xs font-semibold text-[#173B32] hover:bg-[#cbb077] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#A9DCC7] px-4 py-2 text-xs font-semibold text-[#10243A] hover:bg-white transition-colors"
             >
               <Bot className="h-4 w-4" /> {t.nav.assistant}
             </Link>
@@ -112,7 +112,7 @@ export default function DashboardPage() {
             {[
               { label: 'Vault Documents', value: stats.docs, icon: FileCheck2, to: '/documents/history' },
               { label: 'Indexed Welfare Schemes', value: stats.schemesTotal.toLocaleString(), icon: Compass, to: '/schemes' },
-              { label: 'Application Drafts', value: stats.apps, icon: Activity, to: '/tracker' },
+              { label: 'Application Drafts', value: stats.apps, icon: Activity, to: '/apply' },
               { label: 'Voice & AI Copilot', value: 'EN • HI • TE', icon: Mic, to: '/voice' },
             ].map((card) => {
               const Icon = card.icon;

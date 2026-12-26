@@ -27,7 +27,6 @@ import EligibilityWizardPage from './pages/EligibilityWizardPage';
 import ChecklistPage from './pages/ChecklistPage';
 import SmartApplyPage from './pages/SmartApplyPage';
 import FormAssistantPage from './pages/FormAssistantPage';
-import TrackerPage from './pages/TrackerPage';
 import ComparePage from './pages/ComparePage';
 import ProfileSettingsPage from './pages/ProfileSettingsPage';
 import DocumentHistoryPage from './pages/DocumentHistoryPage';
@@ -146,14 +145,6 @@ export function AppRoutes() {
         }
       />
       <Route
-        path="/tracker"
-        element={
-          <ProtectedRoute>
-            <TrackerPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
         path="/profile"
         element={
           <ProtectedRoute>
@@ -176,8 +167,8 @@ export default function App() {
               position="top-right"
               toastOptions={{
                 style: {
-                  background: '#173A32',
-                  color: '#F7F5ED',
+                  background: '#10243A',
+                  color: '#F5F9FC',
                   borderRadius: '9999px',
                   fontSize: '13px',
                 },

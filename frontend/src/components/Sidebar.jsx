@@ -11,7 +11,6 @@ import {
   ClipboardList,
   FileEdit,
   FileSpreadsheet,
-  Activity,
   GitCompare,
   History,
   Settings,
@@ -53,7 +52,6 @@ export default function Sidebar({ open, onClose }) {
         { to: '/forms', label: 'Form Assistant', icon: FileSpreadsheet },
         { to: '/checklist', label: t.nav.checklist, icon: ClipboardList },
         { to: '/apply', label: t.nav.apply, icon: FileEdit },
-        { to: '/tracker', label: t.nav.tracker, icon: Activity },
       ],
     },
     {
@@ -95,8 +93,8 @@ export default function Sidebar({ open, onClose }) {
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition-all ${
                       isActive
-                        ? 'bg-[#173A32] text-[#F7F5ED] shadow-sm'
-                        : 'text-[#52605B] hover:bg-[#EAE8DF] hover:text-[#173A32]'
+                        ? 'bg-[#10243A] text-white shadow-sm'
+                        : 'text-[#607184] hover:bg-[#E8F1FA] hover:text-[#10243A]'
                     }`
                   }
                 >
