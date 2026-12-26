@@ -1,0 +1,109 @@
+{
+  "title": "JANSAARTHI-AI — Production Observability Dashboard",
+  "uid": "jansaarthi-prod-v6",
+  "tags": ["jansaarthi", "fastapi", "supabase", "ai", "rag", "ocr"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Application Overview — Service Health",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 8, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "jansaarthi_service_up", "legendFormat": "Backend Up" },
+        { "expr": "jansaarthi_database_up", "legendFormat": "Supabase Up" },
+        { "expr": "jansaarthi_ai_service_up", "legendFormat": "AI/RAG Up" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "API Monitoring — Request Rate",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 0 },
+      "targets": [
+        { "expr": "sum by (route) (rate(jansaarthi_http_requests_total[1m]))", "legendFormat": "{{route}}" }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Error Monitoring — HTTP 4xx / 5xx Rate",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 0 },
+      "targets": [
+        { "expr": "sum by (status) (rate(jansaarthi_http_errors_total[1m]))", "legendFormat": "HTTP {{status}}" }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "API Latency (p50 / p95 / p99)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum(rate(jansaarthi_http_request_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p50" },
+        { "expr": "histogram_quantile(0.95, sum(rate(jansaarthi_http_request_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p95" },
+        { "expr": "histogram_quantile(0.99, sum(rate(jansaarthi_http_request_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p99" }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Database Health — Supabase Latency & Errors",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum(rate(jansaarthi_supabase_operation_latency_seconds_bucket[5m])) by (le, table))", "legendFormat": "p95 {{table}}" },
+        { "expr": "sum by (table) (rate(jansaarthi_supabase_errors_total[5m]))", "legendFormat": "errors {{table}}" }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "AI Usage & RAG Performance",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 16 },
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum(rate(jansaarthi_ai_service_latency_seconds_bucket[5m])) by (le, operation))", "legendFormat": "p95 {{operation}}" },
+        { "expr": "sum by (operation, reason) (rate(jansaarthi_ai_service_failures_total[5m]))", "legendFormat": "fail {{operation}} ({{reason}})" }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Token Consumption (Gemini / Embeddings)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 16 },
+      "targets": [
+        { "expr": "sum(rate(jansaarthi_ai_tokens_total[5m])) by (model, type)", "legendFormat": "{{model}} {{type}}" }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Authentication & OTP Monitoring",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 16 },
+      "targets": [
+        { "expr": "sum(rate(jansaarthi_auth_attempts_total[5m])) by (endpoint, status)", "legendFormat": "{{endpoint}} {{status}}" }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "OCR Monitoring — Failures & Processing Duration",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
+      "targets": [
+        { "expr": "sum(rate(jansaarthi_ocr_failures_total[5m]))", "legendFormat": "OCR failures/s" },
+        { "expr": "histogram_quantile(0.95, sum(rate(jansaarthi_document_processing_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p95 doc duration" }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Infrastructure — Process Memory & Eligibility Assessments",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
+      "targets": [
+        { "expr": "process_resident_memory_bytes", "legendFormat": "RSS bytes" },
+        { "expr": "sum(rate(jansaarthi_eligibility_assessments_total[5m])) by (status)", "legendFormat": "elig {{status}}" }
+      ]
+    }
+  ]
+}

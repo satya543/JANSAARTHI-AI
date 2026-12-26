@@ -31,15 +31,22 @@ if (-not (Test-Path (Join-Path $Root "frontend\node_modules"))) {
     Pop-Location
 }
 
-Write-Host "[3/7] Starting Docker Desktop & OCR microservice..." -ForegroundColor Cyan
-& (Join-Path $Root "start-docker.ps1") -TimeoutSeconds 25
+Write-Host "[3/8] Starting Docker Desktop & OCR microservice..." -ForegroundColor Cyan
+& (Join-Path $Root "start-docker.ps1") -TimeoutSeconds 45
 if ($LASTEXITCODE -ne 0) {
     Write-Host "      [WARN] Continuing without OCR container (Docker daemon not ready)." -ForegroundColor Yellow
 }
 
+Write-Host "[4/8] Checking & applying pending Supabase migrations..." -ForegroundColor Cyan
+& $PyExe (Join-Path $Root "scripts\run_migrations.py")
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "      [WARN] Migration runner returned exit code $LASTEXITCODE; continuing with verify_db." -ForegroundColor Yellow
+}
+& $PyExe (Join-Path $Root "scripts\verify_db.py")
+
 $pids = @{}
 
-Write-Host "[4/7] Starting FastAPI Backend (http://127.0.0.1:8000)..." -ForegroundColor Cyan
+Write-Host "[5/8] Starting FastAPI Backend (http://127.0.0.1:8000)..." -ForegroundColor Cyan
 $port8000 = Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue
 if ($port8000) {
     Write-Host "      Port 8000 is already active (PID $($port8000[0].OwningProcess)); reusing running backend." -ForegroundColor Yellow
