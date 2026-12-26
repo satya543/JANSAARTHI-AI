@@ -75,6 +75,12 @@ class SupabaseAuthAdapter:
             )
         except Exception as exc:
             message = str(exc).lower()
+            if "rate limit" in message or "too many" in message:
+                logger.warning("Supabase sign_up email rate limited")
+                raise UnauthorizedError(
+                    "Verification email service is temporarily rate limited. Please use 6-digit OTP verification or try again shortly.",
+                    "email_rate_limit",
+                ) from exc
             if "already" in message or "registered" in message or "409" in message:
                 raise ConflictError(
                     "An account with this email already exists", "email_already_registered"
@@ -83,10 +89,15 @@ class SupabaseAuthAdapter:
             raise UnauthorizedError("Registration failed", "auth_error") from exc
         finally:
             await self._close_client(client)
-        if not response.session or not response.user:
+        if not response.user:
             raise ConflictError(
                 "An account with this email already exists; please log in",
                 "email_already_registered",
+            )
+        if not response.session:
+            raise UnauthorizedError(
+                "Account created. Please verify your email address before signing in.",
+                "email_not_verified",
             )
         return SupabaseAuthResult(
             access_token=response.session.access_token,
@@ -105,7 +116,18 @@ class SupabaseAuthAdapter:
                 {"email": email, "password": password}
             )
         except Exception as exc:
+            msg = str(exc).lower()
             logger.warning("Supabase sign_in failed (%s)", type(exc).__name__)
+            if "email not confirmed" in msg or "not confirmed" in msg:
+                raise UnauthorizedError(
+                    "Please verify your email address before signing in.",
+                    "email_not_verified",
+                ) from exc
+            if "rate limit" in msg or "too many" in msg:
+                raise UnauthorizedError(
+                    "Too many sign-in attempts. Please try again in a minute.",
+                    "email_rate_limit",
+                ) from exc
             raise UnauthorizedError("Invalid email or password", "invalid_credentials") from exc
         finally:
             await self._close_client(client)
@@ -232,3 +254,48 @@ class SupabaseAuthAdapter:
                 )
         finally:
             await self._close_client(admin_client)
+
+    async def create_and_confirm_user_via_admin(
+        self,
+        email: str,
+        password: str,
+        *,
+        metadata: dict[str, Any] | None = None,
+    ) -> SupabaseAuthResult:
+        """Create (or confirm existing unverified) user via Supabase Admin API after OTP verification."""
+        if not self.settings.supabase_url or not self.settings.supabase_service_role_key:
+            raise UnauthorizedError("Supabase Auth is not configured", "auth_not_configured")
+        admin_client = await acreate_client(
+            self.settings.supabase_url,
+            self.settings.supabase_service_role_key,
+        )
+        normalized = email.strip().lower()
+        try:
+            users_resp = await admin_client.auth.admin.list_users()
+            existing = None
+            for usr in getattr(users_resp, "users", users_resp) or []:
+                if str(getattr(usr, "email", "")).strip().lower() == normalized:
+                    existing = usr
+                    break
+            if existing is not None:
+                if getattr(existing, "email_confirmed_at", None):
+                    raise ConflictError(
+                        "An account with this email already exists; please sign in",
+                        "email_already_registered",
+                    )
+                await admin_client.auth.admin.update_user_by_id(
+                    str(existing.id),
+                    {"password": password, "email_confirm": True, "user_metadata": metadata or {}},
+                )
+            else:
+                await admin_client.auth.admin.create_user(
+                    {
+                        "email": normalized,
+                        "password": password,
+                        "email_confirm": True,
+                        "user_metadata": metadata or {},
+                    }
+                )
+        finally:
+            await self._close_client(admin_client)
+        return await self.sign_in(normalized, password)

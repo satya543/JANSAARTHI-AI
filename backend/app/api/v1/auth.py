@@ -201,12 +201,14 @@ async def verify_otp(
     }
     auth_service = AuthService(db, settings, auth_adapter)
     if payload.purpose == "register" and payload.password and payload.full_name:
-        token_data = await auth_service.register(
+        token_data = await auth_service.register_verified_user(
             RegisterRequest(
                 email=payload.email,
                 password=payload.password,
                 full_name=payload.full_name,
                 phone=payload.phone,
+                state=payload.state,
+                preferred_language=payload.preferred_language,
             )
         )
         response.update(token_data)

@@ -327,6 +327,15 @@ class FakeSupabaseAuthAdapter(SupabaseAuthAdapter):
         if normalized in self.accounts:
             self.accounts[normalized]["password"] = new_password
 
+    async def create_and_confirm_user_via_admin(
+        self,
+        email: str,
+        password: str,
+        *,
+        metadata: dict[str, Any] | None = None,
+    ) -> SupabaseAuthResult:
+        return await self.sign_up(email, password, metadata=metadata)
+
     def verify_access_token(self, token: str) -> dict[str, Any]:
         if token in self.revoked_tokens:
             raise UnauthorizedError("Session has been logged out", "invalid_token")

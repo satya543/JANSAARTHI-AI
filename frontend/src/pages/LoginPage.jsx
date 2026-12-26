@@ -4,13 +4,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, ShieldCheck, AlertCircle } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import FormField from '../components/FormField';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { PageTransition } from '../components/animations/MotionPrimitives';
-import authEditorialImg from '../assets/auth-editorial.jpg';
+import { HeroCivicIllustration } from '../components/CivicIllustrations';
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email address'),
@@ -25,6 +25,7 @@ export default function LoginPage() {
   const location = useLocation();
   const from = location.state?.from?.pathname || '/dashboard';
   const [showPassword, setShowPassword] = useState(false);
+  const [authError, setAuthError] = useState(null);
 
   const {
     register,
@@ -40,64 +41,81 @@ export default function LoginPage() {
   });
 
   const onSubmit = async (data) => {
+    setAuthError(null);
     try {
       await login({ email: data.email.trim(), password: data.password });
       toast.success('Welcome back to JANSAARTHI-AI');
       navigate(from, { replace: true });
     } catch (err) {
-      toast.error(err.message || 'Invalid email or password.');
+      const msg = err.message || 'Invalid email or password.';
+      setAuthError({ message: msg, code: err.errorCode });
+      toast.error(msg);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#070B0E] text-[#F1F5F9]">
+    <div className="min-h-screen flex flex-col bg-[#F8F6EF] text-[#202C28]">
       <Navbar />
       <PageTransition className="flex-1 grid lg:grid-cols-12">
-        <div className="relative hidden lg:flex lg:col-span-6 flex-col justify-between bg-[#0D1418] bg-ambient-glow p-12 border-r border-white/10">
-          <div className="space-y-3">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#10B981]">
-              {t.nav.workspace}
-            </p>
-            <h2 className="font-display text-5xl font-bold leading-[0.98] text-[#F1F5F9]">
-              Your Documents.
-              <br />
-              Your Schemes.
-              <br />
-              One Intelligent Vault.
+        <div className="relative hidden lg:flex lg:col-span-6 flex-col justify-between bg-[#173B32] p-12 text-[#F8F6EF]">
+          <div className="space-y-4">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#B99B5C]/40 bg-[#245B4A] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#B99B5C]">
+              <ShieldCheck className="h-3.5 w-3.5" /> {t.nav.workspace}
+            </span>
+            <h2 className="font-display text-5xl leading-[1.06] text-[#F8F6EF]">
+              Your Documents.<br />
+              <span className="italic text-[#E2EBDD]">Your Schemes.</span><br />
+              One Private Vault.
             </h2>
+            <p className="max-w-md text-sm leading-relaxed text-[#E2EBDD]/85">
+              Sign in with your verified citizen account to access 10,494+ indexed welfare schemes,
+              multilingual AI assistance, and secure document storage.
+            </p>
           </div>
 
-          <div className="my-8 overflow-hidden rounded-[2rem] border border-white/15 bg-[#121B20] p-2.5 shadow-2xl">
-            <img
-              src={authEditorialImg}
-              alt="Minimalist citizen workspace"
-              className="h-80 w-full rounded-[1.5rem] object-cover"
-            />
+          <div className="my-6 rounded-3xl bg-[#F8F6EF]/95 p-6 shadow-xl">
+            <HeroCivicIllustration />
           </div>
 
-          <p className="font-editorial italic text-xl text-[#F59E0B]">
-            {t.footer.quote}
-          </p>
+          <p className="font-editorial italic text-lg text-[#B99B5C]">{t.footer.quote}</p>
         </div>
 
-        <div className="lg:col-span-6 flex items-center justify-center p-6 sm:p-12 bg-[#070B0E]">
-          <div className="w-full max-w-md space-y-8 rounded-3xl border border-white/10 bg-[#121B20] p-7 sm:p-10 shadow-2xl">
+        <div className="lg:col-span-6 flex items-center justify-center p-6 sm:p-12 bg-[#F8F6EF]">
+          <div className="w-full max-w-md space-y-7 rounded-3xl border border-[#173B32]/14 bg-white p-7 sm:p-10 shadow-sm">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#10B981]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#245B4A]">
                 {t.auth.welcomeBack}
               </p>
-              <h1 className="font-display mt-2 text-3xl font-bold text-[#F1F5F9] sm:text-4xl">
+              <h1 className="font-display mt-1.5 text-3xl text-[#173B32] sm:text-4xl">
                 {t.auth.signInTitle}
               </h1>
-              <p className="mt-1.5 text-sm text-[#94A3B8]">{t.auth.signInDesc}</p>
+              <p className="mt-1.5 text-sm text-[#52605B]">{t.auth.signInDesc}</p>
             </div>
+
+            {authError && (
+              <div
+                className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800"
+                role="alert"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-red-600" />
+                <div className="space-y-1">
+                  <p className="font-semibold">{authError.message}</p>
+                  {authError.code === 'email_not_verified' && (
+                    <Link to="/verify-otp" className="underline font-bold text-[#173B32]">
+                      Verify your email with a 6-digit OTP →
+                    </Link>
+                  )}
+                </div>
+              </div>
+            )}
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
               <FormField label={t.auth.emailLabel} error={errors.email?.message} required>
                 <input
                   type="email"
+                  autoComplete="email"
                   {...register('email')}
-                  className="w-full rounded-xl border border-white/15 bg-[#0D1418] px-4 py-3 text-sm text-[#F1F5F9] placeholder:text-[#94A3B8]/50 focus:border-[#10B981] focus:outline-none"
+                  className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-4 py-3 text-sm text-[#202C28] placeholder:text-[#52605B]/60 focus:border-[#173B32] focus:bg-white focus:outline-none transition-colors"
                   placeholder="citizen@example.in"
                 />
               </FormField>
@@ -106,14 +124,15 @@ export default function LoginPage() {
                 <div className="relative">
                   <input
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
                     {...register('password')}
-                    className="w-full rounded-xl border border-white/15 bg-[#0D1418] px-4 py-3 pr-11 text-sm text-[#F1F5F9] focus:border-[#10B981] focus:outline-none"
+                    className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-4 py-3 pr-11 text-sm text-[#202C28] placeholder:text-[#52605B]/60 focus:border-[#173B32] focus:bg-white focus:outline-none transition-colors"
                     placeholder="••••••••"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-3 text-[#94A3B8] hover:text-[#10B981]"
+                    className="absolute right-3 top-3 text-[#52605B] hover:text-[#173B32]"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -122,15 +141,15 @@ export default function LoginPage() {
               </FormField>
 
               <div className="flex items-center justify-between text-xs">
-                <label className="inline-flex items-center gap-2 text-[#94A3B8] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-[#52605B] cursor-pointer">
                   <input
                     type="checkbox"
                     {...register('rememberMe')}
-                    className="rounded border-white/20 accent-[#10B981]"
+                    className="rounded border-[#173B32]/30 accent-[#173B32]"
                   />
                   <span>{t.auth.rememberMe}</span>
                 </label>
-                <Link to="/forgot-password" className="font-semibold text-[#10B981] hover:underline">
+                <Link to="/forgot-password" className="font-semibold text-[#245B4A] hover:underline">
                   {t.auth.forgotPassword}
                 </Link>
               </div>
@@ -138,16 +157,17 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#10B981] py-3.5 text-sm font-bold text-[#070B0E] hover:bg-[#34D399] disabled:opacity-60 transition-colors"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#173B32] py-3.5 text-sm font-semibold text-[#F8F6EF] shadow-sm hover:bg-[#245B4A] disabled:opacity-60 transition-colors"
               >
-                {isSubmitting ? t.auth.signingIn : t.auth.signInBtn}
+                <Lock className="h-4 w-4" />
+                <span>{isSubmitting ? t.auth.signingIn : t.auth.signInBtn}</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
             </form>
 
-            <p className="border-t border-white/10 pt-5 text-center text-xs text-[#94A3B8]">
+            <p className="border-t border-[#173B32]/10 pt-5 text-center text-xs text-[#52605B]">
               {t.auth.noAccount}{' '}
-              <Link to="/register" className="font-bold text-[#10B981] hover:underline">
+              <Link to="/register" className="font-bold text-[#173B32] hover:underline">
                 {t.auth.createAccountLink}
               </Link>
             </p>

@@ -92,8 +92,8 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
     fireEvent.change(screen.getByPlaceholderText(/\+91 98765 43210/i), {
       target: { value: '9876543210' },
     });
-    fireEvent.change(screen.getByPlaceholderText(/Minimum 6 characters/i), {
-      target: { value: 'secret123' },
+    fireEvent.change(screen.getByPlaceholderText(/Min 8 chars, letter \+ digit/i), {
+      target: { value: 'Secret123' },
     });
     fireEvent.change(screen.getByPlaceholderText(/Re-enter password/i), {
       target: { value: 'mismatch123' },

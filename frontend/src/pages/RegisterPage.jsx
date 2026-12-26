@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Eye, EyeOff, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, CheckCircle2, ArrowRight, AlertCircle, ShieldCheck } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import FormField from '../components/FormField';
 import { useAuth } from '../context/AuthContext';
@@ -19,8 +19,12 @@ const registerSchema = z
     phone: z.string().min(10, 'Enter a valid 10-digit mobile number'),
     state: z.string().min(2, 'Select your state'),
     preferredLanguage: z.enum(['en', 'hi', 'te']),
-    password: z.string().min(6, 'Password must be at least 6 characters'),
-    confirmPassword: z.string().min(6, 'Please confirm your password'),
+    password: z
+      .string()
+      .min(8, 'Password must be at least 8 characters')
+      .regex(/[A-Za-z]/, 'Password must contain at least one letter')
+      .regex(/\d/, 'Password must contain at least one number'),
+    confirmPassword: z.string().min(8, 'Please confirm your password'),
     termsAccepted: z.literal(true, {
       errorMap: () => ({ message: 'Please accept the citizen terms & privacy notice' }),
     }),
@@ -30,15 +34,25 @@ const registerSchema = z
     path: ['confirmPassword'],
   });
 
+function getPasswordStrength(pw = '') {
+  let score = 0;
+  if (pw.length >= 8) score += 1;
+  if (/[A-Za-z]/.test(pw) && /\d/.test(pw)) score += 1;
+  if (/[^A-Za-z0-9]/.test(pw) || pw.length >= 12) score += 1;
+  return score;
+}
+
 export default function RegisterPage() {
   const { register: registerUser } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(registerSchema),
@@ -49,85 +63,104 @@ export default function RegisterPage() {
     },
   });
 
+  const pwValue = watch('password', '');
+  const strength = getPasswordStrength(pwValue);
+
   const onSubmit = async (data) => {
+    setSubmitError('');
     try {
       await registerUser({
-        fullName: data.fullName,
-        email: data.email,
-        phone: data.phone,
+        full_name: data.fullName.trim(),
+        email: data.email.trim(),
+        phone: data.phone.trim(),
         state: data.state,
-        preferredLanguage: data.preferredLanguage,
+        preferred_language: data.preferredLanguage,
         password: data.password,
       });
       toast.success('Citizen account created!');
       navigate('/dashboard');
     } catch (err) {
-      toast.error(err.message || 'Registration failed');
+      const msg = err.message || 'Registration failed. Please check your details and try again.';
+      setSubmitError(msg);
+      toast.error(msg);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#070B0E] text-[#F1F5F9]">
+    <div className="min-h-screen flex flex-col bg-[#F8F6EF] text-[#202C28]">
       <Navbar />
-      <PageTransition className="flex-1 mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+      <PageTransition className="flex-1 mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-5 space-y-6 lg:pt-6">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#10B981]">
-              {t.nav.workspace}
-            </p>
-            <h1 className="font-display text-4xl font-bold leading-[0.98] text-[#F1F5F9] sm:text-5xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#173B32]/20 bg-[#E2EBDD] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#173B32]">
+              <ShieldCheck className="h-3.5 w-3.5" /> {t.nav.workspace}
+            </span>
+            <h1 className="font-display text-4xl leading-[1.06] text-[#173B32] sm:text-5xl">
               {t.auth.registerTitle}
             </h1>
-            <p className="text-sm leading-relaxed text-[#94A3B8]">{t.auth.registerDesc}</p>
-            <ul className="space-y-3 pt-2 text-xs font-medium text-[#F1F5F9]">
+            <p className="text-sm leading-relaxed text-[#52605B]">{t.auth.registerDesc}</p>
+            <ul className="space-y-3 pt-2 text-xs font-medium text-[#202C28]">
               {[
-                'OCR document extraction & organized history',
-                'Personalized scheme checklists',
-                'Smart pre-filled application drafts',
-                'Direct links to official .gov.in portals',
+                'Private encrypted Document Vault with OCR (EN / HI / TE)',
+                'Personalized Central & State scheme discovery',
+                'Deterministic eligibility checks with source citations',
+                'Smart application drafts & document checklists',
               ].map((item) => (
                 <li key={item} className="flex items-center gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#10B981] shrink-0" />
+                  <CheckCircle2 className="h-4 w-4 text-[#278567] shrink-0" />
                   <span>{item}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="lg:col-span-7 rounded-3xl border border-white/10 bg-[#121B20] p-6 sm:p-10 shadow-2xl">
+          <div className="lg:col-span-7 rounded-3xl border border-[#173B32]/14 bg-white p-6 sm:p-10 shadow-sm">
+            {submitError && (
+              <div
+                className="mb-5 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800"
+                role="alert"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-red-600" />
+                <span>{submitError}</span>
+              </div>
+            )}
+
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField label={t.auth.fullName} error={errors.fullName?.message} required>
                   <input
                     type="text"
+                    autoComplete="name"
                     {...register('fullName')}
                     placeholder="Ramesh Kumar Reddy"
-                    className="w-full rounded-xl border border-white/15 bg-[#0D1418] px-3.5 py-2.5 text-sm text-[#F1F5F9] focus:border-[#10B981] focus:outline-none"
+                    className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#202C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
                   />
                 </FormField>
 
                 <FormField label={t.auth.emailLabel} error={errors.email?.message} required>
                   <input
                     type="email"
+                    autoComplete="email"
                     {...register('email')}
                     placeholder="name@example.in"
-                    className="w-full rounded-xl border border-white/15 bg-[#0D1418] px-3.5 py-2.5 text-sm text-[#F1F5F9] focus:border-[#10B981] focus:outline-none"
+                    className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#202C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
                   />
                 </FormField>
 
                 <FormField label={t.auth.mobile} error={errors.phone?.message} required>
                   <input
                     type="tel"
+                    autoComplete="tel"
                     {...register('phone')}
                     placeholder="+91 98765 43210"
-                    className="w-full rounded-xl border border-white/15 bg-[#0D1418] px-3.5 py-2.5 text-sm text-[#F1F5F9] focus:border-[#10B981] focus:outline-none"
+                    className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#202C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
                   />
                 </FormField>
 
                 <FormField label={t.auth.state} error={errors.state?.message} required>
                   <select
                     {...register('state')}
-                    className="w-full rounded-xl border border-white/15 bg-[#0D1418] px-3.5 py-2.5 text-sm text-[#F1F5F9] focus:border-[#10B981] focus:outline-none"
+                    className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#202C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
                   >
                     {INDIAN_STATES.map((st) => (
                       <option key={st} value={st}>
@@ -141,7 +174,7 @@ export default function RegisterPage() {
               <FormField label={t.auth.preferredLang} error={errors.preferredLanguage?.message} required>
                 <select
                   {...register('preferredLanguage')}
-                  className="w-full rounded-xl border border-white/15 bg-[#0D1418] px-3.5 py-2.5 text-sm text-[#F1F5F9] focus:border-[#10B981] focus:outline-none"
+                  className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#202C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
                 >
                   <option value="en">English</option>
                   <option value="hi">हिन्दी (Hindi)</option>
@@ -154,56 +187,76 @@ export default function RegisterPage() {
                   <div className="relative">
                     <input
                       type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
                       {...register('password')}
-                      placeholder="Minimum 6 characters"
-                      className="w-full rounded-xl border border-white/15 bg-[#0D1418] px-3.5 py-2.5 pr-10 text-sm text-[#F1F5F9] focus:border-[#10B981] focus:outline-none"
+                      placeholder="Min 8 chars, letter + digit"
+                      className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 pr-10 text-sm text-[#202C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-3 top-2.5 text-[#94A3B8]"
+                      className="absolute right-3 top-2.5 text-[#52605B]"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
+                  {pwValue && (
+                    <div className="mt-1.5 flex items-center gap-1.5">
+                      {[1, 2, 3].map((lvl) => (
+                        <span
+                          key={lvl}
+                          className={`h-1 flex-1 rounded-full ${
+                            strength >= lvl
+                              ? strength === 3
+                                ? 'bg-[#278567]'
+                                : strength === 2
+                                  ? 'bg-[#B99B5C]'
+                                  : 'bg-red-400'
+                              : 'bg-[#EEECE3]'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  )}
                 </FormField>
 
                 <FormField label={t.auth.confirmPassword} error={errors.confirmPassword?.message} required>
                   <input
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
                     {...register('confirmPassword')}
                     placeholder="Re-enter password"
-                    className="w-full rounded-xl border border-white/15 bg-[#0D1418] px-3.5 py-2.5 text-sm text-[#F1F5F9] focus:border-[#10B981] focus:outline-none"
+                    className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#202C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
                   />
                 </FormField>
               </div>
 
-              <label className="flex items-start gap-2.5 pt-1 text-xs text-[#94A3B8] cursor-pointer">
+              <label className="flex items-start gap-2.5 pt-1 text-xs text-[#52605B] cursor-pointer">
                 <input
                   type="checkbox"
                   {...register('termsAccepted')}
-                  className="mt-0.5 rounded border-white/20 accent-[#10B981]"
+                  className="mt-0.5 rounded border-[#173B32]/30 accent-[#173B32]"
                 />
                 <span>{t.auth.acceptTerms}</span>
               </label>
               {errors.termsAccepted && (
-                <p className="text-xs font-medium text-[#EF4444]">{errors.termsAccepted.message}</p>
+                <p className="text-xs font-medium text-red-600">{errors.termsAccepted.message}</p>
               )}
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#10B981] py-3.5 text-sm font-bold text-[#070B0E] hover:bg-[#34D399] disabled:opacity-60 transition-colors"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#173B32] py-3.5 text-sm font-semibold text-[#F8F6EF] hover:bg-[#245B4A] disabled:opacity-60 transition-colors"
               >
                 {isSubmitting ? t.auth.creatingAccount : t.auth.createAccountBtn}
                 <ArrowRight className="h-4 w-4" />
               </button>
             </form>
 
-            <p className="mt-5 border-t border-white/10 pt-4 text-center text-xs text-[#94A3B8]">
+            <p className="mt-5 border-t border-[#173B32]/10 pt-4 text-center text-xs text-[#52605B]">
               {t.auth.haveAccount}{' '}
-              <Link to="/login" className="font-bold text-[#10B981] hover:underline">
+              <Link to="/login" className="font-bold text-[#173B32] hover:underline">
                 {t.nav.login}
               </Link>
             </p>

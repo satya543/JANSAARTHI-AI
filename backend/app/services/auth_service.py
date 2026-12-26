@@ -57,6 +57,10 @@ class AuthService:
                 "created_at": now,
                 "updated_at": now,
             }
+            if payload.state:
+                profile_doc["state"] = payload.state
+            if payload.preferred_language:
+                profile_doc["preferred_language"] = payload.preferred_language
             try:
                 profile = await self.users.create(
                     {
@@ -110,6 +114,41 @@ class AuthService:
         profile.setdefault("is_active", True)
         if not profile.get("is_active", True):
             raise ForbiddenError("This account has been deactivated", "account_inactive")
+        return self._token_response(result.access_token, result.expires_in, profile)
+
+    async def register_verified_user(self, payload: RegisterRequest) -> dict[str, Any]:
+        """Register & confirm a citizen account via Admin API ONLY after OTP verification."""
+        email = str(payload.email).strip().lower()
+        metadata = {"full_name": payload.full_name.strip(), "phone": payload.phone}
+        if hasattr(self.auth, "create_and_confirm_user_via_admin"):
+            result = await self.auth.create_and_confirm_user_via_admin(email, payload.password, metadata=metadata)
+        else:
+            result = await self.auth.sign_up(email, payload.password, metadata=metadata)
+        now = utcnow()
+        profile = await self.users.find_by_id(result.user_id)
+        profile_doc: dict[str, Any] = {
+            "id": result.user_id,
+            "email": email,
+            "full_name": payload.full_name.strip(),
+            "phone": payload.phone,
+            "created_at": now,
+            "updated_at": now,
+        }
+        if payload.state:
+            profile_doc["state"] = payload.state
+        if payload.preferred_language:
+            profile_doc["preferred_language"] = payload.preferred_language
+        if profile is None:
+            try:
+                profile = await self.users.create({**profile_doc, "role": UserRole.citizen.value, "is_active": True})
+            except Exception:  # noqa: BLE001
+                profile = await self.users.create(profile_doc)
+        else:
+            updates = {k: v for k, v in profile_doc.items() if k not in {"id", "created_at"} and v is not None}
+            updated = await self.users.update(result.user_id, updates)
+            profile = updated or profile
+        profile.setdefault("role", UserRole.citizen.value)
+        profile.setdefault("is_active", True)
         return self._token_response(result.access_token, result.expires_in, profile)
 
     async def logout(self, access_token: str) -> dict[str, Any]:
