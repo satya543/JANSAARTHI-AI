@@ -85,7 +85,12 @@ class Settings(BaseSettings):
 
     # CORS
     cors_allow_origins: Annotated[list[str], NoDecode] = Field(
-        default_factory=lambda: ["http://localhost:3000", "http://localhost:5173"]
+        default_factory=lambda: [
+            "http://localhost:3000",
+            "http://localhost:5173",
+            "http://127.0.0.1:3000",
+            "http://127.0.0.1:5173",
+        ]
     )
     cors_allow_credentials: bool = True
     cors_allow_methods: Annotated[list[str], NoDecode] = Field(

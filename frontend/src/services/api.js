@@ -12,11 +12,45 @@ export const apiClient = axios.create({
   },
 });
 
+const PUBLIC_AUTH_PATHS = ['/auth/login', '/auth/register', '/auth/otp/', '/auth/forgot-password', '/auth/reset-password', '/admin/auth/login'];
+
+function isPublicAuthPath(url = '') {
+  return PUBLIC_AUTH_PATHS.some((p) => url.startsWith(p));
+}
+
+function classifyApiError(error) {
+  const status = error.response?.status;
+  const data = error.response?.data || {};
+  const detail = typeof data.detail === 'string'
+    ? data.detail
+    : Array.isArray(data.detail)
+      ? data.detail.map((d) => d.msg || '').filter(Boolean).join('. ')
+      : null;
+  const code = data.error_code;
+
+  if (status === 401) {
+    if (code === 'invalid_credentials') return 'Invalid email or password.';
+    if (code === 'otp_expired') return 'Your verification code has expired. Please request a new one.';
+    if (code === 'invalid_otp') return 'Invalid verification code. Please check all 6 digits.';
+    if (code === 'otp_max_attempts') return 'Maximum verification attempts exceeded. Please request a new code.';
+    if (code === 'token_expired') return 'Your session has expired. Please sign in again.';
+    if (code === 'email_not_verified') return 'Email verification is required before signing in.';
+    return detail || 'Authentication required. Please sign in again.';
+  }
+  if (status === 403) return detail || 'Access denied. You do not have permission for this action.';
+  if (status === 429) return detail || 'Too many attempts. Please wait a moment and try again.';
+  if (status === 503) return 'Authentication service is temporarily unavailable. Please try again shortly.';
+  return detail || data.error?.message || data.message || error.message || 'An unexpected network error occurred.';
+}
+
 apiClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('jansaarthi_token');
-    if (token) {
+    const url = config.url || '';
+    if (token && token !== 'undefined' && token !== 'null' && !isPublicAuthPath(url)) {
       config.headers.Authorization = `Bearer ${token}`;
+    } else if (config.headers?.Authorization && isPublicAuthPath(url)) {
+      delete config.headers.Authorization;
     }
     return config;
   },
@@ -26,20 +60,21 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response.data,
   (error) => {
-    if (error.response?.status === 401) {
+    const status = error.response?.status;
+    const url = error.config?.url || '';
+    if (status === 401 && !isPublicAuthPath(url)) {
       localStorage.removeItem('jansaarthi_token');
       localStorage.removeItem('jansaarthi_user');
     }
-    const message =
-      error.response?.data?.error?.message ||
-      error.response?.data?.message ||
-      error.message ||
-      'An unexpected network error occurred.';
+    const message = classifyApiError(error);
     reportApiFailure({
-      url: error.config?.url || 'unknown',
-      status: error.response?.status || 0,
+      url: url || 'unknown',
+      status: status || 0,
       message,
     });
-    return Promise.reject(new Error(message));
+    const enriched = new Error(message);
+    enriched.status = status;
+    enriched.errorCode = error.response?.data?.error_code;
+    return Promise.reject(enriched);
   }
 );

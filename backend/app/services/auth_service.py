@@ -49,18 +49,26 @@ class AuthService:
         profile = await self.users.find_by_id(result.user_id)
         if profile is None:
             # Trigger may not be installed yet in a fresh/dev Supabase project.
-            profile = await self.users.create(
-                {
-                    "id": result.user_id,
-                    "email": email,
-                    "full_name": payload.full_name.strip(),
-                    "phone": payload.phone,
-                    "role": UserRole.citizen.value,
-                    "is_active": True,
-                    "created_at": now,
-                    "updated_at": now,
-                }
-            )
+            profile_doc: dict[str, Any] = {
+                "id": result.user_id,
+                "email": email,
+                "full_name": payload.full_name.strip(),
+                "phone": payload.phone,
+                "created_at": now,
+                "updated_at": now,
+            }
+            try:
+                profile = await self.users.create(
+                    {
+                        **profile_doc,
+                        "role": UserRole.citizen.value,
+                        "is_active": True,
+                    }
+                )
+            except Exception:  # noqa: BLE001 - live public.profiles omits role/is_active
+                profile = await self.users.create(profile_doc)
+                profile.setdefault("role", UserRole.citizen.value)
+                profile.setdefault("is_active", True)
         else:
             updates: dict[str, Any] = {"updated_at": now}
             if payload.full_name.strip() and profile.get("full_name") != payload.full_name.strip():
@@ -69,6 +77,8 @@ class AuthService:
                 updates["phone"] = payload.phone
             updated = await self.users.update(result.user_id, updates)
             profile = updated or profile
+        profile.setdefault("role", UserRole.citizen.value)
+        profile.setdefault("is_active", True)
         return self._token_response(result.access_token, result.expires_in, profile)
 
     async def login(self, payload: LoginRequest) -> dict[str, Any]:
@@ -76,18 +86,28 @@ class AuthService:
         result = await self.auth.sign_in(email, payload.password)
         profile = await self.users.find_by_id(result.user_id)
         if profile is None:
-            profile = await self.users.create(
-                {
-                    "id": result.user_id,
-                    "email": email,
-                    "full_name": result.user_metadata.get("full_name", email.split("@")[0]),
-                    "phone": result.user_metadata.get("phone"),
-                    "role": UserRole.citizen.value,
-                    "is_active": True,
-                    "created_at": utcnow(),
-                    "updated_at": utcnow(),
-                }
-            )
+            profile_doc: dict[str, Any] = {
+                "id": result.user_id,
+                "email": email,
+                "full_name": result.user_metadata.get("full_name", email.split("@")[0]),
+                "phone": result.user_metadata.get("phone"),
+                "created_at": utcnow(),
+                "updated_at": utcnow(),
+            }
+            try:
+                profile = await self.users.create(
+                    {
+                        **profile_doc,
+                        "role": UserRole.citizen.value,
+                        "is_active": True,
+                    }
+                )
+            except Exception:  # noqa: BLE001 - live public.profiles omits role/is_active
+                profile = await self.users.create(profile_doc)
+                profile.setdefault("role", UserRole.citizen.value)
+                profile.setdefault("is_active", True)
+        profile.setdefault("role", UserRole.citizen.value)
+        profile.setdefault("is_active", True)
         if not profile.get("is_active", True):
             raise ForbiddenError("This account has been deactivated", "account_inactive")
         return self._token_response(result.access_token, result.expires_in, profile)

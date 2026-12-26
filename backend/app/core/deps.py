@@ -65,6 +65,8 @@ async def get_current_user(
 
     if user is None:
         raise UnauthorizedError("User account no longer exists", "user_not_found")
+    user.setdefault("role", UserRole.citizen.value)
+    user.setdefault("is_active", True)
     if not user.get("is_active", True):
         raise UnauthorizedError("User account is inactive", "user_inactive")
     return public_user(user)

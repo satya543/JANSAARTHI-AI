@@ -33,19 +33,19 @@ export default function LoginPage() {
   } = useForm({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: 'ramesh.citizen@example.in',
-      password: 'password123',
+      email: '',
+      password: '',
       rememberMe: true,
     },
   });
 
   const onSubmit = async (data) => {
     try {
-      await login({ email: data.email, password: data.password });
+      await login({ email: data.email.trim(), password: data.password });
       toast.success('Welcome back to JANSAARTHI-AI');
       navigate(from, { replace: true });
     } catch (err) {
-      toast.error(err.message || 'Sign in failed');
+      toast.error(err.message || 'Invalid email or password.');
     }
   };
 

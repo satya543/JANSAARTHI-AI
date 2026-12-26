@@ -435,7 +435,8 @@ class SupabaseGateway:
     def __getitem__(self, table_name: str) -> SupabaseTable:
         if table_name not in ALLOWED_TABLES:
             raise BadRequestError("Invalid table", "invalid_table")
-        return SupabaseTable(self.manager, table_name, owner_id=self.owner_id)
+        resolved_table = TABLE_ALIASES.get(table_name, table_name)
+        return SupabaseTable(self.manager, resolved_table, owner_id=self.owner_id)
 
     def scoped(self, owner_id: str) -> SupabaseGateway:
         """Return a gateway that forces ``user_id = owner_id`` on owned tables."""
@@ -465,9 +466,15 @@ class SupabaseGateway:
             yield conn
 
 
+TABLE_ALIASES: dict[str, str] = {
+    "users": "profiles",
+    "document_checklists": "checklists",
+}
+
 ALLOWED_TABLES = frozenset(
     {
         "users",
+        "profiles",
         "documents",
         "document_versions",
         "schemes",
@@ -477,6 +484,14 @@ ALLOWED_TABLES = frozenset(
         "chat_sessions",
         "chat_messages",
         "document_checklists",
+        "checklists",
         "notifications",
+        "auth_otps",
+        "rate_limit_buckets",
+        "user_preferences",
+        "form_extractions",
+        "ai_usage_logs",
+        "monitoring_alerts",
+        "admin_audit_logs",
     }
 )

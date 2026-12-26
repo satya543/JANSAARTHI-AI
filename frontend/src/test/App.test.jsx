@@ -73,6 +73,7 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
     });
 
     fireEvent.change(emailInput, { target: { value: 'ramesh.citizen@example.in' } });
+    fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'password123' } });
     fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
 
     await waitFor(() => {

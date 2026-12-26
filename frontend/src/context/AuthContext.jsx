@@ -3,79 +3,133 @@ import { authService } from '../services/domainServices';
 
 const AuthContext = createContext(null);
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
+export const AUTH_STATUS = {
+  INITIALIZING: 'INITIALIZING',
+  UNAUTHENTICATED: 'UNAUTHENTICATED',
+  AUTHENTICATED: 'AUTHENTICATED',
+  EMAIL_VERIFICATION_REQUIRED: 'EMAIL_VERIFICATION_REQUIRED',
+  SESSION_EXPIRED: 'SESSION_EXPIRED',
+  ERROR: 'ERROR',
+};
+
+function readStoredToken() {
+  const raw = localStorage.getItem('jansaarthi_token');
+  if (!raw || raw === 'undefined' || raw === 'null') return null;
+  return raw;
+}
+
+function readStoredUser() {
+  try {
     const saved = localStorage.getItem('jansaarthi_user');
-    return saved ? JSON.parse(saved) : null;
+    if (!saved || saved === 'undefined' || saved === 'null') return null;
+    return JSON.parse(saved);
+  } catch {
+    return null;
+  }
+}
+
+function extractSession(res) {
+  const accessToken = res?.access_token || res?.token || null;
+  const userObj = res?.user || (res?.id && res?.email ? res : null);
+  return { accessToken, userObj };
+}
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(() => readStoredUser());
+  const [token, setToken] = useState(() => readStoredToken());
+  const [authStatus, setAuthStatus] = useState(() => {
+    const t = readStoredToken();
+    const u = readStoredUser();
+    if (t && u) return AUTH_STATUS.AUTHENTICATED;
+    if (t && !u) return AUTH_STATUS.INITIALIZING;
+    return AUTH_STATUS.UNAUTHENTICATED;
   });
-  const [token, setToken] = useState(() => localStorage.getItem('jansaarthi_token'));
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => Boolean(readStoredToken() && !readStoredUser()));
 
   useEffect(() => {
+    let active = true;
     if (token && !user) {
       setLoading(true);
+      setAuthStatus(AUTH_STATUS.INITIALIZING);
       authService
         .getMe()
         .then((res) => {
-          setUser(res.user);
-          localStorage.setItem('jansaarthi_user', JSON.stringify(res.user));
+          if (!active) return;
+          const { userObj } = extractSession(res);
+          if (!userObj) throw new Error('Invalid profile response');
+          setUser(userObj);
+          setAuthStatus(AUTH_STATUS.AUTHENTICATED);
+          localStorage.setItem('jansaarthi_user', JSON.stringify(userObj));
         })
         .catch(() => {
+          if (!active) return;
           localStorage.removeItem('jansaarthi_token');
           localStorage.removeItem('jansaarthi_user');
           setToken(null);
+          setUser(null);
+          setAuthStatus(AUTH_STATUS.SESSION_EXPIRED);
         })
-        .finally(() => setLoading(false));
+        .finally(() => {
+          if (active) setLoading(false);
+        });
     }
+    return () => {
+      active = false;
+    };
   }, [token, user]);
+
+  const persistSession = (accessToken, userObj) => {
+    if (!accessToken || !userObj) {
+      throw new Error('Authentication did not return a valid session.');
+    }
+    setToken(accessToken);
+    setUser(userObj);
+    setAuthStatus(AUTH_STATUS.AUTHENTICATED);
+    localStorage.setItem('jansaarthi_token', accessToken);
+    localStorage.setItem('jansaarthi_user', JSON.stringify(userObj));
+    return userObj;
+  };
 
   const login = async (credentials) => {
     const res = await authService.login(credentials);
-    setToken(res.token);
-    setUser(res.user);
-    localStorage.setItem('jansaarthi_token', res.token);
-    localStorage.setItem('jansaarthi_user', JSON.stringify(res.user));
-    return res.user;
+    const { accessToken, userObj } = extractSession(res);
+    return persistSession(accessToken, userObj);
   };
 
   const register = async (payload) => {
-    const res = await authService.register(payload);
-    setToken(res.token);
-    setUser(res.user);
-    localStorage.setItem('jansaarthi_token', res.token);
-    localStorage.setItem('jansaarthi_user', JSON.stringify(res.user));
-    return res.user;
+    const normalized = {
+      email: payload.email,
+      password: payload.password,
+      full_name: payload.full_name || payload.fullName,
+      phone: payload.phone,
+    };
+    const res = await authService.register(normalized);
+    const { accessToken, userObj } = extractSession(res);
+    return persistSession(accessToken, userObj);
   };
 
-  const completeOtpAuth = (authToken, authUser) => {
-    setToken(authToken);
-    setUser(authUser);
-    localStorage.setItem('jansaarthi_token', authToken);
-    localStorage.setItem('jansaarthi_user', JSON.stringify(authUser));
-    return authUser;
-  };
+  const completeOtpAuth = (authToken, authUser) => persistSession(authToken, authUser);
 
   const adminLogin = async (credentials) => {
     const res = await authService.adminLogin(credentials);
-    const tok = res.access_token || res.token;
-    const usr = res.user;
-    setToken(tok);
-    setUser(usr);
-    localStorage.setItem('jansaarthi_token', tok);
-    localStorage.setItem('jansaarthi_user', JSON.stringify(usr));
-    return usr;
+    const { accessToken, userObj } = extractSession(res);
+    return persistSession(accessToken, userObj);
   };
 
   const updateUserProfile = async (payload) => {
     const res = await authService.updateProfile(payload);
-    setUser(res.user);
-    localStorage.setItem('jansaarthi_user', JSON.stringify(res.user));
-    return res.user;
+    const { userObj } = extractSession(res);
+    if (userObj) {
+      setUser(userObj);
+      localStorage.setItem('jansaarthi_user', JSON.stringify(userObj));
+    }
+    return userObj;
   };
 
   const logout = () => {
     setToken(null);
     setUser(null);
+    setAuthStatus(AUTH_STATUS.UNAUTHENTICATED);
     localStorage.removeItem('jansaarthi_token');
     localStorage.removeItem('jansaarthi_user');
   };
@@ -85,7 +139,8 @@ export function AuthProvider({ children }) {
       value={{
         user,
         token,
-        isAuthenticated: Boolean(token && user),
+        authStatus,
+        isAuthenticated: Boolean(token && user && authStatus === AUTH_STATUS.AUTHENTICATED),
         loading,
         login,
         register,
