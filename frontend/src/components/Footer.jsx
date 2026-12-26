@@ -6,77 +6,73 @@ export default function Footer() {
   const { t } = useLanguage();
 
   return (
-    <footer className="border-t border-white/10 bg-[#070B0E] text-[#F1F5F9]">
+    <footer className="border-t border-[#173A32]/12 bg-[#173A32] text-[#F7F5ED]">
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-5 space-y-5">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#10B981] to-[#059669] text-xs font-bold text-[#070B0E]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F7F5ED] text-xs font-bold text-[#173A32]">
                 JS
               </span>
               <div>
-                <span className="font-display block text-2xl font-bold tracking-tight text-[#F1F5F9]">
+                <span className="font-display block text-2xl font-bold tracking-tight text-[#F7F5ED]">
                   {t.brand}
                 </span>
-                <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#10B981]">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#C7A96B]">
                   {t.tagline}
                 </span>
               </div>
             </div>
-            <p className="max-w-sm text-sm leading-relaxed text-[#94A3B8]">{t.footer.desc}</p>
-            <p className="font-editorial italic text-xl text-[#F59E0B]">{t.footer.quote}</p>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#10B981]/30 bg-[#121B20] px-3.5 py-1.5 text-[11px] font-medium text-[#10B981]">
-              <ShieldCheck className="h-3.5 w-3.5" />
+            <p className="max-w-sm text-sm leading-relaxed text-[#DCE8D8]">{t.footer.desc}</p>
+            <p className="font-editorial italic text-xl text-[#C7A96B]">{t.footer.quote}</p>
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#C7A96B]/40 bg-[#245B4A] px-3.5 py-1.5 text-[11px] font-medium text-[#F7F5ED]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#C7A96B]" />
               {t.footer.piiBadge}
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7">
             <div className="space-y-3.5">
-              <h3 className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-[#10B981]">
-                {t.footer.platform}
+              <h3 className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-[#C7A96B]">
+                Navigation
               </h3>
-              <ul className="space-y-2.5 text-xs text-[#94A3B8]">
-                <li><Link to="/" className="hover:text-[#F1F5F9] transition-colors">{t.publicNav.home}</Link></li>
-                <li><Link to="/schemes" className="hover:text-[#F1F5F9] transition-colors">{t.publicNav.schemes}</Link></li>
-                <li><Link to="/how-it-works" className="hover:text-[#F1F5F9] transition-colors">{t.publicNav.howItWorks}</Link></li>
-                <li><Link to="/ai-assistant" className="hover:text-[#F1F5F9] transition-colors">{t.publicNav.assistant}</Link></li>
-                <li><Link to="/eligibility" className="hover:text-[#F1F5F9] transition-colors">{t.nav.eligibility}</Link></li>
-                <li><Link to="/compare" className="hover:text-[#F1F5F9] transition-colors">{t.nav.compare}</Link></li>
+              <ul className="space-y-2.5 text-xs text-[#DCE8D8]">
+                <li><Link to="/" className="hover:text-white transition-colors">{t.publicNav.home}</Link></li>
+                <li><Link to="/about" className="hover:text-white transition-colors">{t.publicNav.about}</Link></li>
+                <li><Link to="/how-it-works" className="hover:text-white transition-colors">{t.publicNav.howItWorks}</Link></li>
+                <li><Link to="/contact" className="hover:text-white transition-colors">{t.publicNav.contact}</Link></li>
               </ul>
             </div>
 
             <div className="space-y-3.5">
-              <h3 className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-[#10B981]">
-                {t.footer.organization}
+              <h3 className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-[#C7A96B]">
+                Citizen Access
               </h3>
-              <ul className="space-y-2.5 text-xs text-[#94A3B8]">
-                <li><Link to="/about" className="hover:text-[#F1F5F9] transition-colors">{t.publicNav.about}</Link></li>
-                <li><Link to="/resources" className="hover:text-[#F1F5F9] transition-colors">{t.publicNav.resources}</Link></li>
-                <li><Link to="/contact" className="hover:text-[#F1F5F9] transition-colors">{t.publicNav.contact}</Link></li>
-                <li><Link to="/login" className="hover:text-[#F1F5F9] transition-colors">{t.nav.login}</Link></li>
-                <li><Link to="/register" className="hover:text-[#F1F5F9] transition-colors">{t.nav.register}</Link></li>
-                <li><Link to="/forgot-password" className="hover:text-[#F1F5F9] transition-colors">{t.auth.forgotPassword}</Link></li>
+              <ul className="space-y-2.5 text-xs text-[#DCE8D8]">
+                <li><Link to="/login" className="hover:text-white transition-colors">{t.nav.login}</Link></li>
+                <li><Link to="/register" className="hover:text-white transition-colors">{t.nav.register}</Link></li>
+                <li><Link to="/forgot-password" className="hover:text-white transition-colors">{t.auth.forgotPassword}</Link></li>
+                <li><Link to="/admin/login" className="hover:text-white transition-colors">Admin Portal</Link></li>
               </ul>
             </div>
 
             <div className="space-y-3.5 col-span-2 sm:col-span-1">
-              <h3 className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-[#10B981]">
+              <h3 className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-[#C7A96B]">
                 {t.footer.portals}
               </h3>
-              <ul className="space-y-2.5 text-xs text-[#94A3B8]">
+              <ul className="space-y-2.5 text-xs text-[#DCE8D8]">
                 <li>
-                  <a href="https://www.myscheme.gov.in/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-[#10B981]">
+                  <a href="https://www.myscheme.gov.in/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-[#C7A96B]">
                     myScheme.gov.in <ArrowUpRight className="h-3 w-3" />
                   </a>
                 </li>
                 <li>
-                  <a href="https://www.india.gov.in/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-[#10B981]">
+                  <a href="https://www.india.gov.in/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-[#C7A96B]">
                     India.gov.in <ArrowUpRight className="h-3 w-3" />
                   </a>
                 </li>
                 <li>
-                  <a href="https://www.digilocker.gov.in/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-[#10B981]">
+                  <a href="https://www.digilocker.gov.in/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-[#C7A96B]">
                     DigiLocker <ArrowUpRight className="h-3 w-3" />
                   </a>
                 </li>
@@ -85,11 +81,11 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-14 flex flex-col gap-3 border-t border-white/10 pt-6 text-[11px] text-[#94A3B8] sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-14 flex flex-col gap-3 border-t border-white/15 pt-6 text-[11px] text-[#DCE8D8] sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} {t.brand}. {t.footer.disclaimer}</p>
           <div className="flex gap-5">
-            <Link to="/resources" className="hover:text-[#F1F5F9]">Privacy &amp; Data Protection</Link>
-            <Link to="/resources" className="hover:text-[#F1F5F9]">Public Disclaimer</Link>
+            <Link to="/about" className="hover:text-white">Privacy &amp; Data Protection</Link>
+            <Link to="/how-it-works" className="hover:text-white">Public Disclaimer</Link>
           </div>
         </div>
       </div>

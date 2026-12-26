@@ -22,19 +22,34 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
     localStorage.clear();
   });
 
-  it('renders cinematic Landing Page and switches languages (EN -> HI -> TE)', () => {
+  it('renders V3 Landing Page with minimal 4-link nav and switches languages (EN -> HI -> TE)', () => {
     renderWithProviders(['/']);
     expect(screen.getByText(/Government Services\./i)).toBeInTheDocument();
     expect(screen.getByText(/Made Simple for Everyone\./i)).toBeInTheDocument();
 
+    // Minimal 4-link public navbar (no public AI Assistant / Explore Schemes shortcuts)
+    const nav = screen.getByLabelText('Primary navigation');
+    expect(nav).toHaveTextContent('Home');
+    expect(nav).toHaveTextContent('About Us');
+    expect(nav).toHaveTextContent('How It Works');
+    expect(nav).toHaveTextContent('Contact Details');
+
     const langSelect = screen.getByLabelText('Select Language');
     fireEvent.change(langSelect, { target: { value: 'hi' } });
     expect(screen.getByText(/सरकारी सेवाएं।/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/योजनाएं देखें/i).length).toBeGreaterThan(0);
 
     fireEvent.change(langSelect, { target: { value: 'te' } });
     expect(screen.getByText(/ప్రభుత్వ సేవలు\./i)).toBeInTheDocument();
-    expect(screen.getAllByText(/పథకాలు చూడండి/i).length).toBeGreaterThan(0);
+  });
+
+  it('renders 6-digit OTP verification page and Admin login page', () => {
+    renderWithProviders(['/verify-otp']);
+    expect(screen.getByRole('heading', { name: /Verify Your Email/i })).toBeInTheDocument();
+    expect(screen.getByLabelText('OTP digit 1')).toBeInTheDocument();
+    expect(screen.getByLabelText('OTP digit 6')).toBeInTheDocument();
+
+    renderWithProviders(['/admin/login']);
+    expect(screen.getByRole('heading', { name: /Administrator Sign In/i })).toBeInTheDocument();
   });
 
   it('renders public pages (/how-it-works, /about, /resources, /contact)', () => {

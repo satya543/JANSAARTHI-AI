@@ -12,13 +12,14 @@
     color: var(--color-text);
   }
 
-  h1, h2, h3, .font-heading, .font-display {
-    font-family: var(--font-display);
-    letter-spacing: -0.025em;
+  h1, h2, h3, .font-heading {
+    font-family: var(--font-heading);
+    letter-spacing: -0.02em;
   }
 
-  .font-editorial {
+  .font-display, .font-editorial {
     font-family: var(--font-editorial);
+    letter-spacing: -0.015em;
   }
 
   a:focus-visible,
@@ -26,26 +27,31 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--color-forest);
     outline-offset: 2px;
   }
 }
 
-.bg-cyber-grid {
+.bg-civic-grid {
   background-image:
-    linear-gradient(to right, rgba(16, 185, 129, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(16, 185, 129, 0.06) 1px, transparent 1px);
-  background-size: 56px 56px;
+    linear-gradient(to right, rgba(23, 58, 50, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(23, 58, 50, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
 
-.bg-ambient-glow {
+.bg-editorial-glow {
   background:
-    radial-gradient(ellipse 60% 45% at 20% 10%, rgba(16, 185, 129, 0.16), transparent 70%),
-    radial-gradient(ellipse 50% 40% at 85% 25%, rgba(245, 158, 11, 0.09), transparent 70%);
+    radial-gradient(ellipse 65% 45% at 15% 10%, rgba(220, 232, 216, 0.75), transparent 70%),
+    radial-gradient(ellipse 45% 40% at 88% 20%, rgba(199, 169, 107, 0.18), transparent 70%);
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

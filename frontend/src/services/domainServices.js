@@ -6,6 +6,26 @@ export const authService = {
     USE_MOCK_API ? mockService.login(payload) : apiClient.post('/auth/login', payload),
   register: (payload) =>
     USE_MOCK_API ? mockService.register(payload) : apiClient.post('/auth/register', payload),
+  initiateRegister: (payload) =>
+    USE_MOCK_API
+      ? Promise.resolve({ otp_required: true, purpose: 'register', expires_in: 300, resend_cooldown: 45 })
+      : apiClient.post('/auth/register/initiate', payload),
+  initiateLogin: (payload) =>
+    USE_MOCK_API
+      ? Promise.resolve({ otp_required: true, purpose: 'login', expires_in: 300, resend_cooldown: 45 })
+      : apiClient.post('/auth/login/initiate', payload),
+  verifyOtp: (payload) =>
+    USE_MOCK_API
+      ? mockService.login(payload).then((res) => ({ verified: true, access_token: res.token, user: res.user }))
+      : apiClient.post('/auth/otp/verify', payload),
+  resendOtp: (payload) =>
+    USE_MOCK_API
+      ? Promise.resolve({ otp_required: true, resend_cooldown: 45 })
+      : apiClient.post('/auth/otp/resend', payload),
+  adminLogin: (payload) =>
+    USE_MOCK_API
+      ? mockService.login(payload).then((res) => ({ access_token: res.token, user: { ...res.user, role: 'admin' } }))
+      : apiClient.post('/admin/auth/login', payload),
   getMe: () => (USE_MOCK_API ? mockService.getMe() : apiClient.get('/auth/me')),
   updateProfile: (payload) =>
     USE_MOCK_API ? mockService.updateProfile(payload) : apiClient.patch('/users/me', payload),
@@ -57,6 +77,37 @@ export const eligibilityService = {
       : apiClient.post('/eligibility/assess', payload),
   getChecklist: (schemeId) =>
     USE_MOCK_API ? mockService.getChecklist(schemeId) : apiClient.get(`/checklists/${schemeId}`),
+};
+
+export const formService = {
+  extractForm: (formData) =>
+    USE_MOCK_API
+      ? Promise.resolve({
+          id: 'mock-form-1',
+          form_name: formData.get('form_name') || 'Scholarship Application Form',
+          draft_payload: { full_name: 'Ramesh Kumar Reddy', state: 'Andhra Pradesh', annual_income: '120000' },
+          mapped_fields: [
+            { field_key: 'full_name', label: 'Applicant Full Name', value: 'Ramesh Kumar Reddy', source_document_name: 'Aadhaar Card', page_number: 1, confidence: 0.94, requires_manual_verification: true },
+            { field_key: 'annual_income', label: 'Annual Family Income (INR)', value: '120000', source_document_name: 'Income Certificate', page_number: 1, confidence: 0.91, requires_manual_verification: true },
+          ],
+          missing_fields: [{ field_key: 'bank_account', label: 'Bank Account / IFSC', reason: 'Not found in verified Citizen Document Vault' }],
+          user_approved: false,
+          status: 'draft',
+        })
+      : apiClient.post('/forms/extract', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  updateForm: (id, payload) =>
+    USE_MOCK_API ? Promise.resolve({ id, ...payload }) : apiClient.patch(`/forms/${id}`, payload),
+};
+
+export const adminMonitoringService = {
+  getOverview: (window = '24h') => apiClient.get('/admin/monitoring/overview', { params: { window } }),
+  getRequests: (params) => apiClient.get('/admin/monitoring/requests', { params }),
+  getTokens: () => apiClient.get('/admin/monitoring/tokens'),
+  getCosts: () => apiClient.get('/admin/monitoring/costs'),
+  getServices: () => apiClient.get('/admin/monitoring/services'),
+  getAlerts: (status) => apiClient.get('/admin/monitoring/alerts', { params: status ? { status } : {} }),
+  acknowledgeAlert: (id) => apiClient.post(`/admin/monitoring/alerts/${id}/acknowledge`),
+  resolveAlert: (id) => apiClient.post(`/admin/monitoring/alerts/${id}/resolve`),
 };
 
 export const applicationService = {

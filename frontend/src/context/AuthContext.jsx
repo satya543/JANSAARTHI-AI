@@ -47,6 +47,25 @@ export function AuthProvider({ children }) {
     return res.user;
   };
 
+  const completeOtpAuth = (authToken, authUser) => {
+    setToken(authToken);
+    setUser(authUser);
+    localStorage.setItem('jansaarthi_token', authToken);
+    localStorage.setItem('jansaarthi_user', JSON.stringify(authUser));
+    return authUser;
+  };
+
+  const adminLogin = async (credentials) => {
+    const res = await authService.adminLogin(credentials);
+    const tok = res.access_token || res.token;
+    const usr = res.user;
+    setToken(tok);
+    setUser(usr);
+    localStorage.setItem('jansaarthi_token', tok);
+    localStorage.setItem('jansaarthi_user', JSON.stringify(usr));
+    return usr;
+  };
+
   const updateUserProfile = async (payload) => {
     const res = await authService.updateProfile(payload);
     setUser(res.user);
@@ -70,6 +89,8 @@ export function AuthProvider({ children }) {
         loading,
         login,
         register,
+        completeOtpAuth,
+        adminLogin,
         updateUserProfile,
         logout,
       }}

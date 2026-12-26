@@ -1,30 +1,40 @@
 :root {
-  /* V2 Obsidian Atelier & Luminous Emerald Palette */
-  --color-bg: #070B0E;
-  --color-bg-elevated: #0D1418;
-  --color-surface: #121B20;
-  --color-surface-hover: #18242B;
-  --color-surface-light: #F7F9F8;
+  /* V3 Deep Forest, Warm Ivory & Muted Gold Palette */
+  --color-forest-deep: #173A32;
+  --color-forest: #245B4A;
+  --color-emerald: #3A8B6F;
+  --color-sage: #DCE8D8;
+  --color-ivory: #F7F5ED;
+  --color-stone: #EAE8DF;
+  --color-charcoal: #202B28;
+  --color-gold: #C7A96B;
 
-  --color-primary: #10B981;
-  --color-primary-hover: #34D399;
-  --color-secondary: #064E3B;
-  --color-accent: #F59E0B;
+  /* Semantic tokens */
+  --color-bg: #F7F5ED;
+  --color-bg-elevated: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-surface-hover: #EAE8DF;
+  --color-surface-light: #F7F5ED;
 
-  --color-text: #F1F5F9;
-  --color-text-muted: #94A3B8;
-  --color-text-dark: #0F172A;
+  --color-primary: #173A32;
+  --color-primary-hover: #245B4A;
+  --color-secondary: #3A8B6F;
+  --color-accent: #C7A96B;
 
-  --color-border: rgba(148, 163, 184, 0.16);
-  --color-border-glow: rgba(16, 185, 129, 0.38);
+  --color-text: #202B28;
+  --color-text-muted: #52605B;
+  --color-text-dark: #173A32;
 
-  --color-success: #10B981;
-  --color-warning: #F59E0B;
-  --color-error: #EF4444;
+  --color-border: rgba(23, 58, 50, 0.14);
+  --color-border-glow: rgba(58, 139, 111, 0.35);
+
+  --color-success: #245B4A;
+  --color-warning: #B45309;
+  --color-error: #B91C1C;
 
   /* Typography */
-  --font-display: 'Space Grotesk', system-ui, sans-serif;
-  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-heading: 'Plus Jakarta Sans', system-ui, sans-serif;
   --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-editorial: 'Instrument Serif', Georgia, serif;
 

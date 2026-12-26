@@ -13,20 +13,26 @@ import ResourcesPage from './pages/ResourcesPage';
 import ContactPage from './pages/ContactPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
+import VerifyOtpPage from './pages/VerifyOtpPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import DashboardPage from './pages/DashboardPage';
 import DocumentUploadPage from './pages/DocumentUploadPage';
 import AssistantPage from './pages/AssistantPage';
+import VoiceAssistantPage from './pages/VoiceAssistantPage';
 import ChatHistoryPage from './pages/ChatHistoryPage';
 import SchemesPage from './pages/SchemesPage';
+import ScholarshipsPage from './pages/ScholarshipsPage';
 import SchemeDetailsPage from './pages/SchemeDetailsPage';
 import EligibilityWizardPage from './pages/EligibilityWizardPage';
 import ChecklistPage from './pages/ChecklistPage';
 import SmartApplyPage from './pages/SmartApplyPage';
+import FormAssistantPage from './pages/FormAssistantPage';
 import TrackerPage from './pages/TrackerPage';
 import ComparePage from './pages/ComparePage';
 import ProfileSettingsPage from './pages/ProfileSettingsPage';
 import DocumentHistoryPage from './pages/DocumentHistoryPage';
+import AdminLoginPage from './pages/AdminLoginPage';
+import AdminMonitoringPage from './pages/AdminMonitoringPage';
 
 export function AppRoutes() {
   return (
@@ -46,7 +52,17 @@ export function AppRoutes() {
       {/* Auth Pages */}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/verify-otp" element={<VerifyOtpPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/admin/login" element={<AdminLoginPage />} />
+      <Route
+        path="/admin/monitoring"
+        element={
+          <ProtectedRoute>
+            <AdminMonitoringPage />
+          </ProtectedRoute>
+        }
+      />
 
       {/* Authenticated Citizen Workspace */}
       <Route
@@ -78,6 +94,30 @@ export function AppRoutes() {
         element={
           <ProtectedRoute>
             <AssistantPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/voice"
+        element={
+          <ProtectedRoute>
+            <VoiceAssistantPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/scholarships"
+        element={
+          <ProtectedRoute>
+            <ScholarshipsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/forms"
+        element={
+          <ProtectedRoute>
+            <FormAssistantPage />
           </ProtectedRoute>
         }
       />
@@ -136,8 +176,8 @@ export default function App() {
               position="top-right"
               toastOptions={{
                 style: {
-                  background: '#293F30',
-                  color: '#F5F2E8',
+                  background: '#173A32',
+                  color: '#F7F5ED',
                   borderRadius: '9999px',
                   fontSize: '13px',
                 },
