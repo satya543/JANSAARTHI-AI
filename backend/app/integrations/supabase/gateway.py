@@ -76,7 +76,7 @@ class AsyncQuery:
         return self
 
     def order(self, column: str, *, desc: bool = False) -> AsyncQuery:
-        self._query = self._query.order(column, desc=desc)
+        self._query = self._query.order(self._table._map_field(column), desc=desc)
         return self
 
     def range(self, start: int, end: int) -> AsyncQuery:
@@ -156,6 +156,41 @@ class AsyncQuery:
         return rows[0] if rows else None
 
 
+_LIVE_TABLE_COLUMNS: dict[str, frozenset[str]] = {
+    "notifications": frozenset({"id", "user_id", "title", "body", "is_read", "created_at"}),
+    "checklists": frozenset({"id", "user_id", "scheme_id", "scheme_name", "items", "updated_at"}),
+    "applications": frozenset({
+        "id", "reference_number", "user_id", "scheme_id", "scheme_name",
+        "status", "form_data", "attached_document_ids", "timeline", "submitted_at", "updated_at",
+    }),
+    "chat_sessions": frozenset({
+        "id", "user_id", "title", "language", "scheme_id", "document_id", "created_at", "updated_at",
+    }),
+    "chat_messages": frozenset({
+        "id", "session_id", "user_id", "role", "content", "citations", "created_at",
+    }),
+    "eligibility_assessments": frozenset({
+        "id", "user_id", "input_profile", "matched_schemes", "created_at",
+    }),
+    "documents": frozenset({
+        "id", "user_id", "file_name", "document_type", "mime_type", "file_size_bytes",
+        "storage_bucket", "storage_path", "status", "extracted_data", "notes", "uploaded_at", "updated_at",
+    }),
+}
+
+
+_LIVE_COLUMN_ALIASES: dict[str, dict[str, str]] = {
+    "documents": {"created_at": "uploaded_at"},
+    "checklists": {"created_at": "updated_at"},
+    "applications": {
+        "created_at": "updated_at",
+        "application_number": "reference_number",
+        "documents": "attached_document_ids",
+    },
+    "notifications": {"read": "is_read", "message": "body"},
+}
+
+
 class SupabaseTable:
     """Async collection-like facade for a single Supabase table."""
 
@@ -164,15 +199,36 @@ class SupabaseTable:
         self.name = name
         self._owner_id = owner_id
 
+    def _map_field(self, field_name: str) -> str:
+        return _LIVE_COLUMN_ALIASES.get(self.name, {}).get(field_name, field_name)
+
+    def _translate_query(self, query: dict[str, Any]) -> dict[str, Any]:
+        translated: dict[str, Any] = {}
+        for k, v in query.items():
+            if k in {"$or", "$and"} and isinstance(v, list):
+                translated[k] = [self._translate_query(clause) if isinstance(clause, dict) else clause for clause in v]
+            else:
+                translated[self._map_field(k)] = v
+        return translated
+
+    def _filter_columns(self, payload: dict[str, Any]) -> dict[str, Any]:
+        aliases = _LIVE_COLUMN_ALIASES.get(self.name, {})
+        mapped = {aliases.get(k, k): v for k, v in payload.items()}
+        allowed = _LIVE_TABLE_COLUMNS.get(self.name)
+        if not allowed:
+            return mapped
+        return {k: v for k, v in mapped.items() if k in allowed}
+
     def _client(self) -> Any:
         return self._manager.service_client.table(self.name)
 
     def _scope(self, query: dict[str, Any]) -> dict[str, Any]:
+        translated = self._translate_query(query)
         if self._owner_id is not None and self.name in USER_OWNED_TABLES:
-            merged = dict(query)
+            merged = dict(translated)
             merged["user_id"] = self._owner_id
             return merged
-        return query
+        return translated
 
     def _query(self) -> AsyncQuery:
         return AsyncQuery(self, self._client())
@@ -195,7 +251,7 @@ class SupabaseTable:
         return await self._query().select("id", count="exact").apply(self._scope(query)).count()
 
     async def insert_one(self, document: dict[str, Any]) -> Any:
-        doc = _prepare_document(document)
+        doc = self._filter_columns(_prepare_document(document))
         try:
             with observe_duration(SUPABASE_OPERATION_LATENCY, operation="insert", table=self.name):
                 response = await self._client().insert(doc).execute()
@@ -206,7 +262,7 @@ class SupabaseTable:
         return _WriteResult(rows[0] if rows else doc)
 
     async def insert_many(self, documents: list[dict[str, Any]]) -> Any:
-        payload = [_prepare_document(doc) for doc in documents]
+        payload = [self._filter_columns(_prepare_document(doc)) for doc in documents]
         if not payload:
             return _WriteResult([])
         try:
@@ -220,7 +276,7 @@ class SupabaseTable:
     async def update_one(
         self, query: dict[str, Any], update: dict[str, Any], *args: Any, **kwargs: Any
     ) -> Any:
-        payload = _extract_set(update)
+        payload = self._filter_columns(_extract_set(update))
         scope = self._scope(query)
         ids = await self._matching_ids(scope, limit=1)
         if not ids:
@@ -236,7 +292,7 @@ class SupabaseTable:
     async def update_many(
         self, query: dict[str, Any], update: dict[str, Any], *args: Any, **kwargs: Any
     ) -> Any:
-        payload = _extract_set(update)
+        payload = self._filter_columns(_extract_set(update))
         scope = self._scope(query)
         # PostgREST requires an explicit filter; fetch matching IDs first.
         ids = await self._matching_ids(scope)

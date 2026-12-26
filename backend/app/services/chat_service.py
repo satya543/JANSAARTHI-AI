@@ -64,10 +64,10 @@ class ChatService:
                 continue
             haystack = " ".join(
                 [
-                    scheme.get("name", ""),
-                    scheme.get("description", ""),
-                    scheme.get("category", ""),
-                    " ".join(scheme.get("tags", [])),
+                    scheme.get("name") or "",
+                    scheme.get("description") or "",
+                    scheme.get("category") or "",
+                    " ".join(scheme.get("tags") or []),
                 ]
             ).lower()
             if any(token in haystack for token in tokens):
@@ -122,8 +122,9 @@ class ChatService:
                 {
                     "user_id": parse_uuid(user_id, "user_id"),
                     "title": title,
-                    "last_message": None,
-                    "message_count": 0,
+                    "language": payload.language or "en",
+                    "scheme_id": parse_uuid(context["scheme_id"], "scheme_id") if context else None,
+                    "document_id": None,
                     "created_at": now,
                     "updated_at": now,
                 }
@@ -137,6 +138,7 @@ class ChatService:
                 "content": payload.message,
                 "language": payload.language,
                 "provider": None,
+                "citations": [],
                 "created_at": now,
             }
         )
@@ -150,6 +152,7 @@ class ChatService:
         ]
 
         fallback_used = False
+        citations: list[dict[str, Any]] = []
         try:
             ai_result = await ai_service.chat(
                 AIChatRequest(
@@ -164,6 +167,7 @@ class ChatService:
             provider = "ai"
             language = ai_result.language or payload.language
             suggestions = ai_result.suggestions or []
+            citations = list(getattr(ai_result, "citations", None) or [])
         except (AIServiceError, AIServiceTimeoutError) as exc:
             logger.warning("AI chat unavailable (%s); using fallback reply", exc.error_code)
             fallback_used = True
@@ -180,12 +184,14 @@ class ChatService:
                 "content": reply,
                 "language": language,
                 "provider": provider,
+                "citations": citations,
                 "created_at": assistant_now,
             }
         )
         await self.sessions.update(
             session["id"],
             {
+                "language": language,
                 "message_count": int(session.get("message_count", 0)) + 2,
                 "last_message": reply[:200],
                 "updated_at": assistant_now,
@@ -200,6 +206,7 @@ class ChatService:
             language=language,
             provider="fallback" if fallback_used else "ai",
             suggestions=suggestions,
+            citations=citations,
             created_at=assistant_now,
         ).model_dump(mode="json")
 
@@ -240,7 +247,19 @@ class ChatService:
         sessions, total = await self.sessions.list_by_user(
             user_id, skip=skip, limit=page_size
         )
-        page_data = build_page(sessions, total, page, page_size)
+        enriched_sessions: list[dict[str, Any]] = []
+        for s in sessions:
+            item = dict(s)
+            if "last_message" not in item or "message_count" not in item:
+                recent_msgs = await self.messages.recent_by_session(str(item["id"]), limit=20)
+                item.setdefault("message_count", len(recent_msgs))
+                item.setdefault(
+                    "last_message",
+                    recent_msgs[-1]["content"][:200] if recent_msgs else None,
+                )
+            item.setdefault("language", "en")
+            enriched_sessions.append(item)
+        page_data = build_page(enriched_sessions, total, page, page_size)
         return {
             "session_id": None,
             "sessions": page_data["items"],

@@ -33,6 +33,11 @@ class EligibilityProfileOverride(RequestModel):
     marital_status: str | None = Field(default=None, max_length=50)
     beneficiary_categories: list[str] = Field(default_factory=list)
 
+    @field_validator("category", "social_category", "gender", mode="before")
+    @classmethod
+    def _normalize_enums(cls, value: object) -> object:
+        return value.strip().lower() if isinstance(value, str) else value
+
     @field_validator("date_of_birth")
     @classmethod
     def _not_in_future(cls, value: date | None) -> date | None:

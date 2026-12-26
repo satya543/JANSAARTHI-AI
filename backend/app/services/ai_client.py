@@ -27,6 +27,7 @@ import asyncio
 import logging
 import time
 from abc import ABC, abstractmethod
+from typing import Any
 
 import httpx
 from app.core.config import Settings
@@ -311,3 +312,104 @@ class _CamelDraftLetterBody(BaseModel):
     documentId: str | None = None
     language: str = "en"
     extraDetails: dict[str, str] = {}
+
+
+class HybridAIService(HttpAIService):
+    """HTTP AI client with direct in-process RAGPipeline fallback (Jina + Supabase + Gemini)."""
+
+    def __init__(self, settings: Settings) -> None:
+        super().__init__(settings)
+        self._rag_pipeline: Any = None
+
+    def _get_rag_pipeline(self) -> Any:
+        if self._rag_pipeline is not None:
+            return self._rag_pipeline
+        import sys
+        from pathlib import Path
+
+        from dotenv import load_dotenv
+
+        repo_root = Path(__file__).resolve().parents[3]
+        load_dotenv(repo_root / ".env", override=False)
+        load_dotenv(repo_root / "backend" / ".env", override=False)
+
+        ai_engine_dir = str(repo_root / "ai-engine")
+        if ai_engine_dir not in sys.path:
+            sys.path.insert(0, ai_engine_dir)
+
+        from jansaarthi_ai.config import get_ai_config
+        from jansaarthi_ai.rag import RAGPipeline
+
+        cfg = get_ai_config()
+        if not cfg.supabase_url and self.settings.supabase_url:
+            cfg.supabase_url = self.settings.supabase_url
+        if not cfg.supabase_service_role_key and self.settings.supabase_service_role_key:
+            cfg.supabase_service_role_key = self.settings.supabase_service_role_key
+        self._rag_pipeline = RAGPipeline(config=cfg)
+        return self._rag_pipeline
+
+    def _local_rag_chat(self, payload: AIChatRequest) -> AIChatResult:
+        pipeline = self._get_rag_pipeline()
+        from jansaarthi_ai.schemas import ExplanationMode, LanguageCode, RAGQueryRequest
+
+        lang_map = {
+            "en": LanguageCode.EN,
+            "hi": LanguageCode.HI,
+            "te": LanguageCode.TE,
+        }
+        lang = lang_map.get((payload.language or "en").lower()[:2], LanguageCode.EN)
+        scheme_id = None
+        if payload.context and isinstance(payload.context, dict):
+            scheme_id = payload.context.get("scheme_id")
+
+        rag_res = pipeline.answer_question(
+            RAGQueryRequest(
+                query=payload.message,
+                language=lang,
+                conversation_id=payload.session_id,
+                scheme_id=str(scheme_id) if scheme_id else None,
+                explanation_mode=ExplanationMode.SIMPLE,
+                top_k=5,
+            )
+        )
+        citations = [
+            {
+                "title": c.title,
+                "source_document_id": c.source_document_id,
+                "page_number": c.page_number,
+                "evidence_snippet": c.evidence_snippet,
+                "score": c.score,
+                "source_url": c.source_url,
+            }
+            for c in (rag_res.citations or [])
+        ]
+        suggestions = [
+            "What documents are required?",
+            "Am I eligible for this scheme?",
+            "Show official application steps",
+        ]
+        return AIChatResult(
+            reply=rag_res.answer,
+            language=rag_res.language.value if hasattr(rag_res.language, "value") else str(rag_res.language),
+            suggestions=suggestions,
+            provider=f"rag:{rag_res.provider_used}",
+            citations=citations,
+        )
+
+    async def chat(self, payload: AIChatRequest) -> AIChatResult:
+        if self.settings.ai_service_enabled and "127.0.0.1:8001" not in self.base_url:
+            try:
+                return await super().chat(payload)
+            except (AIServiceError, AIServiceTimeoutError) as exc:
+                logger.warning("Remote AI HTTP failed (%s); falling back to local RAGPipeline", exc.error_code)
+
+        try:
+            result = await asyncio.to_thread(self._local_rag_chat, payload)
+            AI_SERVICE_UP.set(1)
+            return result
+        except Exception as exc:
+            logger.warning("Local RAGPipeline failed (%s: %s)", type(exc).__name__, exc)
+            AI_SERVICE_UP.set(0)
+            raise AIServiceError(
+                "The AI service is currently unavailable.", "ai_service_unavailable"
+            ) from exc

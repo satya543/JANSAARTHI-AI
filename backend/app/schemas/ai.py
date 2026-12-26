@@ -163,6 +163,7 @@ class AIChatResult(APIModel):
     language: str | None = None
     suggestions: list[str] = Field(default_factory=list)
     provider: str | None = None
+    citations: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class AICompareRequest(RequestModel):

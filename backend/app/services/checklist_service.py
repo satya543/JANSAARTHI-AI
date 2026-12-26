@@ -14,6 +14,26 @@ from app.utils.time import utcnow
 from app.utils.validators import parse_uuid
 
 
+def _compute_completion(items: list[dict[str, Any]]) -> float:
+    required_items = [item for item in items if item.get("required")]
+    provided_required = [
+        item for item in required_items if item.get("status") in {"provided", "verified"}
+    ]
+    if not required_items:
+        return 100.0
+    return round((len(provided_required) / len(required_items)) * 100, 2)
+
+
+def _normalize_checklist(doc: dict[str, Any], *, application_id: str | None = None) -> dict[str, Any]:
+    out = dict(doc)
+    items = out.get("items") or []
+    out.setdefault("completion_percentage", _compute_completion(items))
+    out.setdefault("created_at", out.get("updated_at") or utcnow())
+    if application_id is not None:
+        out.setdefault("application_id", application_id)
+    return out
+
+
 class ChecklistService:
     def __init__(self, db: Any) -> None:
         self.checklists = ChecklistRepository(db)
@@ -72,31 +92,22 @@ class ChecklistService:
                 }
             )
 
-        required_items = [item for item in items if item["required"]]
-        provided_required = [item for item in required_items if item["status"] == "provided"]
-        if required_items:
-            completion = round((len(provided_required) / len(required_items)) * 100, 2)
-        else:
-            completion = 100.0
-
         now = utcnow()
         checklist_doc = {
             "user_id": parse_uuid(user_id, "user_id"),
             "scheme_id": parse_uuid(scheme["id"], "scheme_id"),
             "scheme_name": scheme.get("name", ""),
-            "application_id": application_id,
             "items": items,
-            "completion_percentage": completion,
-            "created_at": now,
             "updated_at": now,
         }
-        return await self.checklists.create(checklist_doc)
+        created = await self.checklists.create(checklist_doc)
+        return _normalize_checklist(created, application_id=str(application_id) if application_id else None)
 
     async def get_checklist(self, user_id: str, checklist_id: str) -> dict[str, Any]:
         checklist = await self.checklists.find_by_id(checklist_id)
         if checklist is None or str(checklist.get("user_id")) != str(user_id):
             raise NotFoundError("Checklist not found", "checklist_not_found")
-        return checklist
+        return _normalize_checklist(checklist)
 
     async def update_item_status(
         self,
@@ -132,20 +143,11 @@ class ChecklistService:
                 f"Checklist item '{document_type}' not found", "checklist_item_not_found"
             )
 
-        required_items = [item for item in items if item.get("required")]
-        provided_required = [
-            item for item in required_items if item.get("status") in {"provided", "verified"}
-        ]
-        completion = (
-            round((len(provided_required) / len(required_items)) * 100, 2)
-            if required_items
-            else 100.0
-        )
         updated = await self.checklists.update(
             checklist_id,
-            {"items": items, "completion_percentage": completion},
+            {"items": items},
         )
-        return updated or checklist
+        return _normalize_checklist(updated or checklist)
 
     async def export_checklist(self, user_id: str, checklist_id: str) -> dict[str, Any]:
         checklist = await self.get_checklist(user_id, checklist_id)

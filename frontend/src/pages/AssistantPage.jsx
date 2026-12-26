@@ -21,19 +21,36 @@ export default function AssistantPage() {
   ]);
   const [sending, setSending] = useState(false);
 
+  const loadSessionMessages = async (sessionId, fallbackMessages = null) => {
+    if (Array.isArray(fallbackMessages) && fallbackMessages.length) {
+      setMessages(fallbackMessages);
+      return;
+    }
+    try {
+      const detail = await aiService.getHistory(sessionId);
+      setMessages(Array.isArray(detail.messages) ? detail.messages : []);
+    } catch {
+      setMessages([]);
+    }
+  };
+
   useEffect(() => {
-    aiService.getHistory().then((res) => {
-      if (res.conversations?.length) {
-        setConversations(res.conversations);
-        setActiveConvId(res.conversations[0].id);
-        setMessages(res.conversations[0].messages);
-      }
-    });
+    aiService
+      .getHistory()
+      .then((res) => {
+        const list = res.conversations || res.sessions || [];
+        if (list.length) {
+          setConversations(list);
+          setActiveConvId(list[0].id);
+          loadSessionMessages(list[0].id, list[0].messages);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const handleSelectConversation = (conv) => {
     setActiveConvId(conv.id);
-    setMessages(conv.messages);
+    loadSessionMessages(conv.id, conv.messages);
   };
 
   const handleNewChat = () => {
@@ -66,6 +83,15 @@ export default function AssistantPage() {
       });
       if (res.session_id && !activeConvId) {
         setActiveConvId(res.session_id);
+        setConversations((prev) => [
+          {
+            id: res.session_id,
+            title: text.slice(0, 60),
+            updatedAt: new Date().toISOString(),
+            lastMessage: (res.reply || '').slice(0, 120),
+          },
+          ...prev.filter((c) => c.id !== res.session_id),
+        ]);
       }
       const botMsg = {
         id: res.assistant_message_id || `a-${Date.now()}`,

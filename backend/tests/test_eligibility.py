@@ -40,8 +40,8 @@ async def test_assess_single_scheme_eligible(client, seeded_db, db):
         {"id": assessment["id"]}
     )
     assert stored is not None
-    assert stored["profile_snapshot"]["annual_income"] == 150000
-    assert stored["scheme_id"] == pm_kisan["id"]
+    assert stored["input_profile"]["annual_income"] == 150000
+    assert stored["matched_schemes"][0]["scheme_id"] == pm_kisan["id"]
 
     # Retrieve single assessment endpoint
     fetched = await client.get(f"/api/v1/eligibility/{assessment['id']}", headers=headers)

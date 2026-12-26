@@ -69,6 +69,21 @@ EDITABLE_STATUSES = {
 }
 
 
+def _normalize_application(doc: dict[str, Any]) -> dict[str, Any]:
+    out = dict(doc)
+    form_data = dict(out.get("form_data") or {})
+    notes = out.get("notes")
+    if notes is None and "_notes" in form_data:
+        notes = form_data.pop("_notes", None)
+    out["form_data"] = form_data
+    out["notes"] = notes
+    out.setdefault("application_number", out.get("reference_number") or "")
+    out.setdefault("reference_number", out.get("application_number") or "")
+    out.setdefault("documents", out.get("attached_document_ids") or [])
+    out.setdefault("created_at", out.get("submitted_at") or out.get("updated_at") or utcnow())
+    return out
+
+
 class ApplicationService:
     def __init__(self, db: Any) -> None:
         self.applications = ApplicationRepository(db)
@@ -115,33 +130,34 @@ class ApplicationService:
 
         document_oids = await self._validate_document_ids(user["id"], payload.documents)
         now = utcnow()
+        ref_number = await self._generate_application_number()
+        form_data = dict(payload.form_data or {})
+        if payload.notes is not None:
+            form_data["_notes"] = payload.notes
+        timeline_entry = {
+            "id": f"hist-{secrets.token_hex(6)}",
+            "user_id": str(user["id"]),
+            "action": "created",
+            "from_status": None,
+            "to_status": ApplicationStatus.draft.value,
+            "note": payload.notes,
+            "changed_by": str(user["id"]),
+            "created_at": now.isoformat(),
+        }
         application_doc = {
-            "application_number": await self._generate_application_number(),
+            "reference_number": ref_number,
             "user_id": parse_uuid(user["id"], "user_id"),
             "scheme_id": parse_uuid(scheme["id"], "scheme_id"),
             "scheme_name": scheme.get("name", ""),
             "status": ApplicationStatus.draft.value,
-            "documents": document_oids,
-            "form_data": payload.form_data,
-            "notes": payload.notes,
+            "attached_document_ids": document_oids,
+            "form_data": form_data,
+            "timeline": [timeline_entry],
             "submitted_at": None,
-            "created_at": now,
             "updated_at": now,
         }
-        created = await self.applications.create(application_doc)
+        created = _normalize_application(await self.applications.create(application_doc))
 
-        await self.history.add(
-            {
-                "application_id": parse_uuid(created["id"], "application_id"),
-                "user_id": parse_uuid(user["id"], "user_id"),
-                "action": "created",
-                "from_status": None,
-                "to_status": ApplicationStatus.draft.value,
-                "note": None,
-                "changed_by": user["id"],
-                "created_at": now,
-            }
-        )
         await self.notifications.create(
             user["id"],
             title="Application draft created",
@@ -168,10 +184,10 @@ class ApplicationService:
         docs, total = await self.applications.list_by_user(
             user_id, status=status, skip=skip, limit=page_size
         )
-        return build_page(docs, total, page, page_size)
+        return build_page([_normalize_application(d) for d in docs], total, page, page_size)
 
     async def get_application(self, user_id: str, application_id: str) -> dict[str, Any]:
-        return await self._get_owned(user_id, application_id)
+        return _normalize_application(await self._get_owned(user_id, application_id))
 
     async def update_application(
         self,
@@ -227,48 +243,59 @@ class ApplicationService:
             ):
                 updates["submitted_at"] = utcnow()
 
-        if "notes" in fields_set:
-            updates["notes"] = payload.notes
-            changed_fields.append("notes")
-
         if "form_data" in fields_set:
-            updates["form_data"] = payload.form_data or {}
+            form_data = dict(payload.form_data or {})
+            if "notes" in fields_set and payload.notes is not None:
+                form_data["_notes"] = payload.notes
+            updates["form_data"] = form_data
             changed_fields.append("form_data")
+        elif "notes" in fields_set:
+            form_data = dict(application.get("form_data") or {})
+            if payload.notes is not None:
+                form_data["_notes"] = payload.notes
+            else:
+                form_data.pop("_notes", None)
+            updates["form_data"] = form_data
+            changed_fields.append("notes")
 
         if "documents" in fields_set and payload.documents is not None:
             document_oids = await self._validate_document_ids(user["id"], payload.documents)
-            updates["documents"] = document_oids
+            updates["attached_document_ids"] = document_oids
             changed_fields.append("documents")
 
         if not updates:
-            return application
+            return _normalize_application(application)
 
         now = utcnow()
-        updates["updated_at"] = now
-        updated = await self.applications.update(application_id, updates)
-        if updated is None:  # pragma: no cover
-            raise NotFoundError("Application not found", "application_not_found")
-
-        await self.history.add(
+        timeline = list(application.get("timeline") or [])
+        timeline.append(
             {
-                "application_id": parse_uuid(application["id"], "application_id"),
-                "user_id": parse_uuid(application["user_id"], "user_id"),
+                "id": f"hist-{secrets.token_hex(6)}",
+                "application_id": str(application["id"]),
+                "user_id": str(application["user_id"]),
                 "action": "status_changed" if status_changes else "updated",
                 "from_status": current_status if status_changes else None,
                 "to_status": target_status if status_changes else None,
                 "note": payload.notes if "notes" in fields_set else None,
-                "changed_by": user["id"],
+                "changed_by": str(user["id"]),
                 "changed_fields": changed_fields,
-                "created_at": now,
+                "created_at": now.isoformat(),
             }
         )
+        updates["timeline"] = timeline
+        updates["updated_at"] = now
+        updated = await self.applications.update(application_id, updates)
+        if updated is None:  # pragma: no cover
+            raise NotFoundError("Application not found", "application_not_found")
+        normalized_updated = _normalize_application(updated)
 
         if status_changes:
+            ref_num = normalized_updated.get("application_number") or normalized_updated.get("reference_number") or application_id
             await self.notifications.create(
                 application["user_id"],
                 title="Application status updated",
                 message=(
-                    f"Your application {application['application_number']} status changed "
+                    f"Your application {ref_num} status changed "
                     f"from '{current_status}' to '{target_status}'."
                 ),
                 notification_type=NotificationType.info,
@@ -276,10 +303,24 @@ class ApplicationService:
                 related_entity_type="application",
                 related_entity_id=application["id"],
             )
-        return updated
+        return normalized_updated
 
     async def get_history(
         self, user_id: str, application_id: str
     ) -> list[dict[str, Any]]:
-        await self._get_owned(user_id, application_id)
-        return await self.history.list_by_application(application_id)
+        application = await self._get_owned(user_id, application_id)
+        timeline = list(application.get("timeline") or [])
+        return [
+            {
+                "id": item.get("id") or f"hist-{idx}",
+                "application_id": str(application["id"]),
+                "user_id": str(item.get("user_id") or application["user_id"]),
+                "action": item.get("action") or "updated",
+                "from_status": item.get("from_status"),
+                "to_status": item.get("to_status"),
+                "note": item.get("note"),
+                "changed_by": str(item.get("changed_by") or application["user_id"]),
+                "created_at": item.get("created_at") or application.get("updated_at") or utcnow(),
+            }
+            for idx, item in enumerate(timeline)
+        ]

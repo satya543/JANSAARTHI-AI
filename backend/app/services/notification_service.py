@@ -12,6 +12,18 @@ from app.utils.time import utcnow
 from app.utils.validators import parse_uuid
 
 
+def _normalize_notification(doc: dict[str, Any]) -> dict[str, Any]:
+    out = dict(doc)
+    out.setdefault("message", out.get("body") or "")
+    out.setdefault("body", out.get("message") or "")
+    is_read = bool(out.get("is_read", out.get("read", False)))
+    out["is_read"] = is_read
+    out["read"] = is_read
+    out.setdefault("type", NotificationType.info.value)
+    out.setdefault("category", "general")
+    return out
+
+
 class NotificationService:
     def __init__(self, db: Any) -> None:
         self.notifications = NotificationRepository(db)
@@ -35,16 +47,18 @@ class NotificationService:
         doc = {
             "user_id": parse_uuid(user_id, "user_id"),
             "title": title,
+            "body": message,
             "message": message,
             "type": value,
             "category": category,
+            "is_read": False,
             "read": False,
             "related_entity_type": related_entity_type,
             "related_entity_id": related_entity_id,
             "created_at": utcnow(),
-            "read_at": None,
         }
-        return await self.notifications.create(doc)
+        created = await self.notifications.create(doc)
+        return _normalize_notification(created)
 
     async def list_notifications(
         self,
@@ -58,23 +72,23 @@ class NotificationService:
         docs, total = await self.notifications.list_by_user(
             user_id, unread_only=unread_only, skip=skip, limit=page_size
         )
-        return build_page(docs, total, page, page_size)
+        return build_page([_normalize_notification(d) for d in docs], total, page, page_size)
 
     async def unread_count(self, user_id: str) -> int:
         return await self.notifications.count_unread(user_id)
 
     async def mark_read(self, user_id: str, notification_id: str) -> dict[str, Any]:
         notification = await self.notifications.find_by_id(notification_id)
-        if notification is None or notification.get("user_id") != str(user_id):
+        if notification is None or str(notification.get("user_id")) != str(user_id):
             raise NotFoundError("Notification not found", "notification_not_found")
-        if notification.get("read"):
-            return notification
+        if notification.get("is_read") or notification.get("read"):
+            return _normalize_notification(notification)
         updated = await self.notifications.update(
-            notification_id, {"read": True, "read_at": utcnow()}
+            notification_id, {"is_read": True, "read": True, "read_at": utcnow()}
         )
         if updated is None:  # pragma: no cover
             raise NotFoundError("Notification not found", "notification_not_found")
-        return updated
+        return _normalize_notification(updated)
 
     async def mark_all_read(self, user_id: str) -> int:
         return await self.notifications.mark_all_read(user_id, utcnow())

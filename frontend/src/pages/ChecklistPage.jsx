@@ -4,22 +4,46 @@ import { ArrowRight } from 'lucide-react';
 import AppLayout from '../components/AppLayout';
 import DocumentChecklist from '../components/DocumentChecklist';
 import { SkeletonList } from '../components/Skeleton';
-import { eligibilityService } from '../services/domainServices';
-import { MOCK_SCHEMES } from '../services/mockData';
+import { eligibilityService, schemeService } from '../services/domainServices';
 
 export default function ChecklistPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialScheme = searchParams.get('scheme') || MOCK_SCHEMES[0].id;
-  const [schemeId, setSchemeId] = useState(initialScheme);
+  const [schemes, setSchemes] = useState([]);
+  const [schemeId, setSchemeId] = useState(searchParams.get('scheme') || '');
   const [checklist, setChecklist] = useState(null);
   const [checkedIds, setCheckedIds] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
+    schemeService
+      .getSchemes({ page_size: 25 })
+      .then((res) => {
+        if (!active) return;
+        const list = res.items || res.schemes || [];
+        setSchemes(list);
+        if (!schemeId && list.length > 0) {
+          setSchemeId(list[0].id);
+        }
+      })
+      .catch(() => {
+        if (active) setSchemes([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!schemeId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     eligibilityService
       .getChecklist(schemeId)
       .then((res) => setChecklist(res))
+      .catch(() => setChecklist(null))
       .finally(() => setLoading(false));
   }, [schemeId]);
 
@@ -55,9 +79,9 @@ export default function ChecklistPage() {
             aria-label="Select scheme for checklist"
             className="rounded-full border border-[#B7C5A5] bg-[#F5F2E8] px-4 py-2 text-sm font-semibold text-[#293F30] focus:border-[#405B43] focus:outline-none"
           >
-            {MOCK_SCHEMES.map((s) => (
+            {schemes.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.code} — {s.name}
+                {s.code ? `${s.code} — ` : ''}{s.name}
               </option>
             ))}
           </select>
@@ -70,7 +94,7 @@ export default function ChecklistPage() {
             <>
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D8D0BD] pb-3">
                 <h2 className="font-heading text-2xl font-bold text-[#293F30]">
-                  {checklist?.schemeName}
+                  {checklist?.schemeName || checklist?.scheme_name || 'Document Checklist'}
                 </h2>
                 <Link
                   to={`/apply?scheme=${schemeId}`}

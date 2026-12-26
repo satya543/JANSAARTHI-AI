@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 from app.schemas.common import APIModel
-from pydantic import Field
+from pydantic import Field, field_validator
 
 
 class RequiredDocument(APIModel):
@@ -30,22 +31,76 @@ class EligibilityCriteria(APIModel):
 
 class SchemeOut(APIModel):
     id: str
-    slug: str
+    slug: str = ""
     name: str
-    description: str
-    category: str
+    description: str = ""
+    category: str = "General"
     ministry: str | None = None
+    level: str | None = None
     state: str = "central"
+    benefit_summary: str | None = None
     benefits: list[str] = Field(default_factory=list)
-    eligibility_criteria: EligibilityCriteria = EligibilityCriteria()
+    eligibility_criteria: EligibilityCriteria = Field(default_factory=EligibilityCriteria)
     required_documents: list[RequiredDocument] = Field(default_factory=list)
     application_url: str | None = None
+    official_url: str | None = None
     apply_mode: str | None = None
     deadline: str | None = None
     tags: list[str] = Field(default_factory=list)
     is_active: bool = True
     created_at: datetime
     updated_at: datetime
+
+    @field_validator("slug", "description", mode="before")
+    @classmethod
+    def _none_to_empty(cls, value: object) -> str:
+        return str(value) if value is not None else ""
+
+    @field_validator("category", mode="before")
+    @classmethod
+    def _none_category(cls, value: object) -> str:
+        return str(value) if value else "General"
+
+    @field_validator("state", mode="before")
+    @classmethod
+    def _none_state(cls, value: object) -> str:
+        return str(value) if value else "central"
+
+    @field_validator("benefits", "tags", mode="before")
+    @classmethod
+    def _none_list(cls, value: object) -> list[str]:
+        if not value:
+            return []
+        if isinstance(value, list):
+            return [str(v) for v in value if v is not None]
+        return [str(value)]
+
+    @field_validator("eligibility_criteria", mode="before")
+    @classmethod
+    def _coerce_criteria(cls, value: object) -> Any:
+        if not isinstance(value, dict):
+            return {}
+        return value
+
+    @field_validator("required_documents", mode="before")
+    @classmethod
+    def _coerce_docs(cls, value: object) -> list[dict[str, Any]]:
+        if not value or not isinstance(value, list):
+            return []
+        out: list[dict[str, Any]] = []
+        for idx, item in enumerate(value):
+            if isinstance(item, dict) and item.get("code") and item.get("name"):
+                out.append(item)
+            elif isinstance(item, str) and item.strip():
+                clean = item.strip()
+                out.append(
+                    {
+                        "code": clean[:50].lower().replace(" ", "_") or f"doc_{idx}",
+                        "name": clean[:150],
+                        "required": True,
+                    }
+                )
+        return out
 
 
 class SchemeCompareResponse(APIModel):

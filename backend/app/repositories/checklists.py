@@ -37,7 +37,7 @@ class ChecklistRepository(BaseRepository):
         total = await self.collection.count_documents(query)
         docs = await self._find_many(
             query,
-            sort=[("created_at", DESCENDING)],
+            sort=[("updated_at", DESCENDING)],
             skip=skip,
             limit=limit,
         )

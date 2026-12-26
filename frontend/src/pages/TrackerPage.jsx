@@ -14,7 +14,8 @@ export default function TrackerPage() {
   useEffect(() => {
     applicationService
       .getApplications()
-      .then((res) => setApplications(res.applications))
+      .then((res) => setApplications(res.items || res.applications || []))
+      .catch(() => setApplications([]))
       .finally(() => setLoading(false));
   }, []);
 
@@ -58,9 +59,11 @@ export default function TrackerPage() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D8D0BD] pb-4">
                   <div>
-                    <span className="text-xs font-bold text-[#405B43]">{app.referenceNumber}</span>
+                    <span className="text-xs font-bold text-[#405B43]">
+                      {app.application_number || app.referenceNumber || app.reference_number}
+                    </span>
                     <h2 className="font-heading text-2xl font-bold text-[#293F30]">
-                      {app.schemeName}
+                      {app.scheme_name || app.schemeName}
                     </h2>
                   </div>
                   <div className="flex items-center gap-3">
@@ -85,7 +88,7 @@ export default function TrackerPage() {
                     )}
                   </div>
                 </div>
-                <ProgressTracker steps={app.steps} />
+                <ProgressTracker steps={app.timeline || app.steps || []} />
               </div>
             ))}
           </div>

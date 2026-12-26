@@ -18,7 +18,7 @@ from app.integrations.supabase.auth import SupabaseAuthAdapter
 from app.integrations.supabase.storage import SupabaseStorage
 from app.middleware.correlation import CorrelationIdMiddleware
 from app.middleware.observability import PrometheusMiddleware, SecurityHeadersMiddleware
-from app.services.ai_client import HttpAIService
+from app.services.ai_client import HybridAIService
 from app.services.seed import seed_schemes
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -132,7 +132,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.db_manager = db_manager
     app.state.auth_adapter = SupabaseAuthAdapter(settings)
     app.state.storage = SupabaseStorage(db_manager.client_manager, settings)
-    app.state.ai_service = HttpAIService(settings)
+    app.state.ai_service = HybridAIService(settings)
     app.state.rate_limiter = RateLimiter()
 
     # Added inner -> outer so CorrelationIdMiddleware executes first.

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from app.schemas.common import APIModel, RequestModel
 from pydantic import Field, field_validator
@@ -29,12 +29,14 @@ class ChatQueryResponse(APIModel):
     language: str
     provider: Literal["ai", "fallback"] = "ai"
     suggestions: list[str] = Field(default_factory=list)
+    citations: list[dict[str, Any]] = Field(default_factory=list)
     created_at: datetime
 
 
 class ChatSessionOut(APIModel):
     id: str
     title: str
+    language: str | None = "en"
     last_message: str | None = None
     message_count: int = 0
     created_at: datetime
@@ -48,6 +50,7 @@ class ChatMessageOut(APIModel):
     content: str
     language: str | None = None
     provider: str | None = None
+    citations: list[dict[str, Any]] = Field(default_factory=list)
     created_at: datetime
 
 

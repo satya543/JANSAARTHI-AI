@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Send, Bot, User } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Send, Bot, User, Copy, Check } from 'lucide-react';
 import MessageCitations from './MessageCitations';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -11,13 +11,29 @@ const QUICK_PROMPTS = [
 
 export default function ChatbotInterface({ messages, onSendMessage, sending }) {
   const [input, setInput] = useState('');
+  const [copiedId, setCopiedId] = useState(null);
   const { language } = useLanguage();
+  const endRef = useRef(null);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, sending]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!input.trim() || sending) return;
     onSendMessage(input.trim());
     setInput('');
+  };
+
+  const handleCopy = async (id, text) => {
+    try {
+      await navigator.clipboard.writeText(text || '');
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 1500);
+    } catch {
+      // clipboard unavailable
+    }
   };
 
   return (
@@ -37,7 +53,7 @@ export default function ChatbotInterface({ messages, onSendMessage, sending }) {
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#E8EDDC]/45">
-        {messages.map((msg) => (
+        {(Array.isArray(messages) ? messages : []).map((msg) => (
           <div
             key={msg.id}
             className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
@@ -56,13 +72,26 @@ export default function ChatbotInterface({ messages, onSendMessage, sending }) {
             >
               <p className="whitespace-pre-wrap">{msg.text}</p>
               {msg.role === 'assistant' && <MessageCitations citations={msg.citations} />}
-              <span
-                className={`mt-1.5 block text-[10px] ${
-                  msg.role === 'user' ? 'text-[#DCE3C8]/80' : 'text-[#30352F]/55'
-                }`}
-              >
-                {msg.timestamp}
-              </span>
+              <div className="mt-1.5 flex items-center justify-between gap-2">
+                <span
+                  className={`text-[10px] ${
+                    msg.role === 'user' ? 'text-[#DCE3C8]/80' : 'text-[#30352F]/55'
+                  }`}
+                >
+                  {msg.timestamp}
+                </span>
+                {msg.role === 'assistant' && msg.text && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(msg.id, msg.text)}
+                    aria-label="Copy response"
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-[#405B43] hover:bg-[#E8EDDC]"
+                  >
+                    {copiedId === msg.id ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                    {copiedId === msg.id ? 'Copied' : 'Copy'}
+                  </button>
+                )}
+              </div>
             </div>
             {msg.role === 'user' && (
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#DCE3C8] text-[#293F30]">
@@ -77,6 +106,7 @@ export default function ChatbotInterface({ messages, onSendMessage, sending }) {
             <span>Searching official scheme guidelines...</span>
           </div>
         )}
+        <div ref={endRef} />
       </div>
 
       <div className="border-t border-[#B7C5A5] bg-[#F5F2E8] p-3.5 space-y-2.5">

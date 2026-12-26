@@ -37,6 +37,19 @@ const BENEFICIARY_LABELS = {
   senior_citizen: 'Senior Citizen',
 };
 
+const CATEGORY_DISPLAY_MAP = {
+  general: 'General',
+  obc: 'OBC',
+  sc: 'SC',
+  st: 'ST',
+  ews: 'EWS',
+};
+
+function normalizeCategory(val) {
+  if (!val) return 'OBC';
+  return CATEGORY_DISPLAY_MAP[String(val).trim().toLowerCase()] || 'General';
+}
+
 export default function EligibilityWizardPage() {
   const { user } = useAuth();
   const { t } = useLanguage();
@@ -57,7 +70,7 @@ export default function EligibilityWizardPage() {
       state: user?.state || 'Andhra Pradesh',
       district: user?.district || '',
       gender: 'prefer_not_to_say',
-      category: user?.category || 'OBC',
+      category: normalizeCategory(user?.category),
       ruralUrban: 'rural',
       occupation: user?.occupation || 'Farmer',
       educationLevel: 'undergraduate',

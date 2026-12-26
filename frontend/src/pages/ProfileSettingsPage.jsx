@@ -20,6 +20,19 @@ const profileSchema = z.object({
   preferredLanguage: z.enum(['en', 'hi', 'te']),
 });
 
+const CATEGORY_DISPLAY_MAP = {
+  general: 'General',
+  obc: 'OBC',
+  sc: 'SC',
+  st: 'ST',
+  ews: 'EWS',
+};
+
+function normalizeCategory(val) {
+  if (!val) return 'OBC';
+  return CATEGORY_DISPLAY_MAP[String(val).trim().toLowerCase()] || 'General';
+}
+
 export default function ProfileSettingsPage() {
   const { user, updateUserProfile } = useAuth();
   const { changeLanguage } = useLanguage();
@@ -31,20 +44,28 @@ export default function ProfileSettingsPage() {
   } = useForm({
     resolver: zodResolver(profileSchema),
     defaultValues: {
-      fullName: user?.fullName || '',
+      fullName: user?.full_name || user?.fullName || '',
       phone: user?.phone || '',
       state: user?.state || 'Andhra Pradesh',
       district: user?.district || 'Guntur',
-      annualIncome: user?.annualIncome || 185000,
-      category: user?.category || 'OBC',
+      annualIncome: user?.annual_income ?? user?.annualIncome ?? 185000,
+      category: normalizeCategory(user?.category),
       occupation: user?.occupation || 'Farmer',
-      preferredLanguage: user?.preferredLanguage || 'en',
+      preferredLanguage: user?.preferred_language || user?.preferredLanguage || 'en',
     },
   });
 
   const onSubmit = async (data) => {
     try {
-      await updateUserProfile(data);
+      await updateUserProfile({
+        full_name: data.fullName,
+        phone: data.phone,
+        state: data.state,
+        district: data.district,
+        annual_income: Number(data.annualIncome),
+        category: data.category,
+        occupation: data.occupation,
+      });
       changeLanguage(data.preferredLanguage);
       toast.success('Profile & language preferences saved!');
     } catch (err) {

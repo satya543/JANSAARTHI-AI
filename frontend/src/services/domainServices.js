@@ -63,8 +63,36 @@ export const documentService = {
 export const aiService = {
   sendMessage: (payload) =>
     USE_MOCK_API ? mockService.sendChatMessage(payload) : apiClient.post('/chat/query', payload),
-  getHistory: () =>
-    USE_MOCK_API ? mockService.getChatHistory() : apiClient.get('/chat/history'),
+  getHistory: async (sessionId) => {
+    if (USE_MOCK_API) return mockService.getChatHistory();
+    const res = await apiClient.get('/chat/history', {
+      params: sessionId ? { session_id: sessionId } : {},
+    });
+    const sessions = (res.sessions || res.conversations || []).map((s) => ({
+      ...s,
+      updatedAt: s.updatedAt || s.updated_at,
+      lastMessage: s.lastMessage || s.last_message || '',
+      messageCount: s.messageCount ?? s.message_count ?? 0,
+    }));
+    const messages = (res.messages || []).map((m) => ({
+      ...m,
+      text: m.text || m.content || '',
+      timestamp:
+        m.timestamp ||
+        (m.created_at
+          ? new Date(m.created_at).toLocaleTimeString('en-IN', {
+              hour: '2-digit',
+              minute: '2-digit',
+            })
+          : ''),
+    }));
+    return {
+      ...res,
+      sessions,
+      conversations: sessions,
+      messages,
+    };
+  },
   analyzeDocument: (documentId) =>
     USE_MOCK_API
       ? mockService.analyzeDocument(documentId)
@@ -77,7 +105,9 @@ export const eligibilityService = {
       ? mockService.evaluateEligibility(payload)
       : apiClient.post('/eligibility/assess', payload),
   getChecklist: (schemeId) =>
-    USE_MOCK_API ? mockService.getChecklist(schemeId) : apiClient.get(`/checklists/${schemeId}`),
+    USE_MOCK_API
+      ? mockService.getChecklist(schemeId)
+      : apiClient.post('/checklists/generate', { scheme_id: schemeId }),
 };
 
 export const formService = {

@@ -31,6 +31,11 @@ class UserOut(APIModel):
     created_at: datetime
     updated_at: datetime
 
+    @field_validator("category", "gender", mode="before")
+    @classmethod
+    def _normalize_enums(cls, value: object) -> object:
+        return value.strip().lower() if isinstance(value, str) else value
+
 
 class ProfileUpdateRequest(RequestModel):
     full_name: str | None = Field(default=None, min_length=2, max_length=100)
@@ -45,6 +50,11 @@ class ProfileUpdateRequest(RequestModel):
     is_student: bool | None = None
     is_farmer: bool | None = None
     disability_percentage: float | None = Field(default=None, ge=0, le=100)
+
+    @field_validator("category", "gender", mode="before")
+    @classmethod
+    def _normalize_update_enums(cls, value: object) -> object:
+        return value.strip().lower() if isinstance(value, str) else value
 
     @field_validator("full_name", "state", "district", "occupation", mode="before")
     @classmethod
