@@ -41,7 +41,7 @@ class SMTPEmailSender:
         }.get(purpose, "Email Verification Code")
 
         msg = MIMEMultipart("alternative")
-        msg["Subject"] = f"JANSAARTHI-AI: {otp_code} — {purpose_label}"
+        msg["Subject"] = "JANSAARTHI-AI — Your Email Verification Code"
         msg["From"] = f"JANSAARTHI-AI <{sender}>"
         msg["To"] = to_email
 

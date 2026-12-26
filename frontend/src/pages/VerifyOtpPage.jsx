@@ -7,6 +7,13 @@ import Navbar from '../components/Navbar';
 import { authService } from '../services/domainServices';
 import { useAuth } from '../context/AuthContext';
 
+function maskEmail(email = '') {
+  const [local, domain] = email.split('@');
+  if (!local || !domain) return email;
+  const visible = local.slice(0, 2);
+  return `${visible}${'*'.repeat(Math.max(2, local.length - 2))}@${domain}`;
+}
+
 export default function VerifyOtpPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -94,6 +101,8 @@ export default function VerifyOtpPage() {
         password: state.password,
         full_name: state.fullName,
         phone: state.phone,
+        state: state.state,
+        preferred_language: state.preferredLanguage,
       });
       setVerified(true);
       if (res.access_token && res.user) {
@@ -147,7 +156,7 @@ export default function VerifyOtpPage() {
           <h1 className="mt-5 font-display text-3xl text-[#173A32]">Verify Your Email</h1>
           <p className="mt-2 text-sm text-[#52605B]">
             Enter the 6-digit single-use verification code sent to{' '}
-            <strong className="text-[#173A32]">{email || 'your registered email'}</strong>.
+            <strong className="text-[#173B32]">{email ? maskEmail(email) : 'your registered email'}</strong>.
           </p>
 
           <form onSubmit={handleVerify} className="mt-6 space-y-6">
@@ -217,8 +226,8 @@ export default function VerifyOtpPage() {
               <RefreshCw className="h-3.5 w-3.5" />
               {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
             </button>
-            <Link to="/login" className="hover:underline">
-              Back to Sign In
+            <Link to={purpose === 'register' ? '/register' : '/login'} className="hover:underline">
+              {purpose === 'register' ? 'Change Email' : 'Back to Sign In'}
             </Link>
           </div>
         </motion.div>

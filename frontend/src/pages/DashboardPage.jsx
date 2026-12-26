@@ -8,19 +8,10 @@ import {
   ArrowUpRight,
   FileUp,
   CheckCircle2,
-  Bell,
+  Mic,
+  FileSpreadsheet,
 } from 'lucide-react';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from 'recharts';
 import AppLayout from '../components/AppLayout';
-import DashboardCard from '../components/DashboardCard';
 import { SkeletonCard } from '../components/Skeleton';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -30,72 +21,85 @@ import {
   schemeService,
 } from '../services/domainServices';
 
-const BENEFIT_CHART_DATA = [
-  { name: 'PM-KISAN', benefit: 6000 },
-  { name: 'State Rythu', benefit: 14000 },
-  { name: 'NSP Scholar', benefit: 35000 },
-  { name: 'PMAY-G', benefit: 250000 },
-  { name: 'PM-JAY', benefit: 500000 },
-];
-
 export default function DashboardPage() {
   const { user } = useAuth();
   const { t } = useLanguage();
   const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState({ docs: 0, schemes: 0, apps: 0 });
+  const [stats, setStats] = useState({ docs: 0, schemesTotal: 0, apps: 0 });
   const [recentApps, setRecentApps] = useState([]);
   const [recentSchemes, setRecentSchemes] = useState([]);
 
   useEffect(() => {
-    Promise.all([
+    let active = true;
+    Promise.allSettled([
       documentService.getDocuments(),
-      schemeService.getSchemes(),
+      schemeService.getSchemes({ page_size: 6 }),
       applicationService.getApplications(),
     ])
       .then(([docRes, schemeRes, appRes]) => {
-        setStats({
-          docs: docRes.documents.length,
-          schemes: schemeRes.schemes.length,
-          apps: appRes.applications.length,
-        });
-        setRecentApps(appRes.applications.slice(0, 3));
-        setRecentSchemes(schemeRes.schemes.slice(0, 3));
+        if (!active) return;
+        const docs = docRes.status === 'fulfilled'
+          ? (docRes.value?.items || docRes.value?.documents || [])
+          : [];
+        const schemes = schemeRes.status === 'fulfilled'
+          ? (schemeRes.value?.items || schemeRes.value?.schemes || [])
+          : [];
+        const schemesTotal = schemeRes.status === 'fulfilled'
+          ? (schemeRes.value?.total ?? schemes.length)
+          : 0;
+        const apps = appRes.status === 'fulfilled'
+          ? (appRes.value?.items || appRes.value?.applications || [])
+          : [];
+
+        setStats({ docs: docs.length, schemesTotal, apps: apps.length });
+        setRecentApps(apps.slice(0, 3));
+        setRecentSchemes(schemes.slice(0, 3));
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const displayName = user?.full_name || user?.fullName || user?.email?.split('@')[0] || 'Citizen';
+  const locationParts = [user?.district, user?.state].filter(Boolean).join(', ');
 
   return (
     <AppLayout>
       <div className="space-y-7">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#10B981]/30 bg-gradient-to-br from-[#121B20] to-[#0D1418] p-6 sm:p-8">
+        {/* Welcome Banner */}
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#173B32]/15 bg-[#173B32] p-6 sm:p-8 text-[#F8F6EF]">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#10B981]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#B99B5C]">
               {t.nav.workspace}
             </p>
-            <h1 className="font-display mt-1 text-3xl font-bold text-[#F1F5F9] sm:text-4xl">
+            <h1 className="font-display mt-1 text-3xl sm:text-4xl text-[#F8F6EF]">
               {t.dashboard.welcome}
             </h1>
-            <p className="mt-1.5 text-sm text-[#94A3B8]">
-              Namaste, <span className="font-semibold text-[#F1F5F9]">{user?.fullName}</span> •{' '}
-              {user?.district || 'Guntur'}, {user?.state}
+            <p className="mt-1.5 text-sm text-[#E8E6DC]">
+              Namaste, <span className="font-semibold text-white">{displayName}</span>
+              {locationParts ? ` • ${locationParts}` : ''}
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
             <Link
               to="/documents/upload"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0D1418] px-4 py-2 text-xs font-semibold text-[#F1F5F9] hover:border-[#10B981]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20 transition-colors"
             >
-              <FileUp className="h-4 w-4 text-[#10B981]" /> {t.dashboard.uploadDoc}
+              <FileUp className="h-4 w-4 text-[#B99B5C]" /> {t.dashboard.uploadDoc}
             </Link>
             <Link
-              to="/eligibility"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#10B981] px-5 py-2 text-xs font-bold text-[#070B0E] hover:bg-[#34D399]"
+              to="/assistant"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#B99B5C] px-4 py-2 text-xs font-semibold text-[#173B32] hover:bg-[#cbb077] transition-colors"
             >
-              <CheckCircle2 className="h-4 w-4" /> {t.dashboard.checkEligibility}
+              <Bot className="h-4 w-4" /> {t.nav.assistant}
             </Link>
           </div>
-        </div>
+        </section>
 
+        {/* Live Metrics */}
         {loading ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <SkeletonCard />
@@ -105,129 +109,109 @@ export default function DashboardPage() {
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <DashboardCard
-              title={t.dashboard.docReadiness}
-              value={stats.docs}
-              subtitle="Stored in Citizen Vault"
-              icon={FileCheck2}
-            />
-            <DashboardCard
-              title={t.dashboard.availableSchemes}
-              value={stats.schemes}
-              subtitle="Central & State"
-              icon={Compass}
-            />
-            <DashboardCard
-              title={t.dashboard.activeApps}
-              value={stats.apps}
-              subtitle="Tracked end-to-end"
-              icon={Activity}
-            />
-            <DashboardCard
-              title={t.dashboard.aiAssistant}
-              value="EN / HI / TE"
-              subtitle="Jina v3 + Gemini"
-              icon={Bot}
-            />
+            {[
+              { label: 'Vault Documents', value: stats.docs, icon: FileCheck2, to: '/documents/history' },
+              { label: 'Indexed Welfare Schemes', value: stats.schemesTotal.toLocaleString(), icon: Compass, to: '/schemes' },
+              { label: 'Application Drafts', value: stats.apps, icon: Activity, to: '/tracker' },
+              { label: 'Voice & AI Copilot', value: 'EN • HI • TE', icon: Mic, to: '/voice' },
+            ].map((card) => {
+              const Icon = card.icon;
+              return (
+                <Link
+                  key={card.label}
+                  to={card.to}
+                  className="group rounded-2xl border border-[#173B32]/12 bg-white p-5 hover:border-[#173B32]/35 transition-colors"
+                >
+                  <div className="flex items-center justify-between text-xs font-medium text-[#5A6661]">
+                    <span>{card.label}</span>
+                    <Icon className="h-4 w-4 text-[#173B32]" />
+                  </div>
+                  <p className="font-display mt-3 text-3xl text-[#173B32]">{card.value}</p>
+                </Link>
+              );
+            })}
           </div>
         )}
 
-        <div className="grid gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-7 rounded-2xl border border-white/10 bg-[#121B20] p-6">
-            <h2 className="font-heading text-2xl font-bold text-[#F1F5F9]">
-              {t.dashboard.benefitChart}
-            </h2>
-            <p className="text-xs text-[#94A3B8] mb-4">
-              Maximum annual or per-family benefit across key welfare programs
-            </p>
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={BENEFIT_CHART_DATA}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94A3B8' }} />
-                  <YAxis tick={{ fontSize: 11, fill: '#94A3B8' }} />
-                  <Tooltip
-                    contentStyle={{ backgroundColor: '#0D1418', borderColor: '#10B981', color: '#F1F5F9' }}
-                    formatter={(v) => `₹${Number(v).toLocaleString('en-IN')}`}
-                  />
-                  <Bar dataKey="benefit" fill="#10B981" radius={[8, 8, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+        {/* Quick Actions */}
+        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { title: 'Check Eligibility', desc: 'Deterministic rule-based matching', to: '/eligibility', icon: CheckCircle2 },
+            { title: 'Explore Scholarships', desc: 'Student & merit scholarships', to: '/scholarships', icon: Compass },
+            { title: 'Form Assistant', desc: 'Map vault docs to forms', to: '/forms', icon: FileSpreadsheet },
+            { title: 'Smart Apply Draft', desc: 'Prepare verified drafts', to: '/apply', icon: FileCheck2 },
+          ].map((qa) => {
+            const Icon = qa.icon;
+            return (
+              <Link
+                key={qa.to}
+                to={qa.to}
+                className="flex items-start justify-between rounded-2xl border border-[#173B32]/12 bg-[#E8E6DC]/55 p-4 hover:bg-[#E8E6DC] transition-colors"
+              >
+                <div>
+                  <p className="text-sm font-semibold text-[#173B32]">{qa.title}</p>
+                  <p className="mt-0.5 text-xs text-[#5A6661]">{qa.desc}</p>
+                </div>
+                <Icon className="h-4 w-4 text-[#173B32] shrink-0 mt-0.5" />
+              </Link>
+            );
+          })}
+        </section>
 
-          <div className="lg:col-span-5 space-y-5">
-            <div className="rounded-2xl border border-white/10 bg-[#121B20] p-5">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="font-heading text-xl font-bold text-[#F1F5F9]">
-                  {t.dashboard.recentApps}
-                </h2>
-                <Link to="/tracker" className="text-xs font-semibold text-[#10B981] hover:underline">
-                  {t.dashboard.viewAll}
-                </Link>
-              </div>
+        {/* Live Schemes & Applications */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <section className="rounded-3xl border border-[#173B32]/12 bg-white p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-2xl text-[#173B32]">Verified Schemes</h2>
+              <Link to="/schemes" className="text-xs font-semibold text-[#173B32] hover:underline inline-flex items-center gap-1">
+                Browse all <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            {recentSchemes.length === 0 ? (
+              <p className="text-sm text-[#5A6661]">No schemes loaded yet.</p>
+            ) : (
               <div className="space-y-2.5">
-                {recentApps.map((app) => (
-                  <div
-                    key={app.id}
-                    className="rounded-xl border border-white/10 bg-[#0D1418] p-3.5 flex items-center justify-between gap-3"
+                {recentSchemes.map((s) => (
+                  <Link
+                    key={s.id}
+                    to={`/schemes/${s.slug || s.id}`}
+                    className="block rounded-2xl border border-[#173B32]/10 bg-[#F8F6EF] p-3.5 hover:border-[#173B32]/30 transition-colors"
                   >
-                    <div>
-                      <p className="text-[11px] font-bold text-[#10B981]">{app.referenceNumber}</p>
-                      <p className="text-sm font-semibold text-[#F1F5F9]">{app.schemeName}</p>
+                    <p className="text-sm font-semibold text-[#173B32]">{s.name}</p>
+                    <p className="mt-0.5 text-xs text-[#5A6661] line-clamp-1">
+                      {s.level || 'Central'} • {s.category || 'Welfare'}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="rounded-3xl border border-[#173B32]/12 bg-white p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-2xl text-[#173B32]">Application Drafts</h2>
+              <Link to="/tracker" className="text-xs font-semibold text-[#173B32] hover:underline inline-flex items-center gap-1">
+                Open tracker <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            {recentApps.length === 0 ? (
+              <div className="rounded-2xl bg-[#F8F6EF] p-5 text-sm text-[#5A6661]">
+                No saved application drafts yet. Open <Link to="/schemes" className="font-semibold text-[#173B32] underline">Schemes</Link> or <Link to="/apply" className="font-semibold text-[#173B32] underline">Smart Apply</Link> to start preparing.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {recentApps.map((a) => (
+                  <div key={a.id} className="rounded-2xl border border-[#173B32]/10 bg-[#F8F6EF] p-3.5">
+                    <div className="flex justify-between text-sm font-semibold text-[#173B32]">
+                      <span>{a.scheme_name || a.schemeName}</span>
+                      <span className="font-mono text-xs uppercase text-[#82977E]">{a.status}</span>
                     </div>
-                    <span className="rounded-full bg-[#10B981]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#10B981]">
-                      {app.status.replace('_', ' ')}
-                    </span>
+                    <p className="mt-0.5 font-mono text-xs text-[#5A6661]">{a.application_number || a.referenceNumber}</p>
                   </div>
                 ))}
               </div>
-            </div>
-
-            <div className="rounded-2xl border border-[#F59E0B]/30 bg-[#121B20] p-5">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#F59E0B]">
-                <Bell className="h-3.5 w-3.5" />
-                <span>Action Reminder</span>
-              </div>
-              <p className="mt-2 text-xs text-[#94A3B8] leading-relaxed">
-                Verify your Landholding Record OCR scan before submitting new agricultural
-                applications.
-              </p>
-              <Link
-                to="/assistant"
-                className="mt-4 flex items-center justify-between rounded-full bg-[#10B981] px-4 py-2.5 text-xs font-bold text-[#070B0E] hover:bg-[#34D399]"
-              >
-                <span>{t.nav.assistant}</span>
-                <ArrowUpRight className="h-4 w-4" />
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-[#121B20] p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-heading text-2xl font-bold text-[#F1F5F9]">
-              {t.dashboard.recommended}
-            </h2>
-            <Link to="/schemes" className="text-xs font-semibold text-[#10B981] hover:underline">
-              {t.dashboard.exploreDir}
-            </Link>
-          </div>
-          <div className="grid gap-4 md:grid-cols-3">
-            {recentSchemes.map((s) => (
-              <Link
-                key={s.id}
-                to={`/schemes/${s.id}`}
-                className="rounded-xl border border-white/10 bg-[#0D1418] p-4 transition-colors hover:border-[#10B981]/50"
-              >
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#10B981]">
-                  {s.category}
-                </span>
-                <p className="font-heading mt-1 text-lg font-bold text-[#F1F5F9]">{s.name}</p>
-                <p className="mt-1 text-xs text-[#94A3B8] line-clamp-2">{s.benefitSummary}</p>
-              </Link>
-            ))}
-          </div>
+            )}
+          </section>
         </div>
       </div>
     </AppLayout>

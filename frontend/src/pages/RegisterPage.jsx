@@ -7,9 +7,9 @@ import toast from 'react-hot-toast';
 import { Eye, EyeOff, CheckCircle2, ArrowRight, AlertCircle, ShieldCheck } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import FormField from '../components/FormField';
-import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { INDIAN_STATES } from '../services/mockData';
+import { authService } from '../services/domainServices';
+import { INDIAN_STATES_AND_UTS } from '../data/geography';
 import { PageTransition } from '../components/animations/MotionPrimitives';
 
 const registerSchema = z
@@ -43,7 +43,6 @@ function getPasswordStrength(pw = '') {
 }
 
 export default function RegisterPage() {
-  const { register: registerUser } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
@@ -69,16 +68,29 @@ export default function RegisterPage() {
   const onSubmit = async (data) => {
     setSubmitError('');
     try {
-      await registerUser({
+      const payload = {
         full_name: data.fullName.trim(),
         email: data.email.trim(),
         phone: data.phone.trim(),
         state: data.state,
         preferred_language: data.preferredLanguage,
         password: data.password,
+      };
+      const res = await authService.initiateRegister(payload);
+      toast.success('6-digit verification code sent to your email!');
+      navigate('/verify-otp', {
+        state: {
+          email: data.email.trim(),
+          purpose: 'register',
+          password: data.password,
+          fullName: data.fullName.trim(),
+          phone: data.phone.trim(),
+          state: data.state,
+          preferredLanguage: data.preferredLanguage,
+          expiresIn: res?.expires_in || 300,
+          resendCooldown: res?.resend_cooldown || 45,
+        },
       });
-      toast.success('Citizen account created!');
-      navigate('/dashboard');
     } catch (err) {
       const msg = err.message || 'Registration failed. Please check your details and try again.';
       setSubmitError(msg);
@@ -162,7 +174,7 @@ export default function RegisterPage() {
                     {...register('state')}
                     className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#202C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
                   >
-                    {INDIAN_STATES.map((st) => (
+                    {INDIAN_STATES_AND_UTS.map((st) => (
                       <option key={st} value={st}>
                         {st}
                       </option>
