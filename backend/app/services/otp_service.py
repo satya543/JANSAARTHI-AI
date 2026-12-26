@@ -1,0 +1,263 @@
+"""Cryptographically secure 6-digit Email OTP service with Gmail SMTP delivery."""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import hmac
+import logging
+import secrets
+import smtplib
+from datetime import datetime, timedelta, timezone
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+from typing import Any, Protocol
+
+from app.core.config import Settings
+from app.core.exceptions import BadRequestError, RateLimitError, UnauthorizedError
+from app.repositories.base import BaseRepository
+from app.utils.time import utcnow
+
+logger = logging.getLogger(__name__)
+
+
+class EmailSenderProtocol(Protocol):
+    async def send_otp_email(self, to_email: str, otp_code: str, purpose: str, expires_minutes: int) -> None: ...
+
+
+class SMTPEmailSender:
+    """Sends branded JANSAARTHI-AI verification emails via Gmail SMTP."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+
+    def _build_message(self, to_email: str, otp_code: str, purpose: str, expires_minutes: int) -> MIMEMultipart:
+        sender = self.settings.email_name or "no-reply@jansaarthi.in"
+        support = self.settings.support_contact_email
+        purpose_label = {
+            "register": "Complete Your Citizen Registration",
+            "login": "Sign-In Verification Code",
+            "reset": "Password Reset Verification",
+        }.get(purpose, "Email Verification Code")
+
+        msg = MIMEMultipart("alternative")
+        msg["Subject"] = f"JANSAARTHI-AI: {otp_code} — {purpose_label}"
+        msg["From"] = f"JANSAARTHI-AI <{sender}>"
+        msg["To"] = to_email
+
+        text_body = (
+            f"JANSAARTHI-AI — Indian Government Scheme & Document Assistant\n\n"
+            f"{purpose_label}\n"
+            f"Your 6-digit verification code is: {otp_code}\n\n"
+            f"This code expires in {expires_minutes} minutes and can only be used once.\n"
+            f"Security Notice: Never share this code with anyone. JANSAARTHI-AI officials "
+            f"will never ask for your OTP over phone or chat.\n\n"
+            f"Need help? Contact {support}\n"
+        )
+
+        html_body = f"""<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:0;background:#F7F5ED;font-family:'Plus Jakarta Sans',Arial,sans-serif;color:#202B28;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="560" cellspacing="0" cellpadding="0" style="background:#FFFFFF;border:1px solid #DCE8D8;border-radius:16px;overflow:hidden;">
+          <tr>
+            <td style="background:#173A32;padding:24px 32px;color:#F7F5ED;">
+              <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#C7A96B;font-weight:700;">JANSAARTHI-AI</div>
+              <h1 style="margin:8px 0 0;font-size:22px;font-weight:700;color:#F7F5ED;">{purpose_label}</h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px;">
+              <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#202B28;">
+                Use the six-digit verification code below to securely verify your JANSAARTHI-AI session:
+              </p>
+              <div style="margin:24px 0;padding:20px;background:#F7F5ED;border:1px solid #C7A96B;border-radius:12px;text-align:center;">
+                <span style="font-family:monospace;font-size:34px;font-weight:800;letter-spacing:10px;color:#173A32;">{otp_code}</span>
+              </div>
+              <p style="margin:0 0 12px;font-size:14px;color:#245B4A;">
+                <strong>Expiration Notice:</strong> This single-use code expires in <strong>{expires_minutes} minutes</strong>.
+              </p>
+              <div style="margin-top:20px;padding:14px 16px;background:#EAE8DF;border-left:4px solid #173A32;border-radius:6px;font-size:13px;line-height:1.5;color:#202B28;">
+                <strong>Security Warning:</strong> Never share this verification code with anyone.
+                If you did not request this code, please ignore this email or contact our support desk immediately.
+              </div>
+              <p style="margin:24px 0 0;font-size:12px;color:#55635E;">
+                Support Contact: <a href="mailto:{support}" style="color:#245B4A;">{support}</a>
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>"""
+
+        msg.attach(MIMEText(text_body, "plain", "utf-8"))
+        msg.attach(MIMEText(html_body, "html", "utf-8"))
+        return msg
+
+    def _send_sync(self, to_email: str, otp_code: str, purpose: str, expires_minutes: int) -> None:
+        if not self.settings.email_name or not self.settings.email_password:
+            raise BadRequestError("Email SMTP credentials are not configured", "smtp_not_configured")
+        msg = self._build_message(to_email, otp_code, purpose, expires_minutes)
+        with smtplib.SMTP(self.settings.smtp_host, self.settings.smtp_port, timeout=15) as server:
+            server.ehlo()
+            server.starttls()
+            server.ehlo()
+            server.login(self.settings.email_name, self.settings.email_password)
+            server.sendmail(self.settings.email_name, [to_email], msg.as_string())
+
+    async def send_otp_email(self, to_email: str, otp_code: str, purpose: str, expires_minutes: int) -> None:
+        await asyncio.to_thread(self._send_sync, to_email, otp_code, purpose, expires_minutes)
+
+
+class OTPService(BaseRepository):
+    """Manages cryptographically secure 6-digit OTP lifecycle in Supabase."""
+
+    table_name = "auth_otps"
+
+    def __init__(
+        self,
+        db: Any,
+        settings: Settings,
+        email_sender: EmailSenderProtocol | None = None,
+    ) -> None:
+        super().__init__(db)
+        self.settings = settings
+        self.email_sender = email_sender or SMTPEmailSender(settings)
+
+    def _secret(self) -> bytes:
+        raw = self.settings.otp_hmac_secret or self.settings.supabase_jwt_secret
+        return raw.encode("utf-8")
+
+    def _hash_otp(self, email: str, purpose: str, otp_code: str) -> str:
+        msg = f"{email.strip().lower()}:{purpose}:{otp_code}".encode("utf-8")
+        return hmac.new(self._secret(), msg, hashlib.sha256).hexdigest()
+
+    @staticmethod
+    def generate_code() -> str:
+        return f"{secrets.randbelow(1_000_000):06d}"
+
+    @staticmethod
+    def _parse_ts(val: Any) -> datetime:
+        if isinstance(val, datetime):
+            return val if val.tzinfo else val.replace(tzinfo=timezone.utc)
+        if isinstance(val, str):
+            dt = datetime.fromisoformat(val.replace("Z", "+00:00"))
+            return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+        return utcnow()
+
+    async def issue_otp(
+        self,
+        *,
+        email: str,
+        purpose: str,
+        user_id: str | None = None,
+        ip_address: str | None = None,
+        enforce_cooldown: bool = False,
+    ) -> dict[str, Any]:
+        normalized_email = email.strip().lower()
+        now = utcnow()
+        existing = await self._find_many(
+            {"email": normalized_email, "purpose": purpose, "is_used": False, "invalidated": False},
+            sort=[("created_at", -1)],
+            limit=10,
+        )
+
+        if enforce_cooldown and existing:
+            latest_created = self._parse_ts(existing[0].get("created_at"))
+            elapsed = (now - latest_created).total_seconds()
+            cooldown = self.settings.otp_resend_cooldown_seconds
+            if elapsed < cooldown:
+                raise RateLimitError(max(1, int(cooldown - elapsed)))
+
+        # Invalidate all prior active OTPs for this email + purpose
+        for row in existing:
+            await self.collection.update_one({"id": row["id"]}, {"$set": {"invalidated": True}})
+
+        otp_code = self.generate_code()
+        otp_hash = self._hash_otp(normalized_email, purpose, otp_code)
+        expires_at = now + timedelta(seconds=self.settings.otp_expiry_seconds)
+
+        await self._insert(
+            {
+                "email": normalized_email,
+                "user_id": user_id,
+                "purpose": purpose,
+                "otp_hash": otp_hash,
+                "attempts": 0,
+                "max_attempts": self.settings.otp_max_attempts,
+                "is_used": False,
+                "invalidated": False,
+                "ip_address": ip_address,
+                "expires_at": expires_at.isoformat(),
+                "created_at": now.isoformat(),
+            }
+        )
+
+        expires_minutes = max(1, self.settings.otp_expiry_seconds // 60)
+        if self.settings.email_name and self.settings.email_password:
+            await self.email_sender.send_otp_email(normalized_email, otp_code, purpose, expires_minutes)
+        elif self.settings.app_env == "production":
+            raise BadRequestError("Email delivery service is not configured", "smtp_not_configured")
+        else:
+            logger.info("OTP generated in non-SMTP dev/test mode for purpose=%s", purpose)
+
+        return {
+            "otp_required": True,
+            "purpose": purpose,
+            "expires_in": self.settings.otp_expiry_seconds,
+            "resend_cooldown": self.settings.otp_resend_cooldown_seconds,
+            "message": "If the email is eligible, a 6-digit verification code has been sent.",
+        }
+
+    async def verify_otp(self, *, email: str, purpose: str, otp_code: str) -> dict[str, Any]:
+        normalized_email = email.strip().lower()
+        code = otp_code.strip()
+        if len(code) != 6 or not code.isdigit():
+            raise UnauthorizedError("Verification code must be 6 digits", "invalid_otp")
+
+        records = await self._find_many(
+            {"email": normalized_email, "purpose": purpose, "is_used": False, "invalidated": False},
+            sort=[("created_at", -1)],
+            limit=1,
+        )
+        if not records:
+            raise UnauthorizedError("Invalid or expired verification code", "invalid_otp")
+
+        record = records[0]
+        now = utcnow()
+        expires_at = self._parse_ts(record.get("expires_at"))
+        if now > expires_at:
+            await self.collection.update_one({"id": record["id"]}, {"$set": {"invalidated": True}})
+            raise UnauthorizedError("Verification code has expired", "otp_expired")
+
+        attempts = int(record.get("attempts") or 0)
+        max_attempts = int(record.get("max_attempts") or self.settings.otp_max_attempts)
+        if attempts >= max_attempts:
+            await self.collection.update_one({"id": record["id"]}, {"$set": {"invalidated": True}})
+            raise UnauthorizedError("Maximum verification attempts exceeded", "otp_max_attempts")
+
+        expected_hash = self._hash_otp(normalized_email, purpose, code)
+        if not hmac.compare_digest(expected_hash, str(record.get("otp_hash", ""))):
+            new_attempts = attempts + 1
+            patch: dict[str, Any] = {"attempts": new_attempts}
+            if new_attempts >= max_attempts:
+                patch["invalidated"] = True
+            await self.collection.update_one({"id": record["id"]}, {"$set": patch})
+            raise UnauthorizedError("Invalid or expired verification code", "invalid_otp")
+
+        # Mark single-use OTP as consumed
+        await self.collection.update_one(
+            {"id": record["id"]},
+            {"$set": {"is_used": True, "used_at": now.isoformat()}},
+        )
+        return {
+            "verified": True,
+            "email": normalized_email,
+            "purpose": purpose,
+            "user_id": record.get("user_id"),
+        }

@@ -209,3 +209,26 @@ class SupabaseAuthAdapter:
     @staticmethod
     def forbidden(message: str) -> ForbiddenError:
         return ForbiddenError(message, "account_inactive")
+
+    async def reset_password(self, email: str, new_password: str) -> None:
+        """Update password for a verified user via Supabase Auth Admin API."""
+        if not self.settings.supabase_url or not self.settings.supabase_service_role_key:
+            raise UnauthorizedError("Supabase Auth is not configured", "auth_not_configured")
+        admin_client = await acreate_client(
+            self.settings.supabase_url,
+            self.settings.supabase_service_role_key,
+        )
+        try:
+            users_resp = await admin_client.auth.admin.list_users()
+            target_id: str | None = None
+            normalized = email.strip().lower()
+            for usr in getattr(users_resp, "users", users_resp) or []:
+                if str(getattr(usr, "email", "")).strip().lower() == normalized:
+                    target_id = str(usr.id)
+                    break
+            if target_id:
+                await admin_client.auth.admin.update_user_by_id(
+                    target_id, {"password": new_password}
+                )
+        finally:
+            await self._close_client(admin_client)

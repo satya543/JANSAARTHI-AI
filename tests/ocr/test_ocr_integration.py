@@ -22,7 +22,7 @@ def _ocr_is_up() -> bool:
     try:
         r = httpx.get(f"{OCR_URL}/health", timeout=3.0)
         return r.status_code == 200
-    except Exception:
+    except httpx.HTTPError:
         return False
 
 

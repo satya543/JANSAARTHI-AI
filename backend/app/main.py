@@ -96,6 +96,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         connected = await manager.connect()
         SERVICE_UP.set(1 if connected else 0)
         DATABASE_UP.set(1 if connected else 0)
+        if connected and hasattr(manager.gateway, "rpc"):
+            application.state.rate_limiter.set_rpc_caller(manager.gateway.rpc)
         if connected:
             try:
                 await storage.ensure_bucket()

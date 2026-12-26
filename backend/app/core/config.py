@@ -35,7 +35,7 @@ def _parse_list(value: object) -> object:
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(".env", "backend/.env"),
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
@@ -123,12 +123,40 @@ class Settings(BaseSettings):
     ai_service_max_retries: int = Field(default=2, ge=0, le=5)
     ai_service_backoff_seconds: float = Field(default=0.25, ge=0.0, le=5.0)
 
-    # Rate limiting
+    # Rate limiting (5 auth attempts per 60 seconds across IP + account)
     rate_limit_enabled: bool = True
-    auth_rate_limit_requests: int = Field(default=20, ge=1)
+    auth_rate_limit_requests: int = Field(default=5, ge=1)
     auth_rate_limit_window_seconds: int = Field(default=60, ge=1)
     default_rate_limit_requests: int = Field(default=120, ge=1)
     default_rate_limit_window_seconds: int = Field(default=60, ge=1)
+
+    # Email & 6-Digit OTP Verification (Gmail SMTP via EMAIL_NAME / EMAIL_PASSWORD)
+    email_name: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("EMAIL_NAME", "SMTP_USERNAME"),
+    )
+    email_password: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("EMAIL_PASSWORD", "SMTP_PASSWORD"),
+    )
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    otp_expiry_seconds: int = Field(default=300, ge=60, le=900)
+    otp_max_attempts: int = Field(default=5, ge=1, le=10)
+    otp_resend_cooldown_seconds: int = Field(default=45, ge=10, le=300)
+    otp_hmac_secret: str | None = None
+    require_email_otp: bool = True
+    support_contact_email: str = "support@jansaarthi.in"
+
+    # Admin RBAC (server-side verified; never trust client role)
+    admin_emails: Annotated[list[str], NoDecode] = Field(default_factory=list)
+
+    # Configurable Gemini Token Pricing (USD per 1M tokens)
+    gemini_pricing_json: str = (
+        '{"gemini-2.5-flash-lite":{"input_per_1m":0.10,"output_per_1m":0.40},'
+        '"gemini-2.5-flash":{"input_per_1m":0.15,"output_per_1m":0.60},'
+        '"gemini-2.5-pro":{"input_per_1m":1.25,"output_per_1m":10.00}}'
+    )
 
     # Observability / Grafana Cloud
     metrics_enabled: bool = True
@@ -145,6 +173,7 @@ class Settings(BaseSettings):
         "cors_allow_methods",
         "cors_allow_headers",
         "allowed_upload_content_types",
+        "admin_emails",
         mode="before",
     )
     @classmethod
