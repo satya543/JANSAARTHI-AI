@@ -199,7 +199,7 @@ async def test_scheme_repository_filters_and_seed(db):
 
     state, state_total = await repo.list(state="Telangana", limit=10)
     assert state_total == 3
-    assert {d["slug"] for d in state} == {"central-farmer", "state-health"}
+    assert {d["slug"] for d in state} == {"central-farmer", "state-health", "inactive-one"}
 
     assert (await repo.find_by_identifier("state-health"))["slug"] == "state-health"
     found_by_id = await repo.find_by_identifier(searched[0]["id"])
