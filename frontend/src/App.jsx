@@ -24,8 +24,7 @@ import SchemesPage from './pages/SchemesPage';
 import ScholarshipsPage from './pages/ScholarshipsPage';
 import SchemeDetailsPage from './pages/SchemeDetailsPage';
 import EligibilityWizardPage from './pages/EligibilityWizardPage';
-import ChecklistPage from './pages/ChecklistPage';
-import SmartApplyPage from './pages/SmartApplyPage';
+import ApplicationPrepWorkspacePage from './pages/ApplicationPrepWorkspacePage';
 import FormAssistantPage from './pages/FormAssistantPage';
 import ComparePage from './pages/ComparePage';
 import ProfileSettingsPage from './pages/ProfileSettingsPage';
@@ -54,6 +53,14 @@ export function AppRoutes() {
       <Route path="/verify-otp" element={<VerifyOtpPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/admin/login" element={<AdminLoginPage />} />
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute>
+            <AdminMonitoringPage />
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/admin/monitoring"
         element={
@@ -129,10 +136,18 @@ export function AppRoutes() {
         }
       />
       <Route
+        path="/schemes/:id/prepare"
+        element={
+          <ProtectedRoute>
+            <ApplicationPrepWorkspacePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/checklist"
         element={
           <ProtectedRoute>
-            <ChecklistPage />
+            <Navigate to="/schemes" replace />
           </ProtectedRoute>
         }
       />
@@ -140,7 +155,7 @@ export function AppRoutes() {
         path="/apply"
         element={
           <ProtectedRoute>
-            <SmartApplyPage />
+            <Navigate to="/schemes" replace />
           </ProtectedRoute>
         }
       />

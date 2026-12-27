@@ -70,32 +70,32 @@ export default function AdminMonitoringPage() {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#F7F5ED] text-[#202B28]">
-      <aside className="hidden md:flex w-64 flex-col justify-between border-r border-[#173A32]/12 bg-[#173A32] p-5 text-[#F7F5ED]">
+    <div className="min-h-screen flex bg-[#F5F9FC] text-[#1E293B]">
+      <aside className="hidden md:flex w-64 flex-col justify-between border-r border-[#10243A]/12 bg-[#10243A] p-5 text-[#F5F9FC]">
         <div className="space-y-6">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C7A96B]">
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#A9DCC7]">
               JANSAARTHI-AI Ops
             </span>
             <h2 className="font-display text-2xl">Admin Monitor</h2>
-            <p className="text-xs text-[#DCE8D8] mt-1">{user?.email || 'Administrator'}</p>
+            <p className="text-xs text-[#A9DCC7] mt-1">{user?.email || 'Administrator'}</p>
           </div>
           <nav className="space-y-1.5 text-sm">
-            <a href="#overview" className="block rounded-xl bg-[#245B4A] px-3 py-2 font-medium">Overview &amp; KPIs</a>
-            <a href="#tokens" className="block rounded-xl px-3 py-2 text-[#DCE8D8] hover:bg-[#245B4A]/60">Gemini Tokens &amp; Cost</a>
-            <a href="#endpoints" className="block rounded-xl px-3 py-2 text-[#DCE8D8] hover:bg-[#245B4A]/60">API &amp; Request Logs</a>
-            <a href="#services" className="block rounded-xl px-3 py-2 text-[#DCE8D8] hover:bg-[#245B4A]/60">Service Health &amp; Alerts</a>
+            <a href="#overview" className="block rounded-xl bg-[#245B9B] px-3 py-2 font-medium">Overview &amp; KPIs</a>
+            <a href="#tokens" className="block rounded-xl px-3 py-2 text-[#A9DCC7] hover:bg-[#245B9B]/60">Gemini Tokens &amp; Cost</a>
+            <a href="#endpoints" className="block rounded-xl px-3 py-2 text-[#A9DCC7] hover:bg-[#245B9B]/60">API &amp; Request Logs</a>
+            <a href="#services" className="block rounded-xl px-3 py-2 text-[#A9DCC7] hover:bg-[#245B9B]/60">Service Health &amp; Alerts</a>
           </nav>
         </div>
         <div className="space-y-2 border-t border-white/15 pt-4 text-xs">
-          <Link to="/dashboard" className="block text-[#DCE8D8] hover:text-white">Citizen Workspace</Link>
+          <Link to="/dashboard" className="block text-[#A9DCC7] hover:text-white">Citizen Workspace</Link>
           <button
             type="button"
             onClick={() => {
               logout();
               navigate('/admin/login');
             }}
-            className="inline-flex items-center gap-1.5 text-[#C7A96B] hover:text-white"
+            className="inline-flex items-center gap-1.5 text-[#A9DCC7] hover:text-white"
           >
             <LogOut className="h-3.5 w-3.5" /> Sign Out
           </button>
@@ -103,10 +103,10 @@ export default function AdminMonitoringPage() {
       </aside>
 
       <main className="flex-1 p-5 sm:p-8 space-y-6 overflow-y-auto">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#173A32]/12 bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#10243A]/12 bg-white p-5">
           <div>
-            <h1 className="font-display text-3xl text-[#173A32]">Platform Observability Console</h1>
-            <p className="text-xs text-[#52605B]">
+            <h1 className="font-display text-3xl text-[#10243A]">Platform Observability Console</h1>
+            <p className="text-xs text-[#607184]">
               Prometheus + Grafana Cloud • Last updated: {lastUpdated || '—'}
             </p>
           </div>
@@ -115,13 +115,13 @@ export default function AdminMonitoringPage() {
               aria-label="Time window"
               value={windowFilter}
               onChange={(e) => setWindowFilter(e.target.value)}
-              className="rounded-xl border border-[#173A32]/20 bg-[#F7F5ED] px-3 py-1.5 text-xs font-semibold"
+              className="rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3 py-1.5 text-xs font-semibold"
             >
               {['15m', '1h', '24h', '7d', '30d'].map((w) => (
                 <option key={w} value={w}>Last {w}</option>
               ))}
             </select>
-            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#52605B]">
+            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#607184]">
               <input
                 type="checkbox"
                 checked={autoRefresh}
@@ -132,7 +132,7 @@ export default function AdminMonitoringPage() {
             <button
               type="button"
               onClick={loadAll}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#173A32] px-4 py-1.5 text-xs font-semibold text-white"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#10243A] px-4 py-1.5 text-xs font-semibold text-white"
             >
               <RefreshCw className="h-3.5 w-3.5" /> Refresh
             </button>
@@ -155,12 +155,12 @@ export default function AdminMonitoringPage() {
           ].map((kpi) => {
             const Icon = kpi.icon;
             return (
-              <div key={kpi.label} className="rounded-2xl border border-[#173A32]/12 bg-white p-5">
-                <div className="flex items-center justify-between text-xs font-semibold text-[#52605B]">
+              <div key={kpi.label} className="rounded-2xl border border-[#10243A]/12 bg-white p-5">
+                <div className="flex items-center justify-between text-xs font-semibold text-[#607184]">
                   <span>{kpi.label}</span>
-                  <Icon className="h-4 w-4 text-[#245B4A]" />
+                  <Icon className="h-4 w-4 text-[#245B9B]" />
                 </div>
-                <p className="mt-2 font-display text-3xl text-[#173A32]">{kpi.val}</p>
+                <p className="mt-2 font-display text-3xl text-[#10243A]">{kpi.val}</p>
               </div>
             );
           })}
@@ -168,9 +168,9 @@ export default function AdminMonitoringPage() {
 
         {/* Gemini Token & Cost Analytics */}
         <section id="tokens" className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-[#173A32]/12 bg-white p-6 space-y-4">
-            <h2 className="font-bold text-[#173A32]">Gemini Token Usage by Model</h2>
-            <p className="text-xs text-[#52605B]">
+          <div className="rounded-2xl border border-[#10243A]/12 bg-white p-6 space-y-4">
+            <h2 className="font-bold text-[#10243A]">Gemini Token Usage by Model</h2>
+            <p className="text-xs text-[#607184]">
               Actual Provider Tokens: {tokens?.actual_provider_tokens ?? 0} • Estimated: {tokens?.estimated_tokens ?? 0}
             </p>
             <div className="h-56">
@@ -179,25 +179,25 @@ export default function AdminMonitoringPage() {
                   <XAxis dataKey="model" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip />
-                  <Bar dataKey="input_tokens" fill="#173A32" name="Input Tokens" />
-                  <Bar dataKey="output_tokens" fill="#C7A96B" name="Output Tokens" />
+                  <Bar dataKey="input_tokens" fill="#10243A" name="Input Tokens" />
+                  <Bar dataKey="output_tokens" fill="#A9DCC7" name="Output Tokens" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#173A32]/12 bg-white p-6 space-y-4">
-            <h2 className="font-bold text-[#173A32]">Cost Analytics (Configurable Pricing)</h2>
-            <p className="font-display text-4xl text-[#173A32]">
+          <div className="rounded-2xl border border-[#10243A]/12 bg-white p-6 space-y-4">
+            <h2 className="font-bold text-[#10243A]">Cost Analytics (Configurable Pricing)</h2>
+            <p className="font-display text-4xl text-[#10243A]">
               ${costs?.estimated_total_usd?.toFixed?.(4) ?? '0.0000'} USD
             </p>
-            <p className="text-xs text-[#52605B]">
+            <p className="text-xs text-[#607184]">
               Pricing Version: {costs?.pricing_version || 'configured_v1'} • Unknown Cost Events: {costs?.unknown_cost_events ?? 0}
             </p>
-            <div className="rounded-xl bg-[#F7F5ED] p-3 text-xs space-y-1">
+            <div className="rounded-xl bg-[#F5F9FC] p-3 text-xs space-y-1">
               {Object.entries(costs?.pricing_table || {}).map(([model, rates]) => (
                 <div key={model} className="flex justify-between">
-                  <span className="font-semibold text-[#173A32]">{model}</span>
+                  <span className="font-semibold text-[#10243A]">{model}</span>
                   <span>In: ${rates.input_per_1m}/1M • Out: ${rates.output_per_1m}/1M</span>
                 </div>
               ))}
@@ -207,39 +207,39 @@ export default function AdminMonitoringPage() {
 
         {/* Service Health & Alerts */}
         <section id="services" className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-[#173A32]/12 bg-white p-6 space-y-3">
-            <h2 className="flex items-center gap-2 font-bold text-[#173A32]">
-              <Server className="h-4 w-4 text-[#245B4A]" /> Infrastructure &amp; Service Health
+          <div className="rounded-2xl border border-[#10243A]/12 bg-white p-6 space-y-3">
+            <h2 className="flex items-center gap-2 font-bold text-[#10243A]">
+              <Server className="h-4 w-4 text-[#245B9B]" /> Infrastructure &amp; Service Health
             </h2>
             {services.map((s) => (
-              <div key={s.name} className="flex items-center justify-between rounded-xl bg-[#F7F5ED] px-4 py-2.5 text-sm">
+              <div key={s.name} className="flex items-center justify-between rounded-xl bg-[#F5F9FC] px-4 py-2.5 text-sm">
                 <span className="font-medium">{s.name}</span>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#245B4A]">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#245B9B]">
                   <ShieldCheck className="h-3.5 w-3.5" /> {s.status}
                 </span>
               </div>
             ))}
           </div>
 
-          <div className="rounded-2xl border border-[#173A32]/12 bg-white p-6 space-y-3">
-            <h2 className="flex items-center gap-2 font-bold text-[#173A32]">
-              <Database className="h-4 w-4 text-[#245B4A]" /> Active Monitoring Alerts
+          <div className="rounded-2xl border border-[#10243A]/12 bg-white p-6 space-y-3">
+            <h2 className="flex items-center gap-2 font-bold text-[#10243A]">
+              <Database className="h-4 w-4 text-[#245B9B]" /> Active Monitoring Alerts
             </h2>
             {alerts.length === 0 ? (
-              <p className="text-sm text-[#52605B]">No active alerts recorded.</p>
+              <p className="text-sm text-[#607184]">No active alerts recorded.</p>
             ) : (
               alerts.map((a) => (
-                <div key={a.id} className="rounded-xl border border-[#173A32]/12 bg-[#F7F5ED] p-3 text-xs space-y-2">
-                  <div className="flex justify-between font-bold text-[#173A32]">
+                <div key={a.id} className="rounded-xl border border-[#10243A]/12 bg-[#F5F9FC] p-3 text-xs space-y-2">
+                  <div className="flex justify-between font-bold text-[#10243A]">
                     <span>{a.title}</span>
                     <span className="uppercase">{a.status}</span>
                   </div>
-                  <p className="text-[#52605B]">{a.message}</p>
+                  <p className="text-[#607184]">{a.message}</p>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => handleAlertAction(a.id, 'ack')} className="rounded-full bg-white px-2.5 py-1 border border-[#173A32]/20">
+                    <button type="button" onClick={() => handleAlertAction(a.id, 'ack')} className="rounded-full bg-white px-2.5 py-1 border border-[#10243A]/20">
                       Acknowledge
                     </button>
-                    <button type="button" onClick={() => handleAlertAction(a.id, 'resolve')} className="inline-flex items-center gap-1 rounded-full bg-[#173A32] px-2.5 py-1 text-white">
+                    <button type="button" onClick={() => handleAlertAction(a.id, 'resolve')} className="inline-flex items-center gap-1 rounded-full bg-[#10243A] px-2.5 py-1 text-white">
                       <CheckCircle2 className="h-3 w-3" /> Resolve
                     </button>
                   </div>
@@ -250,12 +250,12 @@ export default function AdminMonitoringPage() {
         </section>
 
         {/* Sanitized Request Logs */}
-        <section id="endpoints" className="rounded-2xl border border-[#173A32]/12 bg-white p-6 space-y-3">
-          <h2 className="font-bold text-[#173A32]">Recent API Requests (PII &amp; Secrets Redacted)</h2>
+        <section id="endpoints" className="rounded-2xl border border-[#10243A]/12 bg-white p-6 space-y-3">
+          <h2 className="font-bold text-[#10243A]">Recent API Requests (PII &amp; Secrets Redacted)</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#173A32]/12 text-[#52605B]">
+                <tr className="border-b border-[#10243A]/12 text-[#607184]">
                   <th className="py-2 pr-3">Method</th>
                   <th className="py-2 pr-3">Endpoint</th>
                   <th className="py-2 pr-3">Status</th>
@@ -265,12 +265,12 @@ export default function AdminMonitoringPage() {
               </thead>
               <tbody>
                 {requests.map((r, idx) => (
-                  <tr key={`${r.request_id}-${idx}`} className="border-b border-[#173A32]/6">
+                  <tr key={`${r.request_id}-${idx}`} className="border-b border-[#10243A]/6">
                     <td className="py-2 pr-3 font-semibold">{r.method}</td>
                     <td className="py-2 pr-3">{r.endpoint}</td>
                     <td className="py-2 pr-3">{r.status_code}</td>
                     <td className="py-2 pr-3">{r.latency_ms} ms</td>
-                    <td className="py-2 font-mono text-[11px] text-[#52605B]">{r.correlation_id || r.request_id}</td>
+                    <td className="py-2 font-mono text-[11px] text-[#607184]">{r.correlation_id || r.request_id}</td>
                   </tr>
                 ))}
               </tbody>

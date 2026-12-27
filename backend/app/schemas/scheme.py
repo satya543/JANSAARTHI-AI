@@ -53,8 +53,8 @@ class SchemeOut(APIModel):
     deadline: str | None = None
     tags: list[str] = Field(default_factory=list)
     is_active: bool = True
-    created_at: datetime
-    updated_at: datetime
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
 
     @field_validator("slug", "description", mode="before")
     @classmethod

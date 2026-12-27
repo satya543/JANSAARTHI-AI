@@ -197,22 +197,89 @@ class EligibilityService:
                 )
 
         evaluated = len(matched) + len(unmet)
-        score = round((len(matched) / evaluated) * 100, 2) if evaluated > 0 else 0.0
+        if not criteria:
+            # Source record lacks structured eligibility_rules; never fabricate 100% eligibility.
+            state_val = str(scheme.get("state") or "central").strip().lower()
+            user_state = str(profile.get("state") or "").strip().lower()
+            text_blob = " ".join(
+                str(scheme.get(k) or "")
+                for k in ("name", "description", "benefit_summary", "category", "ministry")
+            ).lower()
 
+            relevance_hits: list[str] = []
+            if state_val in {"central", "all"}:
+                relevance_hits.append("Applicable at Central / All-India level")
+            elif user_state and state_val == user_state:
+                relevance_hits.append(f"State matches {profile.get('state')}")
+            elif user_state and state_val and state_val not in {"central", "all"}:
+                unmet.append(f"Scheme is restricted to {scheme.get('state')}")
+
+            beneficiaries = [str(b).lower() for b in (profile.get("beneficiary_categories") or [])]
+            kw_map = {
+                "farmer": ("farmer", "kisan", "agri", "krishi", "crop", "rythu"),
+                "student": ("student", "scholarship", "matric", "fellowship", "education", "tuition"),
+                "woman": ("woman", "women", "mahila", "girl", "maternity", "widow"),
+                "senior_citizen": ("senior", "elderly", "old age", "pension", "vridha"),
+            }
+            for b in beneficiaries:
+                for kw in kw_map.get(b, ()):
+                    if kw in text_blob:
+                        relevance_hits.append(f"Matches {b.replace('_', ' ')} profile keyword ('{kw}')")
+                        break
+
+            if unmet:
+                return {
+                    "status": EligibilityStatus.not_eligible.value,
+                    "detail_status": "LIKELY_NOT_ELIGIBLE",
+                    "eligible": False,
+                    "score": 0.0,
+                    "matched_criteria": relevance_hits,
+                    "unmet_criteria": unmet,
+                    "missing_information": ["Structured eligibility rules not provided in source record"],
+                    "explanation": f"Scheme is restricted to {scheme.get('state')}, which does not match your state.",
+                    "evidence_completeness": "incomplete_source_rules",
+                }
+
+            rel_score = min(85.0, 40.0 + len(relevance_hits) * 20.0) if relevance_hits else 25.0
+            return {
+                "status": EligibilityStatus.needs_more_info.value,
+                "detail_status": "SOURCE_DATA_INCOMPLETE",
+                "eligible": False,
+                "score": rel_score,
+                "matched_criteria": relevance_hits,
+                "unmet_criteria": [],
+                "missing_information": ["Structured eligibility rules not available in database source"],
+                "explanation": (
+                    "This scheme matches your state/profile context, but the database source lacks "
+                    "machine-readable eligibility rules. Verify final eligibility on the official portal."
+                ),
+                "evidence_completeness": "incomplete_source_rules",
+            }
+
+        score = round((len(matched) / evaluated) * 100, 2) if evaluated > 0 else 0.0
         if unmet:
             status = EligibilityStatus.not_eligible
+            detail_status = "LIKELY_NOT_ELIGIBLE"
+            explanation = "One or more structured eligibility conditions were not satisfied."
         elif missing:
             status = EligibilityStatus.needs_more_info
+            detail_status = "MORE_INFORMATION_REQUIRED"
+            explanation = "Additional profile fields are needed to complete rule evaluation."
         else:
             status = EligibilityStatus.eligible
+            detail_status = "LIKELY_ELIGIBLE"
+            explanation = "All available structured eligibility conditions are satisfied."
 
         return {
             "status": status.value,
+            "detail_status": detail_status,
             "eligible": status == EligibilityStatus.eligible,
-            "score": 100.0 if status == EligibilityStatus.eligible and evaluated == 0 else score,
+            "score": score,
             "matched_criteria": matched,
             "unmet_criteria": unmet,
             "missing_information": missing,
+            "explanation": explanation,
+            "evidence_completeness": "structured_rules_evaluated",
         }
 
     async def assess(
@@ -228,20 +295,63 @@ class EligibilityService:
             if scheme is None:
                 raise NotFoundError("Scheme not found", "scheme_not_found")
             schemes = [scheme]
+            total_db = 1
         else:
-            schemes, _ = await self.schemes.list(
-                state=profile.get("state"),
-                active_only=True,
-                skip=0,
-                limit=100,
-            )
+            beneficiaries = [str(b).lower() for b in (profile.get("beneficiary_categories") or [])]
+            search_terms: list[str] = []
+            if "farmer" in beneficiaries or profile.get("is_farmer"):
+                search_terms.extend(["farmer", "kisan", "agriculture"])
+            elif "student" in beneficiaries or profile.get("is_student"):
+                search_terms.extend(["scholarship", "student", "fellowship"])
+            elif "woman" in beneficiaries or str(profile.get("gender") or "").lower() == "female":
+                search_terms.extend(["women", "woman", "mahila"])
+            elif "senior_citizen" in beneficiaries or (profile.get("age") is not None and int(profile["age"]) >= 60):
+                search_terms.extend(["senior", "pension", "elderly"])
+            elif profile.get("disability_status") or (profile.get("disability_percentage") or 0) > 0:
+                search_terms.extend(["disability", "divyang"])
+
+            seen_ids: set[str] = set()
+            schemes = []
+            total_db = 0
+            for term in search_terms[:3]:
+                batch, total_db = await self.schemes.list(
+                    search=term,
+                    state=profile.get("state"),
+                    active_only=True,
+                    skip=0,
+                    limit=25,
+                )
+                for s in batch:
+                    if s["id"] not in seen_ids:
+                        seen_ids.add(s["id"])
+                        schemes.append(s)
+
+            if len(schemes) < 15:
+                general_batch, total_general = await self.schemes.list(
+                    state=profile.get("state"),
+                    active_only=True,
+                    skip=0,
+                    limit=30,
+                )
+                total_db = max(total_db, total_general)
+                for s in general_batch:
+                    if s["id"] not in seen_ids:
+                        seen_ids.add(s["id"])
+                        schemes.append(s)
+
             if not schemes:
-                schemes, _ = await self.schemes.list(active_only=True, skip=0, limit=100)
+                schemes, total_db = await self.schemes.list(active_only=True, skip=0, limit=30)
 
         now = utcnow()
         evaluated_items: list[dict[str, Any]] = []
+        with_rules = 0
+        incomplete_rules = 0
         for scheme in schemes:
             evaluation = self._evaluate(scheme, profile)
+            if evaluation.get("evidence_completeness") == "structured_rules_evaluated":
+                with_rules += 1
+            else:
+                incomplete_rules += 1
             ELIGIBILITY_ASSESSMENTS.labels(status=evaluation["status"]).inc()
             evaluated_items.append(
                 {
@@ -250,11 +360,19 @@ class EligibilityService:
                     "scheme_slug": scheme.get("slug"),
                     "scheme_name": scheme.get("name", ""),
                     "status": evaluation["status"],
+                    "detail_status": evaluation["detail_status"],
                     "eligible": evaluation["eligible"],
                     "score": evaluation["score"],
                     "matched_criteria": evaluation["matched_criteria"],
                     "unmet_criteria": evaluation["unmet_criteria"],
                     "missing_information": evaluation["missing_information"],
+                    "explanation": evaluation.get("explanation"),
+                    "source_reference": scheme.get("source_url") or scheme.get("official_url"),
+                    "evidence_completeness": evaluation.get("evidence_completeness"),
+                    "scheme_category": scheme.get("category"),
+                    "scheme_ministry": scheme.get("ministry"),
+                    "scheme_state": scheme.get("state"),
+                    "official_url": scheme.get("official_url") or scheme.get("application_url"),
                     "created_at": now.isoformat(),
                 }
             )
@@ -287,6 +405,16 @@ class EligibilityService:
             "assessments": results,
             "total": len(results),
             "eligible_count": eligible_count,
+            "data_completeness": {
+                "total_database_schemes": total_db,
+                "evaluated_candidates": len(schemes),
+                "with_structured_rules": with_rules,
+                "incomplete_source_records": incomplete_rules,
+                "disclaimer": (
+                    "Schemes marked SOURCE_DATA_INCOMPLETE lack structured rules in the source dataset "
+                    "and are never presented as guaranteed eligible."
+                ),
+            },
         }
 
     @staticmethod

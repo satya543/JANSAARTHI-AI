@@ -77,27 +77,27 @@ export default function ProfileSettingsPage() {
     <AppLayout>
       <div className="space-y-6">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#405B43]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#176B52]">
             Account Preferences
           </p>
-          <h1 className="font-heading mt-1 text-3xl font-extrabold uppercase text-[#293F30] sm:text-4xl">
+          <h1 className="font-heading mt-1 text-3xl font-extrabold uppercase text-[#10243A] sm:text-4xl">
             User Profile &amp; Settings
           </h1>
-          <p className="text-sm text-[#30352F]/80">
+          <p className="text-sm text-[#1E293B]/80">
             Manage your citizen demographic profile and preferred portal language.
           </p>
         </div>
 
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="rounded-2xl border border-[#B7C5A5] bg-[#F5F2E8] p-6 space-y-5 max-w-3xl"
+          className="rounded-2xl border border-[#CBD5E1] bg-[#F5F9FC] p-6 space-y-5 max-w-3xl"
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Full Name" error={errors.fullName?.message} required>
               <input
                 type="text"
                 {...register('fullName')}
-                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
+                className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm focus:border-[#176B52] focus:outline-none"
               />
             </FormField>
 
@@ -105,14 +105,14 @@ export default function ProfileSettingsPage() {
               <input
                 type="tel"
                 {...register('phone')}
-                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
+                className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm focus:border-[#176B52] focus:outline-none"
               />
             </FormField>
 
             <FormField label="State / UT" error={errors.state?.message} required>
               <select
                 {...register('state')}
-                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
+                className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm focus:border-[#176B52] focus:outline-none"
               >
                 {INDIAN_STATES.map((st) => (
                   <option key={st} value={st}>
@@ -126,7 +126,7 @@ export default function ProfileSettingsPage() {
               <input
                 type="text"
                 {...register('district')}
-                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
+                className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm focus:border-[#176B52] focus:outline-none"
               />
             </FormField>
 
@@ -134,14 +134,14 @@ export default function ProfileSettingsPage() {
               <input
                 type="number"
                 {...register('annualIncome')}
-                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
+                className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm focus:border-[#176B52] focus:outline-none"
               />
             </FormField>
 
             <FormField label="Social Category" error={errors.category?.message}>
               <select
                 {...register('category')}
-                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
+                className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm focus:border-[#176B52] focus:outline-none"
               >
                 {['General', 'OBC', 'SC', 'ST', 'EWS'].map((c) => (
                   <option key={c} value={c}>
@@ -154,7 +154,7 @@ export default function ProfileSettingsPage() {
             <FormField label="Occupation" error={errors.occupation?.message}>
               <select
                 {...register('occupation')}
-                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
+                className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm focus:border-[#176B52] focus:outline-none"
               >
                 {['Farmer', 'Student', 'MSME', 'Daily Wage', 'Salaried', 'Unemployed'].map((o) => (
                   <option key={o} value={o}>
@@ -167,7 +167,7 @@ export default function ProfileSettingsPage() {
             <FormField label="Portal Language" error={errors.preferredLanguage?.message}>
               <select
                 {...register('preferredLanguage')}
-                className="w-full rounded-xl border border-[#B7C5A5] bg-white px-3.5 py-2.5 text-sm focus:border-[#405B43] focus:outline-none"
+                className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm focus:border-[#176B52] focus:outline-none"
               >
                 <option value="en">English</option>
                 <option value="hi">हिन्दी (Hindi)</option>
@@ -179,7 +179,7 @@ export default function ProfileSettingsPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex items-center gap-2 rounded-full bg-[#405B43] px-6 py-3 text-sm font-semibold text-[#F5F2E8] hover:bg-[#293F30] disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-full bg-[#176B52] px-6 py-3 text-sm font-semibold text-[#F5F9FC] hover:bg-[#10243A] disabled:opacity-60"
           >
             <Save className="h-4 w-4" />
             {isSubmitting ? 'Saving...' : 'Save Settings'}

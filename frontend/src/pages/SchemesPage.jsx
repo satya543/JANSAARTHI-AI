@@ -77,27 +77,27 @@ export default function SchemesPage() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#173B32]/12 bg-white p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#10243A]/12 bg-white p-6 sm:p-8">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#82977E]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#245B9B]">
               {t.home.schemesEyebrow} • {total.toLocaleString()} Matches
             </p>
-            <h1 className="font-display mt-1 text-3xl text-[#173B32] sm:text-4xl">
+            <h1 className="font-display mt-1 text-3xl text-[#10243A] sm:text-4xl">
               {t.pages.schemesTitle}
             </h1>
-            <p className="text-sm text-[#5A6661]">{t.pages.schemesDesc}</p>
+            <p className="text-sm text-[#607184]">{t.pages.schemesDesc}</p>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#173B32]/20 px-4 py-2 text-xs font-semibold text-[#173B32] hover:bg-[#E8E6DC]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#10243A]/20 px-4 py-2 text-xs font-semibold text-[#10243A] hover:bg-[#E8E6DC]"
             >
               <RotateCcw className="h-3.5 w-3.5" /> Reset
             </button>
             <Link
               to="/compare"
-              className="rounded-full bg-[#173B32] px-5 py-2 text-xs font-semibold text-[#F8F6EF] hover:bg-[#102B25]"
+              className="rounded-full bg-[#10243A] px-5 py-2 text-xs font-semibold text-[#F5F9FC] hover:bg-[#1A3656]"
             >
               {t.pages.compareSchemes}
             </Link>
@@ -105,9 +105,9 @@ export default function SchemesPage() {
         </div>
 
         {/* Multi-facet Filter Bar */}
-        <div className="grid gap-3 rounded-2xl border border-[#173B32]/12 bg-white p-4 sm:grid-cols-2 lg:grid-cols-12">
+        <div className="grid gap-3 rounded-2xl border border-[#10243A]/12 bg-white p-4 sm:grid-cols-2 lg:grid-cols-12">
           <div className="relative lg:col-span-4">
-            <Search className="absolute left-3.5 top-3 h-4 w-4 text-[#5A6661]" />
+            <Search className="absolute left-3.5 top-3 h-4 w-4 text-[#607184]" />
             <input
               type="text"
               value={search}
@@ -116,7 +116,7 @@ export default function SchemesPage() {
                 setPage(1);
               }}
               placeholder={t.pages.searchSchemes}
-              className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] pl-10 pr-4 py-2.5 text-sm text-[#202A27] focus:border-[#173B32] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] pl-10 pr-4 py-2.5 text-sm text-[#1E293B] focus:border-[#10243A] focus:bg-white focus:outline-none"
             />
           </div>
           <div className="lg:col-span-2">
@@ -127,7 +127,7 @@ export default function SchemesPage() {
                 setPage(1);
               }}
               aria-label="Filter by category"
-              className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3 py-2.5 text-sm text-[#202A27] focus:border-[#173B32] focus:outline-none"
+              className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3 py-2.5 text-sm text-[#1E293B] focus:border-[#10243A] focus:outline-none"
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -144,7 +144,7 @@ export default function SchemesPage() {
                 setPage(1);
               }}
               aria-label="Filter by level"
-              className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3 py-2.5 text-sm text-[#202A27] focus:border-[#173B32] focus:outline-none"
+              className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3 py-2.5 text-sm text-[#1E293B] focus:border-[#10243A] focus:outline-none"
             >
               <option value="All">Central &amp; State</option>
               <option value="Central">Central Govt</option>
@@ -159,7 +159,7 @@ export default function SchemesPage() {
                 setPage(1);
               }}
               aria-label="Filter by beneficiary"
-              className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3 py-2.5 text-sm text-[#202A27] focus:border-[#173B32] focus:outline-none"
+              className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3 py-2.5 text-sm text-[#1E293B] focus:border-[#10243A] focus:outline-none"
             >
               {BENEFICIARIES.map((b) => (
                 <option key={b.value} value={b.value}>{b.label}</option>
@@ -193,27 +193,27 @@ export default function SchemesPage() {
               {schemes.map((scheme) => (
                 <article
                   key={scheme.id}
-                  className="flex flex-col justify-between rounded-2xl border border-[#173B32]/12 bg-white p-6 hover:border-[#173B32]/35 transition-colors"
+                  className="flex flex-col justify-between rounded-2xl border border-[#10243A]/12 bg-white p-6 hover:border-[#10243A]/35 transition-colors"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-[#E2EBDD] px-3 py-0.5 text-[11px] font-semibold text-[#173B32]">
+                      <span className="rounded-full bg-[#E8F1FA] px-3 py-0.5 text-[11px] font-semibold text-[#10243A]">
                         {scheme.level || 'Central'}
                       </span>
-                      <span className="font-mono text-[11px] text-[#5A6661]">
+                      <span className="font-mono text-[11px] text-[#607184]">
                         {scheme.category || 'Welfare'}
                       </span>
                     </div>
-                    <h2 className="mt-3 text-base font-bold text-[#173B32]">{scheme.name}</h2>
-                    <p className="mt-2 text-xs leading-relaxed text-[#5A6661] line-clamp-3">
+                    <h2 className="mt-3 text-base font-bold text-[#10243A]">{scheme.name}</h2>
+                    <p className="mt-2 text-xs leading-relaxed text-[#607184] line-clamp-3">
                       {scheme.benefit_summary || scheme.description || 'View full scheme guidelines for verified details.'}
                     </p>
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between border-t border-[#173B32]/10 pt-3">
+                  <div className="mt-5 flex items-center justify-between border-t border-[#10243A]/10 pt-3">
                     <Link
                       to={`/schemes/${scheme.slug || scheme.id}`}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#173B32] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#10243A] hover:underline"
                     >
                       Details <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
@@ -222,7 +222,7 @@ export default function SchemesPage() {
                         href={scheme.official_url || scheme.officialUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-[#5A6661] hover:text-[#173B32]"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#607184] hover:text-[#10243A]"
                       >
                         Portal <ExternalLink className="h-3 w-3" />
                       </a>
@@ -238,18 +238,18 @@ export default function SchemesPage() {
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="rounded-full border border-[#173B32]/20 bg-white px-4 py-1.5 text-xs font-semibold text-[#173B32] disabled:opacity-40"
+                  className="rounded-full border border-[#10243A]/20 bg-white px-4 py-1.5 text-xs font-semibold text-[#10243A] disabled:opacity-40"
                 >
                   Previous
                 </button>
-                <span className="font-mono text-xs text-[#5A6661]">
+                <span className="font-mono text-xs text-[#607184]">
                   Page {page} of {pages}
                 </span>
                 <button
                   type="button"
                   disabled={page >= pages}
                   onClick={() => setPage((p) => p + 1)}
-                  className="rounded-full border border-[#173B32]/20 bg-white px-4 py-1.5 text-xs font-semibold text-[#173B32] disabled:opacity-40"
+                  className="rounded-full border border-[#10243A]/20 bg-white px-4 py-1.5 text-xs font-semibold text-[#10243A] disabled:opacity-40"
                 >
                   Next
                 </button>

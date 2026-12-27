@@ -3,7 +3,7 @@ import { Mic, MicOff, Volume2, Square, Send, Languages, AlertCircle } from 'luci
 import AppLayout from '../components/AppLayout';
 import { aiService } from '../services/domainServices';
 import { useLanguage } from '../context/LanguageContext';
-import { formatForSpeech } from '../utils/speechFormatter';
+import { formatForSpeech, selectPreferredVoice } from '../utils/speechFormatter';
 
 const SPEECH_LOCALES = {
   en: 'en-IN',
@@ -27,12 +27,22 @@ export default function VoiceAssistantPage() {
   const [speechSupported, setSpeechSupported] = useState(true);
   const [permissionError, setPermissionError] = useState('');
   const [history, setHistory] = useState([]);
+  const [voices, setVoices] = useState([]);
   const recognitionRef = useRef(null);
 
   useEffect(() => {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
       setSpeechSupported(false);
+    }
+    const loadVoices = () => {
+      if (window.speechSynthesis?.getVoices) {
+        setVoices(window.speechSynthesis.getVoices() || []);
+      }
+    };
+    loadVoices();
+    if (window.speechSynthesis && 'onvoiceschanged' in window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
     }
     return () => {
       recognitionRef.current?.stop?.();
@@ -87,11 +97,17 @@ export default function VoiceAssistantPage() {
   };
 
   const speakResponse = (text) => {
-    const cleanSpeech = formatForSpeech(text);
+    const cleanSpeech = formatForSpeech(text, selectedLang);
     if (!window.speechSynthesis || !cleanSpeech) return;
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(cleanSpeech);
     utter.lang = SPEECH_LOCALES[selectedLang] || 'en-IN';
+    const available = voices.length ? voices : (window.speechSynthesis.getVoices?.() || []);
+    const chosenVoice = selectPreferredVoice(available, selectedLang);
+    if (chosenVoice) {
+      utter.voice = chosenVoice;
+    }
+    utter.rate = selectedLang === 'te' ? 0.94 : 1.0;
     utter.onstart = () => setSpeaking(true);
     utter.onend = () => setSpeaking(false);
     utter.onerror = () => setSpeaking(false);
@@ -126,23 +142,23 @@ export default function VoiceAssistantPage() {
   return (
     <AppLayout>
       <div className="mx-auto max-w-4xl space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl border border-[#173A32]/12 bg-white p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl border border-[#10243A]/12 bg-white p-6">
           <div>
-            <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#245B4A]">
+            <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#245B9B]">
               Multilingual Voice Assistant
             </span>
-            <h1 className="font-display text-3xl text-[#173A32]">Speak in English, Hindi, or Telugu</h1>
-            <p className="mt-1 text-sm text-[#52605B]">
+            <h1 className="font-display text-3xl text-[#10243A]">Speak in English, Hindi, or Telugu</h1>
+            <p className="mt-1 text-sm text-[#607184]">
               Ask about government schemes or documents. Responses stay in your selected language with citations.
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Languages className="h-4 w-4 text-[#245B4A]" />
+            <Languages className="h-4 w-4 text-[#245B9B]" />
             <select
               aria-label="Voice assistant language"
               value={selectedLang}
               onChange={(e) => handleLanguageChange(e.target.value)}
-              className="rounded-xl border border-[#173A32]/20 bg-[#F7F5ED] px-3 py-2 text-sm font-semibold text-[#173A32]"
+              className="rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3 py-2 text-sm font-semibold text-[#10243A]"
             >
               {Object.entries(LANGUAGE_NAMES).map(([code, label]) => (
                 <option key={code} value={code}>{label}</option>
@@ -151,14 +167,14 @@ export default function VoiceAssistantPage() {
           </div>
         </div>
 
-        <div className="rounded-3xl border border-[#173A32]/12 bg-white p-6 space-y-5">
+        <div className="rounded-3xl border border-[#10243A]/12 bg-white p-6 space-y-5">
           <div className="flex flex-wrap items-center gap-3">
             {!listening ? (
               <button
                 type="button"
                 onClick={startListening}
                 disabled={!speechSupported}
-                className="inline-flex items-center gap-2 rounded-full bg-[#173A32] px-5 py-2.5 text-sm font-semibold text-[#F7F5ED] hover:bg-[#245B4A] disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-full bg-[#10243A] px-5 py-2.5 text-sm font-semibold text-[#F5F9FC] hover:bg-[#245B9B] disabled:opacity-50"
               >
                 <Mic className="h-4 w-4" /> Start Recording ({LANGUAGE_NAMES[selectedLang]})
               </button>
@@ -176,7 +192,7 @@ export default function VoiceAssistantPage() {
               <button
                 type="button"
                 onClick={stopSpeaking}
-                className="inline-flex items-center gap-2 rounded-full border border-[#173A32]/20 bg-[#EAE8DF] px-4 py-2 text-xs font-semibold text-[#173A32]"
+                className="inline-flex items-center gap-2 rounded-full border border-[#10243A]/20 bg-[#E8F1FA] px-4 py-2 text-xs font-semibold text-[#10243A]"
               >
                 <Square className="h-3.5 w-3.5" /> Stop Playback
               </button>
@@ -193,7 +209,7 @@ export default function VoiceAssistantPage() {
           )}
 
           <form onSubmit={handleAsk} className="space-y-3">
-            <label htmlFor="voice-transcript" className="block text-xs font-semibold uppercase tracking-wider text-[#52605B]">
+            <label htmlFor="voice-transcript" className="block text-xs font-semibold uppercase tracking-wider text-[#607184]">
               Recognized / Editable Question ({LANGUAGE_NAMES[selectedLang]})
             </label>
             <textarea
@@ -202,12 +218,12 @@ export default function VoiceAssistantPage() {
               value={transcript}
               onChange={(e) => setTranscript(e.target.value)}
               placeholder="Speak or type your question about government schemes..."
-              className="w-full rounded-2xl border border-[#173A32]/20 bg-[#F7F5ED] p-3.5 text-sm text-[#202B28]"
+              className="w-full rounded-2xl border border-[#10243A]/20 bg-[#F5F9FC] p-3.5 text-sm text-[#1E293B]"
             />
             <button
               type="submit"
               disabled={loading || !transcript.trim()}
-              className="inline-flex items-center gap-2 rounded-full bg-[#245B4A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#173A32] disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-full bg-[#245B9B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#10243A] disabled:opacity-50"
             >
               <Send className="h-4 w-4" />
               {loading ? 'Retrieving Grounded Answer…' : 'Ask JANSAARTHI-AI'}
@@ -217,23 +233,23 @@ export default function VoiceAssistantPage() {
 
         <div className="space-y-4">
           {history.map((item) => (
-            <div key={item.id} className="rounded-2xl border border-[#173A32]/12 bg-white p-5 space-y-2">
+            <div key={item.id} className="rounded-2xl border border-[#10243A]/12 bg-white p-5 space-y-2">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-bold uppercase text-[#245B4A]">
+                <p className="text-xs font-bold uppercase text-[#245B9B]">
                   Query ({LANGUAGE_NAMES[item.language]})
                 </p>
                 <button
                   type="button"
                   onClick={() => speakResponse(item.answer)}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#DCE8D8] px-3 py-1 text-xs font-semibold text-[#173A32]"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#A9DCC7] px-3 py-1 text-xs font-semibold text-[#10243A]"
                 >
                   <Volume2 className="h-3.5 w-3.5" /> Play Audio
                 </button>
               </div>
-              <p className="font-semibold text-[#173A32]">{item.query}</p>
-              <p className="text-sm leading-relaxed text-[#202B28]">{item.answer}</p>
+              <p className="font-semibold text-[#10243A]">{item.query}</p>
+              <p className="text-sm leading-relaxed text-[#1E293B]">{item.answer}</p>
               {item.citations?.length > 0 && (
-                <div className="pt-2 border-t border-[#173A32]/10 text-xs text-[#52605B]">
+                <div className="pt-2 border-t border-[#10243A]/10 text-xs text-[#607184]">
                   Sources: {item.citations.map((c) => c.title || c.source_document_id).join(' • ')}
                 </div>
               )}

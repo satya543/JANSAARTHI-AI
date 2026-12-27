@@ -176,6 +176,9 @@ _LIVE_TABLE_COLUMNS: dict[str, frozenset[str]] = {
         "id", "user_id", "file_name", "document_type", "mime_type", "file_size_bytes",
         "storage_bucket", "storage_path", "status", "extracted_data", "notes", "uploaded_at", "updated_at",
     }),
+    "document_versions": frozenset({
+        "id", "document_id", "user_id", "version_number", "storage_path", "extracted_data", "created_at",
+    }),
 }
 
 
@@ -505,12 +508,20 @@ def _translate_db_error(exc: Exception) -> Exception:
             error_code="database_permission_denied",
             status_code=403,
         )
+    if "22p02" in message or "invalid input syntax" in message:
+        return BadRequestError("Invalid input format for database query", "invalid_database_input")
+    if "23502" in message or "null value in column" in message:
+        return BadRequestError("Missing required database field", "missing_required_field")
+    if "23514" in message or "check constraint" in message:
+        return BadRequestError("Database constraint validation failed", "constraint_violation")
     if "timeout" in message or "timed out" in message:
         return AppError(
             "Database request timed out. Please try again.",
             error_code="database_timeout",
             status_code=504,
         )
+    if name == "PostgRESTAPIError" and "400" in message:
+        return BadRequestError("Invalid database request", "invalid_database_request")
     return DatabaseUnavailableError("Database connection failed. Please try again later.")
 
 

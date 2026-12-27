@@ -166,6 +166,10 @@ class Settings(BaseSettings):
         '"gemini-2.5-pro":{"input_per_1m":1.25,"output_per_1m":10.00}}'
     )
 
+    # AI / OCR Microservice
+    ocr_service_url: str = "http://127.0.0.1:8002"
+    ocr_timeout_seconds: float = Field(default=45.0, gt=0, le=300)
+
     # Observability / Grafana Cloud
     metrics_enabled: bool = True
     metrics_token: str | None = None

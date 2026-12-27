@@ -364,6 +364,70 @@ class SupabasePgVectorStore:
             )
         return results
 
+    def search_schemes_lexical(
+        self,
+        keywords: list[str],
+        state: str | None = None,
+        top_k: int = 15,
+    ) -> list[SearchMatch]:
+        """Metadata- and keyword-filtered PostgREST search over public.schemes."""
+        params: dict[str, str] = {
+            "select": "id,slug,name,description,benefit_summary,category,ministry,level,state,official_url",
+            "limit": str(top_k),
+        }
+        or_parts: list[str] = []
+        for kw in [k.strip() for k in keywords if k and len(k.strip()) >= 3][:4]:
+            safe = kw.replace(",", " ").replace("(", "").replace(")", "")
+            or_parts.append(f"name.ilike.*{safe}*")
+            or_parts.append(f"description.ilike.*{safe}*")
+        if or_parts:
+            params["or"] = f"({','.join(or_parts)})"
+        if state:
+            clean_state = state.strip().replace(",", "")
+            params["state"] = f"in.({clean_state},central,Central,all)"
+
+        try:
+            resp = self._client.get(
+                f"{self._base_url}/rest/v1/{self.config.supabase_schemes_table}",
+                headers=self._headers,
+                params=params,
+            )
+            resp.raise_for_status()
+            rows = resp.json()
+        except httpx.HTTPError:
+            return []
+
+        matches: list[SearchMatch] = []
+        for idx, row in enumerate(rows):
+            sid = str(row.get("id") or idx)
+            text = " ".join(
+                str(row.get(k) or "")
+                for k in ("name", "category", "state", "ministry", "benefit_summary", "description")
+            ).strip()
+            meta = {
+                "scheme_id": sid,
+                "title": row.get("name") or "",
+                "source_url": row.get("official_url") or "",
+                "level": row.get("level") or "",
+                "state": row.get("state") or "central",
+                "category": row.get("category") or "",
+                "ministry": row.get("ministry") or "",
+                "slug": row.get("slug") or "",
+            }
+            matches.append(
+                SearchMatch(
+                    entity_type="scheme",
+                    entity_id=f"scheme-{sid}",
+                    parent_id=sid,
+                    text=text[:1500],
+                    similarity=0.62,
+                    page_number=None,
+                    language=LanguageCode.EN,
+                    metadata=meta,
+                )
+            )
+        return matches
+
     def fetch_schemes(self) -> list[dict[str, Any]]:
         resp = self._client.get(
             f"{self._base_url}/rest/v1/{self.config.supabase_schemes_table}",

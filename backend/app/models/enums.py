@@ -60,6 +60,8 @@ class EligibilityStatus(str, Enum):
     eligible = "eligible"
     not_eligible = "not_eligible"
     needs_more_info = "needs_more_info"
+    source_data_incomplete = "source_data_incomplete"
+    manual_verification_required = "manual_verification_required"
 
 
 class NotificationType(str, Enum):

@@ -136,27 +136,27 @@ export default function VerifyOtpPage() {
   const secs = String(secondsLeft % 60).padStart(2, '0');
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F5ED] text-[#202B28]">
+    <div className="min-h-screen flex flex-col bg-[#F5F9FC] text-[#1E293B]">
       <Navbar />
       <main className="flex-1 flex items-center justify-center px-4 py-12">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-md rounded-3xl border border-[#173A32]/15 bg-white p-8 shadow-lg"
+          className="w-full max-w-md rounded-3xl border border-[#10243A]/15 bg-white p-8 shadow-lg"
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#DCE8D8] text-[#173A32]">
-              {verified ? <CheckCircle2 className="h-6 w-6 text-[#245B4A]" /> : <MailCheck className="h-6 w-6" />}
+            <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#A9DCC7] text-[#10243A]">
+              {verified ? <CheckCircle2 className="h-6 w-6 text-[#245B9B]" /> : <MailCheck className="h-6 w-6" />}
             </span>
-            <span className="rounded-full bg-[#F7F5ED] border border-[#C7A96B]/50 px-3 py-1 text-xs font-semibold text-[#173A32]">
+            <span className="rounded-full bg-[#F5F9FC] border border-[#A9DCC7]/50 px-3 py-1 text-xs font-semibold text-[#10243A]">
               Expires in {mins}:{secs}
             </span>
           </div>
 
-          <h1 className="mt-5 font-display text-3xl text-[#173A32]">Verify Your Email</h1>
-          <p className="mt-2 text-sm text-[#52605B]">
+          <h1 className="mt-5 font-display text-3xl text-[#10243A]">Verify Your Email</h1>
+          <p className="mt-2 text-sm text-[#607184]">
             Enter the 6-digit single-use verification code sent to{' '}
-            <strong className="text-[#173B32]">{email ? maskEmail(email) : 'your registered email'}</strong>.
+            <strong className="text-[#10243A]">{email ? maskEmail(email) : 'your registered email'}</strong>.
           </p>
 
           <form onSubmit={handleVerify} className="mt-6 space-y-6">
@@ -174,7 +174,7 @@ export default function VerifyOtpPage() {
                   value={digit}
                   onChange={(e) => handleDigitChange(idx, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(idx, e)}
-                  className="h-13 w-full rounded-xl border-2 border-[#173A32]/20 bg-[#F7F5ED] text-center text-xl font-bold text-[#173A32] focus:border-[#173A32] focus:bg-white transition-all"
+                  className="h-13 w-full rounded-xl border-2 border-[#10243A]/20 bg-[#F5F9FC] text-center text-xl font-bold text-[#10243A] focus:border-[#10243A] focus:bg-white transition-all"
                 />
               ))}
             </div>
@@ -190,7 +190,7 @@ export default function VerifyOtpPage() {
               <motion.div
                 initial={{ scale: 0.95, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                className="flex items-center justify-center gap-2 rounded-full bg-[#245B4A] py-3 text-sm font-semibold text-white"
+                className="flex items-center justify-center gap-2 rounded-full bg-[#245B9B] py-3 text-sm font-semibold text-white"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 <span>Verified! Entering Citizen Workspace…</span>
@@ -199,7 +199,7 @@ export default function VerifyOtpPage() {
               <button
                 type="submit"
                 disabled={verifying}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#173A32] py-3 text-sm font-semibold text-[#F7F5ED] hover:bg-[#245B4A] disabled:opacity-60 transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#10243A] py-3 text-sm font-semibold text-[#F5F9FC] hover:bg-[#245B9B] disabled:opacity-60 transition-colors"
               >
                 {verifying ? (
                   <>
@@ -216,12 +216,12 @@ export default function VerifyOtpPage() {
             )}
           </form>
 
-          <div className="mt-6 flex items-center justify-between border-t border-[#173A32]/10 pt-4 text-xs text-[#52605B]">
+          <div className="mt-6 flex items-center justify-between border-t border-[#10243A]/10 pt-4 text-xs text-[#607184]">
             <button
               type="button"
               onClick={handleResend}
               disabled={resendCooldown > 0 || !email}
-              className="inline-flex items-center gap-1.5 font-semibold text-[#173A32] hover:text-[#245B4A] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 font-semibold text-[#10243A] hover:text-[#245B9B] disabled:opacity-50"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}

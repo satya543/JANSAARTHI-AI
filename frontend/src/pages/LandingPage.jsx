@@ -1,44 +1,63 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import {
   ArrowRight,
   Bot,
   CheckCircle2,
   ChevronDown,
   Compass,
+  FileCheck2,
   FileLock2,
+  FileSpreadsheet,
   Languages,
   Lock,
-  Mail,
-  MapPin,
   Mic,
-  Phone,
+  ScanText,
   Scale,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
-import { EditorialPublicInfraIllustration } from '../components/CivicIllustrations';
 
-const FAQS = [
+const MARQUEE_FEATURES = [
+  { icon: ScanText, label: 'Tesseract OCR (EN / HI / TE)', badge: 'Document AI' },
+  { icon: Compass, label: '10,494+ Welfare Schemes', badge: 'Central & State' },
+  { icon: Scale, label: 'Deterministic Eligibility Engine', badge: 'Rule Verified' },
+  { icon: FileSpreadsheet, label: 'Smart Form Field Mapping', badge: 'Zero Guesswork' },
+  { icon: Mic, label: 'Multilingual Voice Assistant', badge: 'Speech + TTS' },
+  { icon: Lock, label: 'Private RLS Document Vault', badge: 'Encrypted Storage' },
+  { icon: ShieldCheck, label: 'Mandatory 6-Digit Email OTP', badge: 'Zero-Trust Auth' },
+  { icon: Bot, label: 'Hybrid RAG with Citations', badge: 'Source Grounded' },
+];
+
+const HOW_IT_WORKS_STEPS = [
   {
-    q: 'Does JANSAARTHI-AI submit government applications automatically?',
-    a: 'No. JANSAARTHI-AI prepares verified checklists, maps your uploaded documents with page references, and exports structured drafts. You always review and submit on the official .gov.in portal.',
+    step: '01',
+    title: 'Verify Identity via 6-Digit Email OTP',
+    desc: 'Register and sign in with Supabase Auth + mandatory six-digit email verification.',
+    accent: 'bg-[#245B9B]/15 text-[#245B9B]',
   },
   {
-    q: 'How is my personal document privacy protected?',
-    a: 'Documents are stored in private Supabase Storage isolated by Row Level Security (RLS). Uploaded text is treated strictly as untrusted data, never as AI instructions, and PII is redacted from system logs.',
+    step: '02',
+    title: 'Upload & Extract Official Documents',
+    desc: 'Store Aadhaar, Income, or Caste certificates in private storage and run OCR field extraction.',
+    accent: 'bg-[#176B52]/15 text-[#176B52]',
   },
   {
-    q: 'Which languages are supported for voice and AI answers?',
-    a: 'English, Hindi (हिन्दी), and Telugu (తెలుగు) are supported across the UI, OCR extraction, hybrid RAG retrieval, and voice assistant.',
+    step: '03',
+    title: 'Discover Eligible Schemes & Scholarships',
+    desc: 'Match against 10,494+ central and state schemes with transparent eligibility reasons.',
+    accent: 'bg-[#10243A]/10 text-[#10243A]',
   },
   {
-    q: 'Why is 6-digit Email OTP verification required during registration?',
-    a: 'Email OTP ensures every citizen vault belongs to a verified email owner and prevents automated abuse, paired with 5-attempts/60s rate limiting.',
+    step: '04',
+    title: 'Generate Pre-Filled Application Drafts',
+    desc: 'Review mapped fields, approve every value, and submit on the official .gov.in portal.',
+    accent: 'bg-[#A9DCC7]/50 text-[#10243A]',
   },
 ];
 
@@ -46,52 +65,85 @@ const LANG_PREVIEWS = {
   en: {
     label: 'English',
     sampleQ: 'Am I eligible for PM-KISAN support?',
-    sampleA: 'PM-KISAN provides ₹6,000 per year in three installments of ₹2,000 to eligible landholding farmer families. Verify land records on pmkisan.gov.in.',
+    sampleA:
+      'PM-KISAN provides ₹6,000 per year in three ₹2,000 installments to eligible landholding farmer families. Verify land records on pmkisan.gov.in.',
   },
   hi: {
     label: 'हिन्दी',
     sampleQ: 'क्या मैं पीएम-किसान योजना के लिए पात्र हूँ?',
-    sampleA: 'पीएम-किसान योजना के अंतर्गत पात्र किसान परिवारों को ₹6,000 प्रति वर्ष तीन किस्तों में प्रदान किए जाते हैं। आधिकारिक पोर्टल पर विवरण सत्यापित करें।',
+    sampleA:
+      'पीएम-किसान योजना के अंतर्गत पात्र किसान परिवारों को ₹6,000 प्रति वर्ष तीन किस्तों में प्रदान किए जाते हैं। आधिकारिक पोर्टल पर विवरण सत्यापित करें।',
   },
   te: {
     label: 'తెలుగు',
     sampleQ: 'పీఎం-కిసాన్ పథకానికి నేను అర్హుడినా?',
-    sampleA: 'పీఎం-కిసాన్ పథకం కింద అర్హులైన రైతు కుటుంబాలకు సంవత్సరానికి ₹6,000 మూడు విడతల్లో అందుతుంది. అధికారిక పోర్టల్‌లో వివరాలు నిర్ధారించుకోండి.',
+    sampleA:
+      'పీఎం-కిసాన్ పథకం కింద అర్హులైన రైతు కుటుంబాలకు సంవత్సరానికి ₹6,000 మూడు విడతల్లో అందుతుంది. అధికారిక పోర్టల్‌లో వివరాలు నిర్ధారించుకోండి.',
   },
 };
+
+const FAQS = [
+  {
+    q: 'Does JANSAARTHI-AI submit government applications automatically?',
+    a: 'No. JANSAARTHI-AI prepares verified checklists, maps your uploaded documents with field references, and exports structured drafts. You always review and submit on the official .gov.in portal.',
+  },
+  {
+    q: 'How is my personal document privacy protected?',
+    a: 'Documents are stored in private Supabase Storage isolated by Row Level Security (RLS). Uploaded text is treated strictly as untrusted data, never as AI instructions, and PII is redacted from logs.',
+  },
+  {
+    q: 'Which languages are supported for voice and AI answers?',
+    a: 'English, Hindi (हिन्दी), and Telugu (తెలుగు) are supported across the UI, OCR extraction, hybrid RAG retrieval, and voice assistant.',
+  },
+  {
+    q: 'Why is 6-digit Email OTP verification required on every sign-in?',
+    a: 'Mandatory Email OTP ensures every citizen vault session is verified by the email owner, paired with single-use hashed OTPs and strict rate limiting.',
+  },
+];
 
 export default function LandingPage() {
   const { t } = useLanguage();
   const { isAuthenticated } = useAuth();
   const [openFaq, setOpenFaq] = useState(0);
   const [previewLang, setPreviewLang] = useState('en');
+  const heroRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  const cardParallaxY = useTransform(scrollYProgress, [0, 1], [0, -32]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F6EF] text-[#202A27]">
+    <div className="min-h-screen flex flex-col bg-[#F5F9FC] text-[#10243A]">
       <Navbar />
 
-      <main className="flex-1">
-        {/* 1-4. Editorial Split Hero + Original Civic Illustration */}
-        <section className="border-b border-[#173B32]/12 bg-[#F8F6EF]">
-          <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+      <main className="flex-1 overflow-x-hidden">
+        {/* 1. Hero Section: Deep Navy + Royal Blue + Mint Civic AI Visual */}
+        <section
+          ref={heroRef}
+          className="relative border-b border-[#10243A]/10 bg-gradient-to-b from-[#10243A] via-[#132E4B] to-[#1A436E] text-[#F5F9FC]"
+        >
+          <div className="pointer-events-none absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_20%_20%,#A9DCC7_0%,transparent_42%),radial-gradient(circle_at_85%_30%,#245B9B_0%,transparent_45%)]" />
+
+          <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-22">
             <div className="grid items-center gap-12 lg:grid-cols-12">
               <motion.div
-                initial={{ opacity: 0, y: 14 }}
+                initial={{ opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
+                transition={{ duration: 0.55 }}
                 className="lg:col-span-6 space-y-6"
               >
-                <div className="inline-flex items-center gap-2 rounded-full border border-[#173B32]/20 bg-white px-4 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.15em] text-[#173B32]">
-                  <span className="h-2 w-2 rounded-full bg-[#B99B5C]" />
-                  <span>Indian Civic Infrastructure • EN / HI / TE</span>
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#A9DCC7]/40 bg-[#176B52]/30 px-4 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A9DCC7]">
+                  <span className="h-2 w-2 rounded-full bg-[#A9DCC7] animate-pulse" />
+                  <span>JANSAARTHI-AI • EN / HI / TE Civic Intelligence</span>
                 </div>
 
-                <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] leading-[1.06] text-[#173B32]">
+                <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] leading-[1.06] text-white">
                   <span>{t.hero.line1}</span> <br />
-                  <span className="italic text-[#82977E]">{t.hero.line2}</span>
+                  <span className="italic text-[#A9DCC7]">{t.hero.line2}</span>
                 </h1>
 
-                <p className="max-w-xl text-base leading-relaxed text-[#5A6661]">
+                <p className="max-w-xl text-base leading-relaxed text-[#D7E6F5]">
                   {t.hero.subtitle}
                 </p>
 
@@ -99,7 +151,7 @@ export default function LandingPage() {
                   {isAuthenticated ? (
                     <Link
                       to="/dashboard"
-                      className="inline-flex items-center gap-2 rounded-full bg-[#173B32] px-7 py-3.5 text-sm font-semibold text-[#F8F6EF] hover:bg-[#102B25] transition-colors"
+                      className="inline-flex items-center gap-2 rounded-full bg-[#A9DCC7] px-7 py-3.5 text-sm font-bold text-[#10243A] hover:bg-white transition-colors shadow-lg"
                     >
                       <span>Open Citizen Workspace</span>
                       <ArrowRight className="h-4 w-4" />
@@ -108,14 +160,14 @@ export default function LandingPage() {
                     <>
                       <Link
                         to="/register"
-                        className="inline-flex items-center gap-2 rounded-full bg-[#173B32] px-7 py-3.5 text-sm font-semibold text-[#F8F6EF] hover:bg-[#102B25] transition-colors"
+                        className="inline-flex items-center gap-2 rounded-full bg-[#A9DCC7] px-7 py-3.5 text-sm font-bold text-[#10243A] hover:bg-white transition-colors shadow-lg"
                       >
                         <span>Register with Email OTP</span>
                         <ArrowRight className="h-4 w-4" />
                       </Link>
                       <Link
                         to="/login"
-                        className="inline-flex items-center gap-2 rounded-full border border-[#173B32]/25 bg-white px-7 py-3.5 text-sm font-semibold text-[#173B32] hover:bg-[#E8E6DC] transition-colors"
+                        className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-7 py-3.5 text-sm font-semibold text-white hover:bg-white/20 transition-colors"
                       >
                         <span>Citizen Sign In</span>
                       </Link>
@@ -123,249 +175,350 @@ export default function LandingPage() {
                   )}
                 </div>
 
-                {/* 5. Verified Platform Statistics Strip */}
-                <div className="grid grid-cols-3 gap-4 pt-6 border-t border-[#173B32]/12">
+                <div className="grid grid-cols-3 gap-4 border-t border-white/15 pt-6 max-w-lg">
                   <div>
-                    <p className="font-display text-3xl text-[#173B32]">10,494</p>
-                    <p className="font-mono text-[11px] uppercase tracking-wider text-[#5A6661]">Indexed Schemes</p>
+                    <p className="font-display text-2xl font-bold text-white">10,494+</p>
+                    <p className="text-xs text-[#A9DCC7]">Indexed Schemes</p>
                   </div>
                   <div>
-                    <p className="font-display text-3xl text-[#173B32]">624</p>
-                    <p className="font-mono text-[11px] uppercase tracking-wider text-[#5A6661]">Scholarships</p>
+                    <p className="font-display text-2xl font-bold text-white">3</p>
+                    <p className="text-xs text-[#A9DCC7]">Languages (EN/HI/TE)</p>
                   </div>
                   <div>
-                    <p className="font-display text-3xl text-[#173B32]">3</p>
-                    <p className="font-mono text-[11px] uppercase tracking-wider text-[#5A6661]">Languages</p>
+                    <p className="font-display text-2xl font-bold text-white">6-Digit</p>
+                    <p className="text-xs text-[#A9DCC7]">Mandatory Email OTP</p>
                   </div>
                 </div>
               </motion.div>
 
-              <div className="lg:col-span-6">
-                <EditorialPublicInfraIllustration />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 6. Citizen Problem & Solution Band */}
-        <section className="bg-[#173B32] text-[#F8F6EF] py-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid gap-10 lg:grid-cols-12 items-center">
-            <div className="lg:col-span-5 space-y-3">
-              <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#B99B5C]">
-                The Citizen Challenge
-              </p>
-              <h2 className="font-display text-3xl sm:text-4xl">
-                Welfare rules shouldn’t require a middleman to understand.
-              </h2>
-            </div>
-            <div className="lg:col-span-7 grid gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border border-white/15 bg-white/5 p-5">
-                <p className="font-mono text-xs uppercase text-[#B99B5C]">Before</p>
-                <p className="mt-2 text-sm text-[#E8E6DC]">
-                  Scattered PDFs, English-only circulars, unclear income cutoffs, and repeated trips for missing certificates.
-                </p>
-              </div>
-              <div className="rounded-2xl border border-[#B99B5C]/40 bg-[#245B4A]/60 p-5">
-                <p className="font-mono text-xs uppercase text-[#B99B5C]">With JANSAARTHI-AI</p>
-                <p className="mt-2 text-sm text-white">
-                  Deterministic rule checks, a private OCR vault, source-cited answers in EN/HI/TE, and ready-to-apply checklists.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 7-10. Four Pillar Showcases */}
-        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 space-y-10">
-          <div className="max-w-2xl">
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#82977E]">
-              Authenticated Citizen Workspace
-            </p>
-            <h2 className="font-display mt-1 text-3xl sm:text-4xl text-[#173B32]">
-              Built for accuracy, grounded in official records
-            </h2>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-2">
-            {[
-              {
-                icon: Compass,
-                tag: '01 • SCHEME DISCOVERY',
-                title: '10,494+ Central & State Schemes',
-                desc: 'Filter by state, district, beneficiary category, income, and scholarship tier with direct links to official portals.',
-              },
-              {
-                icon: Bot,
-                tag: '02 • HYBRID RAG & VOICE',
-                title: 'Multilingual AI Copilot',
-                desc: 'Powered by Jina v3 1024-dim vectors, cross-encoder reranking, and Gemini with strict source citations.',
-              },
-              {
-                icon: FileLock2,
-                tag: '03 • PRIVATE VAULT & OCR',
-                title: 'Tesseract OCR + Smart Apply',
-                desc: 'Extract fields from PDFs and certificates in English, Hindi, and Telugu, then map them into editable drafts.',
-              },
-              {
-                icon: Scale,
-                tag: '04 • DETERMINISTIC ENGINE',
-                title: 'Transparent Eligibility Rules',
-                desc: 'Dynamic beneficiary forms (Student, Farmer, Woman, Senior Citizen) separate met, unmet, and missing conditions.',
-              },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.tag} className="rounded-3xl border border-[#173B32]/12 bg-white p-7 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[11px] font-semibold tracking-wider text-[#82977E]">
-                      {item.tag}
+              {/* Distinctive AI Pipeline Visual with Subtle Parallax */}
+              <motion.div
+                style={{ y: cardParallaxY }}
+                initial={{ opacity: 0, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.6, delay: 0.1 }}
+                className="lg:col-span-6"
+              >
+                <div className="rounded-3xl border border-[#A9DCC7]/25 bg-[#0B1929]/85 p-6 shadow-2xl backdrop-blur-md">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#245B9B] text-white">
+                        <Sparkles className="h-4 w-4 text-[#A9DCC7]" />
+                      </span>
+                      <div>
+                        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#A9DCC7]">
+                          Live Citizen AI Pipeline
+                        </p>
+                        <p className="text-[11px] text-[#D7E6F5]/80">
+                          Private Storage → Tesseract OCR → Eligibility Match
+                        </p>
+                      </div>
+                    </div>
+                    <span className="rounded-full bg-[#176B52] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
+                      RLS Verified
                     </span>
-                    <Icon className="h-5 w-5 text-[#173B32]" />
                   </div>
-                  <h3 className="font-display text-2xl text-[#173B32]">{item.title}</h3>
-                  <p className="text-sm leading-relaxed text-[#5A6661]">{item.desc}</p>
+
+                  <div className="mt-5 space-y-3">
+                    <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <FileLock2 className="h-5 w-5 text-[#A9DCC7]" />
+                        <div>
+                          <p className="text-xs font-semibold text-white">Income_Certificate_2026.pdf</p>
+                          <p className="text-[11px] text-[#D7E6F5]/70">Private Bucket • AES-256</p>
+                        </div>
+                      </div>
+                      <span className="rounded-full bg-[#245B9B]/40 px-2.5 py-0.5 text-[10px] font-semibold text-[#A9DCC7]">
+                        Secured
+                      </span>
+                    </div>
+
+                    <div className="rounded-2xl border border-[#A9DCC7]/25 bg-[#176B52]/20 p-4">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#A9DCC7]">
+                        Extracted Structured Fields
+                      </p>
+                      <div className="mt-2.5 grid grid-cols-2 gap-2.5 text-xs">
+                        <div className="rounded-xl bg-[#0B1929]/70 px-3 py-2">
+                          <span className="block text-[10px] text-[#D7E6F5]/70">Annual Income</span>
+                          <span className="font-semibold text-white">₹1,20,000</span>
+                        </div>
+                        <div className="rounded-xl bg-[#0B1929]/70 px-3 py-2">
+                          <span className="block text-[10px] text-[#D7E6F5]/70">State / District</span>
+                          <span className="font-semibold text-white">Andhra Pradesh</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <CheckCircle2 className="h-5 w-5 text-[#A9DCC7]" />
+                        <div>
+                          <p className="text-xs font-semibold text-white">3 Eligible Welfare Schemes Matched</p>
+                          <p className="text-[11px] text-[#D7E6F5]/70">Pre-filled Form Draft Ready for Review</p>
+                        </div>
+                      </div>
+                      <span className="text-xs font-bold text-[#A9DCC7]">98% Match</span>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          </div>
+        </section>
+
+        {/* 2. Infinite Horizontal Feature Marquee */}
+        <section className="border-b border-[#10243A]/10 bg-white py-5 marquee-container overflow-hidden">
+          <div className="animate-marquee flex items-center gap-4">
+            {[...MARQUEE_FEATURES, ...MARQUEE_FEATURES].map((feat, idx) => {
+              const Icon = feat.icon;
+              return (
+                <div
+                  key={`${feat.label}-${idx}`}
+                  className="inline-flex shrink-0 items-center gap-3 rounded-full border border-[#10243A]/12 bg-[#F5F9FC] px-4 py-2 shadow-xs"
+                >
+                  <Icon className="h-4 w-4 text-[#245B9B]" />
+                  <span className="text-xs font-semibold text-[#10243A]">{feat.label}</span>
+                  <span className="rounded-full bg-[#176B52]/12 px-2 py-0.5 text-[10px] font-bold text-[#176B52]">
+                    {feat.badge}
+                  </span>
                 </div>
               );
             })}
           </div>
         </section>
 
-        {/* 11. Three-Step How It Works */}
-        <section className="bg-[#E8E6DC]/65 border-y border-[#173B32]/10 py-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#82977E]">How It Works</p>
-                <h2 className="font-display mt-1 text-3xl sm:text-4xl text-[#173B32]">
-                  Three verified steps from signup to submission readiness
-                </h2>
+        {/* 3. How It Works (Scroll Reveal) */}
+        <section className="py-16 sm:py-20 bg-[#F5F9FC]">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              className="max-w-2xl"
+            >
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#245B9B]">
+                Citizen Workflow
+              </p>
+              <h2 className="font-display mt-2 text-3xl sm:text-4xl text-[#10243A]">
+                How JANSAARTHI-AI Works
+              </h2>
+              <p className="mt-2 text-sm text-[#4B5E73]">
+                Four structured steps from verified sign-in to official portal readiness.
+              </p>
+            </motion.div>
+
+            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {HOW_IT_WORKS_STEPS.map((item, idx) => (
+                <motion.div
+                  key={item.step}
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ delay: idx * 0.08 }}
+                  className="rounded-3xl border border-[#10243A]/10 bg-white p-6 shadow-xs hover:border-[#245B9B]/40 transition-colors"
+                >
+                  <span className={`inline-flex rounded-full px-3 py-1 font-mono text-xs font-bold ${item.accent}`}>
+                    STEP {item.step}
+                  </span>
+                  <h3 className="mt-4 text-base font-bold text-[#10243A]">{item.title}</h3>
+                  <p className="mt-2 text-xs leading-relaxed text-[#4B5E73]">{item.desc}</p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 4. Document Intelligence & Scheme Discovery Split Showcase */}
+        <section className="border-y border-[#10243A]/10 bg-white py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid gap-10 lg:grid-cols-12 items-start">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="lg:col-span-6 space-y-6"
+            >
+              <div className="rounded-3xl border border-[#10243A]/12 bg-[#F5F9FC] p-6 sm:p-8">
+                <div className="inline-flex items-center gap-2 rounded-full bg-[#176B52]/12 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#176B52]">
+                  <ScanText className="h-3.5 w-3.5" /> Document Intelligence
+                </div>
+                <h3 className="font-display mt-3 text-2xl text-[#10243A]">
+                  Private Vault + Multilingual OCR
+                </h3>
+                <p className="mt-2 text-sm text-[#4B5E73]">
+                  Upload PDF, JPG, or PNG certificates up to 10 MB. Files are stored in a private Supabase bucket
+                  and processed by Tesseract OCR across English, Hindi, and Telugu.
+                </p>
+                <div className="mt-5 grid grid-cols-2 gap-3 text-xs">
+                  <div className="rounded-2xl bg-white p-3.5 border border-[#10243A]/10">
+                    <FileCheck2 className="h-4 w-4 text-[#176B52] mb-1.5" />
+                    <p className="font-bold text-[#10243A]">Original File Preserved</p>
+                    <p className="text-[#4B5E73]">Retry OCR anytime from Document History.</p>
+                  </div>
+                  <div className="rounded-2xl bg-white p-3.5 border border-[#10243A]/10">
+                    <Lock className="h-4 w-4 text-[#245B9B] mb-1.5" />
+                    <p className="font-bold text-[#10243A]">Signed Downloads</p>
+                    <p className="text-[#4B5E73]">Short-lived URLs scoped to owner ID.</p>
+                  </div>
+                </div>
               </div>
-              <Link to="/how-it-works" className="text-xs font-semibold text-[#173B32] underline">
-                View full walkthrough
+
+              <div className="rounded-3xl border border-[#10243A]/12 bg-[#10243A] p-6 sm:p-8 text-white">
+                <div className="inline-flex items-center gap-2 rounded-full bg-[#245B9B]/40 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#A9DCC7]">
+                  <FileSpreadsheet className="h-3.5 w-3.5" /> Form Assistant &amp; Eligibility
+                </div>
+                <h3 className="font-display mt-3 text-2xl text-white">
+                  Smart Form Mapping &amp; Deterministic Eligibility
+                </h3>
+                <p className="mt-2 text-sm text-[#D7E6F5]">
+                  Check eligibility across state, income, category, and occupation rules, then map extracted
+                  certificate fields into a downloadable application draft.
+                </p>
+              </div>
+            </motion.div>
+
+            {/* Interactive Multilingual Scheme Discovery Preview */}
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="lg:col-span-6 rounded-3xl border border-[#10243A]/12 bg-[#F5F9FC] p-6 sm:p-8"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#245B9B]">
+                    Scheme Discovery &amp; Multilingual RAG
+                  </p>
+                  <h3 className="font-display mt-1 text-2xl text-[#10243A]">
+                    Ask in English, हिन्दी, or తెలుగు
+                  </h3>
+                </div>
+                <div className="flex gap-1.5 rounded-full border border-[#10243A]/15 bg-white p-1">
+                  {Object.entries(LANG_PREVIEWS).map(([code, item]) => (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => setPreviewLang(code)}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                        previewLang === code
+                          ? 'bg-[#10243A] text-white'
+                          : 'text-[#4B5E73] hover:text-[#10243A]'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-6 space-y-4">
+                <div className="rounded-2xl border border-[#245B9B]/20 bg-white p-4">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#245B9B]">
+                    Citizen Question ({LANG_PREVIEWS[previewLang].label})
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-[#10243A]">
+                    {LANG_PREVIEWS[previewLang].sampleQ}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-[#176B52]/25 bg-[#E6F4EF] p-4">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#176B52]">
+                    Verified Grounded Answer
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-[#10243A]">
+                    {LANG_PREVIEWS[previewLang].sampleA}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#10243A]/10 pt-5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4B5E73]">
+                  <Languages className="h-4 w-4 text-[#245B9B]" />
+                  Powered by Hybrid Vector + Keyword Search
+                </span>
+                <Link
+                  to="/schemes"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#245B9B] hover:underline"
+                >
+                  Explore 10,494+ Schemes <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* 5. Security, Privacy & FAQ Section */}
+        <section className="py-16 sm:py-20 bg-[#F5F9FC]">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+            <div className="text-center mb-10">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#176B52]/25 bg-[#E6F4EF] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#176B52]">
+                <ShieldCheck className="h-3.5 w-3.5" /> Security &amp; Privacy First
+              </div>
+              <h2 className="font-display mt-3 text-3xl text-[#10243A]">
+                Frequently Asked Questions
+              </h2>
+            </div>
+
+            <div className="space-y-3">
+              {FAQS.map((item, idx) => {
+                const open = openFaq === idx;
+                return (
+                  <div
+                    key={item.q}
+                    className="rounded-2xl border border-[#10243A]/12 bg-white overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(open ? -1 : idx)}
+                      className="flex w-full items-center justify-between px-5 py-4 text-left text-sm font-semibold text-[#10243A]"
+                      aria-expanded={open}
+                    >
+                      <span>{item.q}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 text-[#245B9B] transition-transform ${
+                          open ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {open && (
+                      <div className="border-t border-[#10243A]/10 px-5 py-4 text-xs leading-relaxed text-[#4B5E73]">
+                        {item.a}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* 6. Final CTA */}
+        <section className="bg-gradient-to-r from-[#10243A] via-[#245B9B] to-[#176B52] py-14 text-white">
+          <div className="mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8 space-y-5">
+            <h2 className="font-display text-3xl sm:text-4xl text-white">
+              Ready to Unlock Your Eligible Government Benefits?
+            </h2>
+            <p className="mx-auto max-w-2xl text-sm text-[#D7E6F5]">
+              Create your private citizen vault with 6-digit Email OTP verification and start exploring
+              schemes in English, Hindi, or Telugu.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3 pt-2">
+              <Link
+                to={isAuthenticated ? '/dashboard' : '/register'}
+                className="inline-flex items-center gap-2 rounded-full bg-[#A9DCC7] px-7 py-3 text-sm font-bold text-[#10243A] hover:bg-white transition-colors"
+              >
+                <span>{isAuthenticated ? 'Go to Dashboard' : 'Create Citizen Account'}</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                to="/how-it-works"
+                className="inline-flex items-center gap-2 rounded-full border border-white/30 px-7 py-3 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
+              >
+                <span>Learn How It Works</span>
               </Link>
             </div>
-            <div className="grid gap-6 md:grid-cols-3">
-              {[
-                { step: 'STEP 01', title: 'Verify Email with 6-Digit OTP', desc: 'Create your account and confirm ownership via a single-use 6-digit code sent to your inbox.' },
-                { step: 'STEP 02', title: 'Upload Documents & Check Rules', desc: 'Add certificates to your private RLS-protected vault and run deterministic eligibility checks.' },
-                { step: 'STEP 03', title: 'Generate Checklist & Draft', desc: 'Review missing documents, prepare your Smart Apply draft, and apply on the official portal.' },
-              ].map((s) => (
-                <div key={s.step} className="rounded-2xl border border-[#173B32]/12 bg-white p-6 space-y-2">
-                  <p className="font-mono text-xs font-semibold text-[#B99B5C]">{s.step}</p>
-                  <h3 className="text-lg font-bold text-[#173B32]">{s.title}</h3>
-                  <p className="text-sm text-[#5A6661]">{s.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 12. Interactive Multilingual Preview */}
-        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="rounded-3xl border border-[#173B32]/14 bg-white p-6 sm:p-10 grid gap-8 lg:grid-cols-12 items-center">
-            <div className="lg:col-span-5 space-y-4">
-              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#82977E]">
-                <Languages className="h-4 w-4 text-[#173B32]" /> Multilingual Experience
-              </div>
-              <h2 className="font-display text-3xl text-[#173B32]">
-                Ask in your language. Receive grounded citations.
-              </h2>
-              <div className="flex flex-wrap gap-2 pt-2">
-                {Object.entries(LANG_PREVIEWS).map(([code, item]) => (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => setPreviewLang(code)}
-                    className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
-                      previewLang === code
-                        ? 'bg-[#173B32] text-[#F8F6EF]'
-                        : 'border border-[#173B32]/20 bg-[#F8F6EF] text-[#173B32]'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="lg:col-span-7 rounded-2xl border border-[#173B32]/12 bg-[#F8F6EF] p-6 space-y-4">
-              <div className="flex items-center gap-2 text-xs font-mono text-[#5A6661]">
-                <Mic className="h-3.5 w-3.5 text-[#173B32]" /> CITIZEN QUERY ({LANG_PREVIEWS[previewLang].label})
-              </div>
-              <p className="font-semibold text-[#173B32]">{LANG_PREVIEWS[previewLang].sampleQ}</p>
-              <div className="rounded-xl bg-white border border-[#173B32]/10 p-4 text-sm leading-relaxed text-[#202A27]">
-                {LANG_PREVIEWS[previewLang].sampleA}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 13. Privacy & Security */}
-        <section className="bg-[#102B25] text-[#F8F6EF] py-14">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div className="space-y-2 max-w-2xl">
-              <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[#B99B5C]">
-                <Lock className="h-3.5 w-3.5" /> Security &amp; Data Sovereignty
-              </div>
-              <h2 className="font-display text-3xl">Private Supabase Storage, Row Level Security, and Anti-Injection</h2>
-            </div>
-            <div className="flex flex-wrap gap-3 text-xs">
-              {['6-Digit Email OTP', '5/60s Rate Limiting', 'ES256 JWKS Auth'].map((b) => (
-                <span key={b} className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#B99B5C]" /> {b}
-                </span>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 14. Interactive FAQ Accordion */}
-        <section className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8 space-y-6">
-          <div className="text-center space-y-2">
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#82977E]">FAQ</p>
-            <h2 className="font-display text-3xl text-[#173B32]">Frequently Asked Questions</h2>
-          </div>
-          <div className="space-y-3">
-            {FAQS.map((item, idx) => (
-              <div key={item.q} className="rounded-2xl border border-[#173B32]/12 bg-white overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => setOpenFaq(openFaq === idx ? -1 : idx)}
-                  className="w-full flex items-center justify-between px-6 py-4 text-left text-sm font-semibold text-[#173B32]"
-                >
-                  <span>{item.q}</span>
-                  <ChevronDown className={`h-4 w-4 transition-transform ${openFaq === idx ? 'rotate-180' : ''}`} />
-                </button>
-                {openFaq === idx && (
-                  <div className="px-6 pb-4 text-sm text-[#5A6661] leading-relaxed">{item.a}</div>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 15. Contact Section */}
-        <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
-          <div className="rounded-3xl border border-[#173B32]/12 bg-[#E8E6DC]/70 p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div className="space-y-2">
-              <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#82977E]">Contact Details</p>
-              <h2 className="font-display text-3xl text-[#173B32]">Citizen Support Desk</h2>
-              <div className="flex flex-wrap gap-5 pt-1 text-sm text-[#202A27]">
-                <span className="inline-flex items-center gap-2"><Mail className="h-4 w-4 text-[#173B32]" /> support@jansaarthi.in</span>
-                <span className="inline-flex items-center gap-2"><Phone className="h-4 w-4 text-[#173B32]" /> Mon–Sat, 9 AM – 6 PM IST</span>
-                <span className="inline-flex items-center gap-2"><MapPin className="h-4 w-4 text-[#173B32]" /> India</span>
-              </div>
-            </div>
-            <Link
-              to="/contact"
-              className="inline-flex items-center gap-2 rounded-full bg-[#173B32] px-6 py-3 text-xs font-semibold text-[#F8F6EF] hover:bg-[#102B25]"
-            >
-              <CheckCircle2 className="h-4 w-4 text-[#B99B5C]" /> Open Contact Page
-            </Link>
           </div>
         </section>
       </main>
 
-      {/* 16. Footer */}
       <Footer />
     </div>
   );

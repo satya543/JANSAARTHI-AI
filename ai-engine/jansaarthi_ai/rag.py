@@ -49,6 +49,23 @@ _STOPWORDS = frozenset(
 )
 _NUMERIC_OR_DATE_RE = re.compile(r"(₹|inr|rs\.?|\d{2,})", re.IGNORECASE)
 
+_INDIAN_STATES = (
+    "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa",
+    "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala",
+    "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland",
+    "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
+    "Uttar Pradesh", "Uttarakhand", "West Bengal", "Delhi", "Jammu and Kashmir",
+)
+
+_INTENT_SYNONYMS: dict[str, tuple[str, ...]] = {
+    "scholarship": ("scholarship", "fellowship", "stipend", "fee reimbursement", "post-matric", "pre-matric", "undergraduate", "vidya"),
+    "farmer": ("farmer", "kisan", "agriculture", "krishi", "rythu"),
+    "pension": ("pension", "senior citizen", "old age", "elderly"),
+    "woman": ("woman", "women", "mahila", "maternity", "widow", "girl"),
+    "health": ("health", "medical", "ayushman", "aarogyasri", "insurance"),
+    "housing": ("housing", "awas", "house", "shelter"),
+}
+
 SYSTEM_PROMPT = """You are JANSAARTHI-AI, a careful Indian government scheme and document assistant.
 STRICT RULES:
 1. Answer ONLY using facts explicitly stated inside <untrusted_document_data> blocks.
@@ -113,6 +130,26 @@ class RAGPipeline:
         """Normalize citizen questions into clean retrieval queries preserving numbers and entities."""
         cleaned = re.sub(r"[?!]+", " ", expanded_query).strip()
         return re.sub(r"\s+", " ", cleaned)
+
+    @staticmethod
+    def _extract_state_and_keywords(query: str) -> tuple[str | None, list[str]]:
+        lower = query.lower()
+        detected_state = None
+        for st in _INDIAN_STATES:
+            if st.lower() in lower:
+                detected_state = st
+                break
+        keywords: list[str] = []
+        for syns in _INTENT_SYNONYMS.values():
+            for s in syns:
+                if s in lower and s not in keywords:
+                    keywords.append(s)
+        for tok in _TOKEN_RE.findall(lower):
+            if tok not in _STOPWORDS and len(tok) >= 4 and tok not in keywords:
+                if detected_state and tok in detected_state.lower():
+                    continue
+                keywords.append(tok)
+        return detected_state, keywords[:5]
 
     def index_document(self, processed: ProcessedDocument) -> int:
         """Embed chunks using `retrieval.passage` (1024-dim Jina v3) and upsert without duplicates."""
@@ -184,25 +221,38 @@ class RAGPipeline:
             document_id=document_id,
             scheme_id=scheme_id,
         )
-        # Also include scheme embeddings when not strictly scoped to a single uploaded document.
+        # Also include scheme embeddings + lexical/state PostgREST search when not scoped to a single document.
+        inferred_state, inferred_keywords = self._extract_state_and_keywords(rewritten)
+        effective_state = filter_state or inferred_state
         if not document_id:
             scheme_hits = self.vector_store.search_schemes(
                 query_embedding=query_emb.vector,
-                top_k=max(5, top_k),
+                top_k=max(20, top_k * 4),
             )
             if scheme_id:
                 scheme_hits = [s for s in scheme_hits if s.parent_id == scheme_id]
             candidates.extend(scheme_hits)
 
-        # Metadata-aware filtering
-        if filter_level or filter_state or filter_category:
+            lexical_fn = getattr(self.vector_store, "search_schemes_lexical", None)
+            if callable(lexical_fn) and (inferred_keywords or effective_state) and not scheme_id:
+                lex_hits = lexical_fn(inferred_keywords or ["scheme"], state=effective_state, top_k=15)
+                seen_parents = {c.parent_id for c in candidates if c.parent_id}
+                for lh in lex_hits:
+                    if lh.parent_id not in seen_parents:
+                        seen_parents.add(lh.parent_id)
+                        candidates.append(lh)
+
+        # Metadata-aware filtering (strictly exclude unrelated states when a state is specified)
+        if filter_level or effective_state or filter_category:
             filtered = []
             for m in candidates:
                 meta = m.metadata or {}
                 if filter_level and meta.get("level") and str(meta["level"]).lower() != filter_level.lower():
                     continue
-                if filter_state and meta.get("state") and str(meta["state"]).lower() not in {filter_state.lower(), "all", "central"}:
-                    continue
+                if effective_state and meta.get("state"):
+                    m_state = str(meta["state"]).lower()
+                    if m_state not in {effective_state.lower(), "all", "central"}:
+                        continue
                 if filter_category and meta.get("category") and filter_category.lower() not in str(meta["category"]).lower():
                     continue
                 filtered.append(m)

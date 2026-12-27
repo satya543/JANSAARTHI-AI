@@ -82,9 +82,9 @@ class SupabaseStorage:
         object_path = self.object_path(user_id, document_id, filename)
         self.assert_owner(user_id, object_path)
         options: dict[str, Any] = {
-            "upsert": False,
-            "contentType": content_type,
-            "cacheControl": "3600",
+            "upsert": "false",
+            "content-type": content_type,
+            "cache-control": "3600",
         }
         try:
             await self._storage().upload(object_path, data, options)

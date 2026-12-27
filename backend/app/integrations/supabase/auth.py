@@ -14,7 +14,7 @@ from typing import Any
 
 import jwt
 from app.core.config import Settings
-from app.core.exceptions import ConflictError, ForbiddenError, UnauthorizedError
+from app.core.exceptions import AppError, ConflictError, ForbiddenError, UnauthorizedError
 from jwt import ExpiredSignatureError, InvalidTokenError, PyJWKClient
 
 from supabase import acreate_client
@@ -127,6 +127,12 @@ class SupabaseAuthAdapter:
                 raise UnauthorizedError(
                     "Too many sign-in attempts. Please try again in a minute.",
                     "email_rate_limit",
+                ) from exc
+            if any(k in msg for k in ("connect", "timeout", "timed out", "network", "502", "503", "504")):
+                raise AppError(
+                    "Authentication service is temporarily unavailable. Please try again shortly.",
+                    error_code="auth_service_unavailable",
+                    status_code=503,
                 ) from exc
             raise UnauthorizedError("Invalid email or password", "invalid_credentials") from exc
         finally:

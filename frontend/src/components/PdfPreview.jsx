@@ -3,24 +3,35 @@ import { FileText, ShieldCheck, ExternalLink } from 'lucide-react';
 export default function PdfPreview({ document }) {
   if (!document) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-2xl border border-[#B7C5A5] bg-[#F5F2E8] text-sm text-[#30352F]/70">
+      <div className="flex h-64 items-center justify-center rounded-2xl border border-[#10243A]/15 bg-white text-sm text-[#607184]">
         Select or upload a document to preview extracted details.
       </div>
     );
   }
 
   const isImage = /\.(jpg|jpeg|png)$/i.test(document.fileName || '');
+  const extracted =
+    document.extractedData || document.extracted_data || document.ai_metadata?.extracted_data || null;
+  const hasExtracted = extracted && typeof extracted === 'object' && Object.keys(extracted).length > 0;
+  const statusLabel =
+    document.status === 'processed' || document.status === 'verified'
+      ? 'OCR Verified'
+      : document.status === 'processing'
+        ? 'OCR Processing'
+        : document.status === 'failed'
+          ? 'OCR Failed'
+          : 'Uploaded';
 
   return (
-    <div className="rounded-2xl border border-[#B7C5A5] bg-[#F5F2E8] overflow-hidden">
-      <div className="flex items-center justify-between border-b border-[#B7C5A5]/70 bg-[#E8EDDC] px-4 py-3">
+    <div className="rounded-2xl border border-[#10243A]/15 bg-white overflow-hidden shadow-sm">
+      <div className="flex items-center justify-between border-b border-[#10243A]/10 bg-[#F5F9FC] px-4 py-3">
         <div className="flex items-center gap-2 min-w-0">
-          <FileText className="h-4 w-4 text-[#293F30] shrink-0" />
-          <span className="truncate text-sm font-semibold text-[#293F30]">{document.fileName}</span>
+          <FileText className="h-4 w-4 text-[#245B9B] shrink-0" />
+          <span className="truncate text-sm font-semibold text-[#10243A]">{document.fileName}</span>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#DCE3C8] px-3 py-0.5 text-[11px] font-semibold text-[#293F30]">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#405B43]" />
-          {document.status === 'verified' ? 'OCR Verified' : 'Needs Review'}
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F4EF] px-3 py-0.5 text-[11px] font-semibold text-[#176B52]">
+          <ShieldCheck className="h-3.5 w-3.5 text-[#176B52]" />
+          {statusLabel}
         </span>
       </div>
 
@@ -30,32 +41,38 @@ export default function PdfPreview({ document }) {
             src={document.fileUrl}
             alt={document.fileName}
             loading="lazy"
-            className="max-h-64 w-full rounded-xl object-contain bg-[#E8EDDC]"
+            className="max-h-64 w-full rounded-xl object-contain bg-[#F5F9FC]"
           />
         ) : document.fileUrl ? (
           <iframe
             src={document.fileUrl}
             title={document.fileName}
-            className="h-64 w-full rounded-xl border border-[#B7C5A5]"
+            className="h-64 w-full rounded-xl border border-[#10243A]/15"
           />
         ) : (
-          <div className="flex flex-col items-center justify-center rounded-xl bg-[#E8EDDC]/70 py-10 text-center">
-            <FileText className="h-9 w-9 text-[#405B43]" />
-            <p className="mt-2 text-sm font-semibold text-[#293F30]">{document.documentType}</p>
-            <p className="text-xs text-[#30352F]/70">Stored securely in Citizen Document Vault</p>
+          <div className="flex flex-col items-center justify-center rounded-xl bg-[#F5F9FC] border border-[#10243A]/10 py-10 text-center">
+            <FileText className="h-9 w-9 text-[#245B9B]" />
+            <p className="mt-2 text-sm font-semibold text-[#10243A]">{document.documentType}</p>
+            <p className="text-xs text-[#607184]">Stored securely in Citizen Document Vault</p>
           </div>
         )}
 
-        {document.extractedData && (
+        {hasExtracted && (
           <div className="mt-4">
-            <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#405B43]">
+            <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#176B52]">
               AI-Extracted Fields
             </h4>
             <dl className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {Object.entries(document.extractedData).map(([key, val]) => (
-                <div key={key} className="rounded-xl border border-[#D8D0BD] bg-white/70 px-3 py-2">
-                  <dt className="text-[11px] font-medium text-[#30352F]/70">{key}</dt>
-                  <dd className="text-xs font-semibold text-[#293F30]">{val}</dd>
+              {Object.entries(extracted).map(([key, val]) => (
+                <div key={key} className="rounded-xl border border-[#10243A]/12 bg-[#F5F9FC] px-3 py-2">
+                  <dt className="text-[11px] font-medium text-[#607184]">{key}</dt>
+                  <dd className="text-xs font-semibold text-[#10243A] break-words">
+                    {val === null || val === undefined
+                      ? '—'
+                      : typeof val === 'object'
+                        ? JSON.stringify(val)
+                        : String(val)}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -67,7 +84,7 @@ export default function PdfPreview({ document }) {
             href={document.fileUrl}
             target="_blank"
             rel="noreferrer"
-            className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#405B43] hover:underline"
+            className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#245B9B] hover:underline"
           >
             Open Full Preview <ExternalLink className="h-3.5 w-3.5" />
           </a>

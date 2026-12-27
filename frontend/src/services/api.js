@@ -73,6 +73,9 @@ apiClient.interceptors.response.use(
     if (status === 401 && !isPublicAuthPath(url)) {
       localStorage.removeItem('jansaarthi_token');
       localStorage.removeItem('jansaarthi_user');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('jansaarthi:session-expired'));
+      }
     }
     const message = classifyApiError(error);
     reportApiFailure({

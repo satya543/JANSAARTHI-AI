@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from typing import Any
 
 from app.models.enums import EligibilityStatus, Gender, SocialCategory
 from app.schemas.common import APIModel, RequestModel
@@ -58,11 +59,19 @@ class AssessmentOut(APIModel):
     scheme_slug: str | None = None
     scheme_name: str
     status: EligibilityStatus
+    detail_status: str | None = None
     eligible: bool
     score: float
     matched_criteria: list[str] = Field(default_factory=list)
     unmet_criteria: list[str] = Field(default_factory=list)
     missing_information: list[str] = Field(default_factory=list)
+    explanation: str | None = None
+    source_reference: str | None = None
+    evidence_completeness: str | None = None
+    scheme_category: str | None = None
+    scheme_ministry: str | None = None
+    scheme_state: str | None = None
+    official_url: str | None = None
     created_at: datetime
 
 
@@ -70,3 +79,4 @@ class EligibilityAssessResponse(APIModel):
     assessments: list[AssessmentOut]
     total: int
     eligible_count: int
+    data_completeness: dict[str, Any] | None = None

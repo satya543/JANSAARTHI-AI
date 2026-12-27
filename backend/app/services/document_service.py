@@ -74,6 +74,14 @@ class DocumentService:
     # ------------------------------------------------------------------
     # Access helpers
     # ------------------------------------------------------------------
+    @staticmethod
+    def _doc_filename(doc: dict[str, Any]) -> str:
+        return str(doc.get("original_filename") or doc.get("file_name") or "document")
+
+    @staticmethod
+    def _doc_content_type(doc: dict[str, Any]) -> str:
+        return str(doc.get("content_type") or doc.get("mime_type") or "application/octet-stream")
+
     async def _get_owned(self, user_id: str, document_id: str) -> dict[str, Any]:
         document = await self.documents.find_by_id(document_id)
         if document is None or str(document.get("user_id")) != str(user_id):
@@ -166,7 +174,7 @@ class DocumentService:
             "document_type": document_type.value,
             "status": DocumentStatus.uploaded.value,
             "ai_metadata": None,
-            "extracted_data": None,
+            "extracted_data": {},
             "uploaded_at": now,
             "created_at": now,
             "updated_at": now,
@@ -229,10 +237,10 @@ class DocumentService:
                     "document_id": document_id,
                     "version_number": version_number,
                     "storage_path": existing["storage_path"],
-                    "original_filename": existing["original_filename"],
-                    "sha256": existing["sha256"],
-                    "size_bytes": existing["size_bytes"],
-                    "content_type": existing["content_type"],
+                    "original_filename": self._doc_filename(existing),
+                    "sha256": existing.get("sha256", ""),
+                    "size_bytes": existing.get("size_bytes") or existing.get("file_size_bytes") or 0,
+                    "content_type": self._doc_content_type(existing),
                     "change_note": "Previous version",
                     "created_at": existing.get("created_at") or utcnow(),
                 }
@@ -321,7 +329,7 @@ class DocumentService:
         )
         return {
             "document_id": document["id"],
-            "fileName": document["original_filename"],
+            "fileName": self._doc_filename(document),
             "fileUrl": url,
             "expires_in": expires_in or self.settings.signed_url_expiry_seconds,
         }
@@ -360,8 +368,8 @@ class DocumentService:
             )
             payload = AIProcessRequest(
                 document_id=document["id"],
-                filename=document["original_filename"],
-                content_type=document["content_type"],
+                filename=self._doc_filename(document),
+                content_type=self._doc_content_type(document),
                 content_base64=content_base64,
                 language=language,
             )
@@ -381,7 +389,7 @@ class DocumentService:
                 {
                     "status": DocumentStatus.processed.value,
                     "ai_metadata": metadata,
-                    "extracted_data": metadata.get("extracted_data"),
+                    "extracted_data": metadata.get("extracted_data") or {},
                 },
             )
             if updated is None:  # pragma: no cover - deleted concurrently
@@ -406,8 +414,8 @@ class DocumentService:
             result = await ai_service.answer_question(
                 AIQuestionRequest(
                     document_id=document["id"],
-                    filename=document["original_filename"],
-                    content_type=document["content_type"],
+                    filename=self._doc_filename(document),
+                    content_type=self._doc_content_type(document),
                     content_base64=content_base64,
                     question=payload.question,
                     language=payload.language,
@@ -435,8 +443,8 @@ class DocumentService:
             result = await ai_service.summarize(
                 AISummarizeRequest(
                     document_id=document["id"],
-                    filename=document["original_filename"],
-                    content_type=document["content_type"],
+                    filename=self._doc_filename(document),
+                    content_type=self._doc_content_type(document),
                     content_base64=content_base64,
                     language=payload.language,
                     max_length=payload.max_length,
@@ -463,8 +471,8 @@ class DocumentService:
             result = await ai_service.explain(
                 AIExplainRequest(
                     document_id=document["id"],
-                    filename=document["original_filename"],
-                    content_type=document["content_type"],
+                    filename=self._doc_filename(document),
+                    content_type=self._doc_content_type(document),
                     content_base64=content_base64,
                     target_language=payload.target_language,
                     reading_level=payload.reading_level,
@@ -491,8 +499,8 @@ class DocumentService:
             result = await ai_service.extract(
                 AIExtractRequest(
                     document_id=document["id"],
-                    filename=document["original_filename"],
-                    content_type=document["content_type"],
+                    filename=self._doc_filename(document),
+                    content_type=self._doc_content_type(document),
                     content_base64=content_base64,
                     fields=payload.fields,
                 )

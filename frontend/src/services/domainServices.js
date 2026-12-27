@@ -57,10 +57,10 @@ export const documentService = {
       fileName: d.fileName || d.original_filename || d.file_name || 'Document',
       documentType: d.documentType || d.document_type || 'other',
       uploadedAt: d.uploadedAt || d.uploaded_at || d.created_at,
-      extractedData: d.extractedData || d.extracted_data || null,
+      extractedData: d.extractedData || d.extracted_data || d.ai_metadata?.extracted_data || null,
     }));
     return {
-      ...res,
+      ...(res && typeof res === 'object' ? res : {}),
       items: normalized,
       documents: normalized,
       total: res?.total ?? normalized.length,
@@ -73,14 +73,15 @@ export const documentService = {
     formData.append('document_type', formDataPayload.documentType || 'other');
     if (formDataPayload.notes) formData.append('notes', formDataPayload.notes);
     const doc = await apiClient.post('/documents/upload', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
+      headers: { 'Content-Type': undefined },
+      timeout: 60000,
     });
     const normalized = {
       ...doc,
       fileName: doc.fileName || doc.original_filename || doc.file_name || 'Document',
       documentType: doc.documentType || doc.document_type || formDataPayload.documentType || 'other',
       uploadedAt: doc.uploadedAt || doc.uploaded_at || doc.created_at,
-      extractedData: doc.extractedData || doc.extracted_data || null,
+      extractedData: doc.extractedData || doc.extracted_data || doc.ai_metadata?.extracted_data || null,
     };
     return { ...normalized, document: normalized };
   },
@@ -134,7 +135,7 @@ export const aiService = {
   analyzeDocument: (documentId) =>
     USE_MOCK_API
       ? mockService.analyzeDocument(documentId)
-      : apiClient.post(`/documents/${documentId}/process`, {}),
+      : apiClient.post(`/documents/${documentId}/process`, {}, { timeout: 60000 }),
 };
 
 export const eligibilityService = {
@@ -163,7 +164,8 @@ export const formService = {
           user_approved: false,
           status: 'draft',
         })
-      : apiClient.post('/forms/extract', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
+      : apiClient.post('/forms/extract', formData, { headers: { 'Content-Type': undefined }, timeout: 60000 }),
+  listForms: () => (USE_MOCK_API ? Promise.resolve({ items: [], total: 0 }) : apiClient.get('/forms/')),
   updateForm: (id, payload) =>
     USE_MOCK_API ? Promise.resolve({ id, ...payload }) : apiClient.patch(`/forms/${id}`, payload),
 };

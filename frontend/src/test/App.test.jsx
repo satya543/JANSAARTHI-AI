@@ -4,6 +4,8 @@ import { AuthProvider } from '../context/AuthContext';
 import { LanguageProvider } from '../context/LanguageContext';
 import { AppRoutes } from '../App';
 import FileUploader from '../components/FileUploader';
+import SchemeComparisonTable from '../components/SchemeComparisonTable';
+import { formatForSpeech, selectPreferredVoice } from '../utils/speechFormatter';
 
 function renderWithProviders(initialEntries = ['/']) {
   return render(
@@ -171,5 +173,36 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
 
     renderWithProviders(['/forgot-password']);
     expect(screen.getByRole('heading', { name: /Reset Password/i })).toBeInTheDocument();
+  });
+
+  it('renders SchemeComparisonTable safely when required_documents or official_url are missing', () => {
+    render(
+      <SchemeComparisonTable
+        schemes={[
+          { id: 's1', name: 'Scheme Alpha', state: 'Andhra Pradesh', required_documents: undefined },
+          { id: 's2', name: 'Scheme Beta', ministry: null, required_documents: [{ code: 'aadhaar', name: 'Aadhaar Card' }] },
+        ]}
+      />
+    );
+    expect(screen.getByText('Scheme Alpha')).toBeInTheDocument();
+    expect(screen.getByText('Aadhaar Card')).toBeInTheDocument();
+    expect(screen.getAllByText(/Not in Source/i).length).toBeGreaterThan(0);
+  });
+
+  it('normalizes Telugu speech text and selects te-IN voices cleanly', () => {
+    const spoken = formatForSpeech('**PM-KISAN** ₹6,000 https://pmkisan.gov.in DBT', 'te');
+    expect(spoken).toContain('6000 రూపాయలు');
+    expect(spoken).toContain('అధికారిక ప్రభుత్వ పోర్టల్');
+    expect(spoken).not.toContain('**');
+    expect(spoken).not.toContain('https://');
+
+    const picked = selectPreferredVoice(
+      [
+        { name: 'Microsoft David', lang: 'en-US' },
+        { name: 'Microsoft Shruti Online (Natural) - Telugu (India)', lang: 'te-IN' },
+      ],
+      'te'
+    );
+    expect(picked?.lang).toBe('te-IN');
   });
 });

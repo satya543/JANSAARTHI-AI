@@ -117,13 +117,62 @@ class SchemeService:
                 missing.append("required_documents")
             if not s.get("benefit_summary") and not s.get("benefits"):
                 missing.append("benefits")
+            if not s.get("deadline"):
+                missing.append("application_deadline")
+            if not s.get("eligibility_criteria"):
+                missing.append("eligibility_criteria")
             if missing:
                 missing_info[s.get("name", s["id"])] = sorted(set(missing))
+
+        def _field_cell(field_name: str, val: Any, *, verify_when_present: bool = False) -> dict[str, Any]:
+            if val is None or val == "" or val == []:
+                return {"field": field_name, "status": "not_available_in_source", "value": None}
+            return {
+                "field": field_name,
+                "status": "requires_official_verification" if verify_when_present else "confirmed",
+                "value": val,
+            }
+
+        field_matrix = {
+            s["id"]: {
+                "ministry": _field_cell("ministry", s.get("ministry")),
+                "level_state": _field_cell(
+                    "level_state",
+                    f"{s.get('level') or 'Unspecified'} ({s.get('state') or 'central'})",
+                ),
+                "category": _field_cell("category", s.get("category")),
+                "benefits": _field_cell(
+                    "benefits",
+                    s.get("benefit_summary") or (", ".join(s.get("benefits") or []) or None),
+                ),
+                "eligibility": _field_cell(
+                    "eligibility_criteria",
+                    s.get("eligibility_criteria") or None,
+                    verify_when_present=True,
+                ),
+                "required_documents": _field_cell(
+                    "required_documents",
+                    s.get("required_documents") or None,
+                    verify_when_present=True,
+                ),
+                "application_deadline": _field_cell(
+                    "application_deadline",
+                    s.get("deadline"),
+                    verify_when_present=True,
+                ),
+                "official_url": _field_cell(
+                    "official_url",
+                    s.get("official_url") or s.get("application_url"),
+                ),
+            }
+            for s in schemes
+        }
 
         return {
             "similarities": similarities,
             "differences": differences,
             "missing_information": missing_info,
+            "field_matrix": field_matrix,
             "disclaimer": (
                 "Comparison is generated strictly from verified database records. "
                 "Verify final eligibility and deadlines on each official government portal."

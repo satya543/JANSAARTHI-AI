@@ -38,6 +38,7 @@ POOLER_CANDIDATES = [
 
 MIGRATION_FILES_ORDERED = [
     "004_v3_platform_tables.sql",
+    "005_fix_documents_status.sql",
 ]
 
 

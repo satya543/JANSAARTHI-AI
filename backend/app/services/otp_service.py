@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from typing import Any, Protocol
+from uuid import uuid4
 
 from app.core.config import Settings
 from app.core.exceptions import (
@@ -210,7 +211,7 @@ class OTPService(BaseRepository):
         expires_at = now + timedelta(seconds=self.settings.otp_expiry_seconds)
 
         record_doc = {
-            "id": f"otp-{secrets.token_hex(8)}",
+            "id": str(uuid4()),
             "email": normalized_email,
             "user_id": user_id,
             "purpose": purpose,

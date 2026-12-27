@@ -52,3 +52,20 @@ test-results/
 docker/tessdata/*.traineddata
 pipeline/node_modules/
 backend/.env
+frontend/.env
+
+# Local-only intermediate artifacts, reports & screenshots (kept on disk, excluded from Git)
+verification-screenshots/
+docs/V3_*.md
+docs/V4_*.md
+docs/V5_*.md
+docs/V7_*.md
+docs/AUTH_401_*.md
+docs/REGISTRATION_FAILURE_ROOT_CAUSE.md
+INFRASTRUCTURE_VERIFICATION_REPORT.md
+*.dump
+*.sql.bak
+uploads/
+tmp/
+temp/
+

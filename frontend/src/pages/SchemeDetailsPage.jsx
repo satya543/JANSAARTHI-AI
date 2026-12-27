@@ -109,6 +109,12 @@ export default function SchemeDetailsPage() {
                     Official Portal <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 )}
+                <Link
+                  to={`/schemes/${scheme.id}/prepare`}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#10243A] px-4 py-2 text-xs font-bold text-white hover:bg-[#245B9B]"
+                >
+                  <ClipboardList className="h-3.5 w-3.5 text-[#A9DCC7]" /> Application Preparation Workspace
+                </Link>
                 {sourceUrl && (
                   <a
                     href={sourceUrl}
@@ -192,16 +198,16 @@ export default function SchemeDetailsPage() {
 
             <div className="flex flex-wrap gap-3 pt-2 border-t border-[#10243A]/10">
               <Link
-                to={`/checklist?scheme=${encodeURIComponent(scheme.id)}`}
-                className="inline-flex items-center gap-2 rounded-full bg-[#10243A] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#1E3A5F]"
+                to={`/schemes/${encodeURIComponent(scheme.id)}/prepare`}
+                className="inline-flex items-center gap-2 rounded-full bg-[#10243A] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#245B9B]"
               >
-                <ClipboardList className="h-4 w-4" /> Prepare Checklist
+                <ClipboardList className="h-4 w-4" /> Open Application Preparation Workspace
               </Link>
               <Link
-                to={`/apply?scheme=${encodeURIComponent(scheme.id)}`}
+                to="/forms"
                 className="inline-flex items-center gap-2 rounded-full bg-[#176B52] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#125541]"
               >
-                <FileEdit className="h-4 w-4" /> Smart Apply Draft
+                <FileEdit className="h-4 w-4" /> Form Assistant
               </Link>
               <Link
                 to={`/compare?ids=${encodeURIComponent(scheme.slug || scheme.id)}`}

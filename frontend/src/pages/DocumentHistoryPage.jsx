@@ -67,8 +67,9 @@ export default function DocumentHistoryPage() {
   const handleDownload = async (id) => {
     try {
       const res = await documentService.getDownloadUrl(id);
-      if (res?.url && res.url !== '#') {
-        window.open(res.url, '_blank', 'noopener,noreferrer');
+      const downloadUrl = res?.fileUrl || res?.url;
+      if (downloadUrl && downloadUrl !== '#') {
+        window.open(downloadUrl, '_blank', 'noopener,noreferrer');
       } else {
         toast.error('Signed download link unavailable.');
       }

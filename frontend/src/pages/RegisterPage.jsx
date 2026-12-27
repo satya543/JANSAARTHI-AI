@@ -99,19 +99,19 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F6EF] text-[#202C28]">
+    <div className="min-h-screen flex flex-col bg-[#F5F9FC] text-[#1E293B]">
       <Navbar />
       <PageTransition className="flex-1 mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-5 space-y-6 lg:pt-6">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#173B32]/20 bg-[#E2EBDD] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#173B32]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#10243A]/20 bg-[#E8F1FA] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#10243A]">
               <ShieldCheck className="h-3.5 w-3.5" /> {t.nav.workspace}
             </span>
-            <h1 className="font-display text-4xl leading-[1.06] text-[#173B32] sm:text-5xl">
+            <h1 className="font-display text-4xl leading-[1.06] text-[#10243A] sm:text-5xl">
               {t.auth.registerTitle}
             </h1>
-            <p className="text-sm leading-relaxed text-[#52605B]">{t.auth.registerDesc}</p>
-            <ul className="space-y-3 pt-2 text-xs font-medium text-[#202C28]">
+            <p className="text-sm leading-relaxed text-[#607184]">{t.auth.registerDesc}</p>
+            <ul className="space-y-3 pt-2 text-xs font-medium text-[#1E293B]">
               {[
                 'Private encrypted Document Vault with OCR (EN / HI / TE)',
                 'Personalized Central & State scheme discovery',
@@ -126,7 +126,7 @@ export default function RegisterPage() {
             </ul>
           </div>
 
-          <div className="lg:col-span-7 rounded-3xl border border-[#173B32]/14 bg-white p-6 sm:p-10 shadow-sm">
+          <div className="lg:col-span-7 rounded-3xl border border-[#10243A]/14 bg-white p-6 sm:p-10 shadow-sm">
             {submitError && (
               <div
                 className="mb-5 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800"
@@ -145,7 +145,7 @@ export default function RegisterPage() {
                     autoComplete="name"
                     {...register('fullName')}
                     placeholder="Ramesh Kumar Reddy"
-                    className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#202C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#1E293B] focus:border-[#10243A] focus:bg-white focus:outline-none"
                   />
                 </FormField>
 
@@ -155,7 +155,7 @@ export default function RegisterPage() {
                     autoComplete="email"
                     {...register('email')}
                     placeholder="name@example.in"
-                    className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#202C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#1E293B] focus:border-[#10243A] focus:bg-white focus:outline-none"
                   />
                 </FormField>
 
@@ -165,14 +165,14 @@ export default function RegisterPage() {
                     autoComplete="tel"
                     {...register('phone')}
                     placeholder="+91 98765 43210"
-                    className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#202C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#1E293B] focus:border-[#10243A] focus:bg-white focus:outline-none"
                   />
                 </FormField>
 
                 <FormField label={t.auth.state} error={errors.state?.message} required>
                   <select
                     {...register('state')}
-                    className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#202C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#1E293B] focus:border-[#10243A] focus:bg-white focus:outline-none"
                   >
                     {INDIAN_STATES_AND_UTS.map((st) => (
                       <option key={st} value={st}>
@@ -186,7 +186,7 @@ export default function RegisterPage() {
               <FormField label={t.auth.preferredLang} error={errors.preferredLanguage?.message} required>
                 <select
                   {...register('preferredLanguage')}
-                  className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#202C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#1E293B] focus:border-[#10243A] focus:bg-white focus:outline-none"
                 >
                   <option value="en">English</option>
                   <option value="hi">हिन्दी (Hindi)</option>
@@ -202,12 +202,12 @@ export default function RegisterPage() {
                       autoComplete="new-password"
                       {...register('password')}
                       placeholder="Min 8 chars, letter + digit"
-                      className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 pr-10 text-sm text-[#202C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
+                      className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 pr-10 text-sm text-[#1E293B] focus:border-[#10243A] focus:bg-white focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-3 top-2.5 text-[#52605B]"
+                      className="absolute right-3 top-2.5 text-[#607184]"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -223,7 +223,7 @@ export default function RegisterPage() {
                               ? strength === 3
                                 ? 'bg-[#278567]'
                                 : strength === 2
-                                  ? 'bg-[#B99B5C]'
+                                  ? 'bg-[#A9DCC7]'
                                   : 'bg-red-400'
                               : 'bg-[#EEECE3]'
                           }`}
@@ -239,16 +239,16 @@ export default function RegisterPage() {
                     autoComplete="new-password"
                     {...register('confirmPassword')}
                     placeholder="Re-enter password"
-                    className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#202C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#1E293B] focus:border-[#10243A] focus:bg-white focus:outline-none"
                   />
                 </FormField>
               </div>
 
-              <label className="flex items-start gap-2.5 pt-1 text-xs text-[#52605B] cursor-pointer">
+              <label className="flex items-start gap-2.5 pt-1 text-xs text-[#607184] cursor-pointer">
                 <input
                   type="checkbox"
                   {...register('termsAccepted')}
-                  className="mt-0.5 rounded border-[#173B32]/30 accent-[#173B32]"
+                  className="mt-0.5 rounded border-[#10243A]/30 accent-[#10243A]"
                 />
                 <span>{t.auth.acceptTerms}</span>
               </label>
@@ -259,16 +259,16 @@ export default function RegisterPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#173B32] py-3.5 text-sm font-semibold text-[#F8F6EF] hover:bg-[#245B4A] disabled:opacity-60 transition-colors"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#10243A] py-3.5 text-sm font-semibold text-[#F5F9FC] hover:bg-[#245B9B] disabled:opacity-60 transition-colors"
               >
                 {isSubmitting ? t.auth.creatingAccount : t.auth.createAccountBtn}
                 <ArrowRight className="h-4 w-4" />
               </button>
             </form>
 
-            <p className="mt-5 border-t border-[#173B32]/10 pt-4 text-center text-xs text-[#52605B]">
+            <p className="mt-5 border-t border-[#10243A]/10 pt-4 text-center text-xs text-[#607184]">
               {t.auth.haveAccount}{' '}
-              <Link to="/login" className="font-bold text-[#173B32] hover:underline">
+              <Link to="/login" className="font-bold text-[#10243A] hover:underline">
                 {t.nav.login}
               </Link>
             </p>

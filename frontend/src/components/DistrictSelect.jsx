@@ -20,7 +20,7 @@ export default function DistrictSelect({
       onChange={registerProps ? undefined : onChange}
       disabled={disabled || !stateName}
       {...(registerProps || {})}
-      className={`w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#173B32] focus:bg-white focus:outline-none disabled:opacity-50 ${className}`}
+      className={`w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#10243A] focus:bg-white focus:outline-none disabled:opacity-50 ${className}`}
     >
       <option value="">{placeholder}</option>
       {districts.map((dist) => (

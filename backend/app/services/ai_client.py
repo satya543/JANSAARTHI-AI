@@ -396,6 +396,107 @@ class HybridAIService(HttpAIService):
             citations=citations,
         )
 
+    @staticmethod
+    def _extract_structured_fields(text: str, filename: str = "") -> tuple[str, dict[str, Any]]:
+        """Extract common Indian government document fields from OCR text."""
+        import re
+
+        extracted: dict[str, Any] = {}
+        lower = text.lower()
+        fname_lower = (filename or "").lower()
+
+        doc_type = "other"
+        if "aadhaar" in lower or "uidai" in lower or "aadhaar" in fname_lower:
+            doc_type = "aadhaar"
+        elif "income tax" in lower or "permanent account" in lower or "pan" in fname_lower:
+            doc_type = "pan"
+        elif "income certificate" in lower or "annual income" in lower or "income" in fname_lower:
+            doc_type = "income_certificate"
+        elif "caste" in lower or "community" in lower:
+            doc_type = "caste_certificate"
+        elif "ration" in lower:
+            doc_type = "ration_card"
+        elif "domicile" in lower or "residence" in lower:
+            doc_type = "domicile"
+
+        patterns = {
+            "Name": r"(?:Name|Applicant Name)\s*[:\-]\s*([A-Za-z .]{2,60})",
+            "Annual Income": r"(?:Annual Income|Income)\s*[:\-]\s*(?:Rs\.?|INR|₹)?\s*([\d,]+(?:\.\d{1,2})?)",
+            "Certificate No": r"(?:Certificate No\.?|Cert No\.?|Ref No\.?)\s*[:\-]\s*([A-Za-z0-9\-/]{4,40})",
+            "District": r"(?:District|Dist\.?)\s*[:\-]\s*([A-Za-z ]{2,40})",
+            "State": r"(?:Government of|State)\s*[:\-]?\s*([A-Za-z ]{3,40})",
+            "PAN Number": r"\b([A-Z]{5}[0-9]{4}[A-Z])\b",
+            "Aadhaar (Masked)": r"\b(\d{4}\s?\d{4}\s?\d{4})\b",
+        }
+        for label, pat in patterns.items():
+            m = re.search(pat, text, flags=re.IGNORECASE)
+            if m:
+                val = m.group(1).strip()
+                if label == "Aadhaar (Masked)" and len(re.sub(r"\D", "", val)) == 12:
+                    digits = re.sub(r"\D", "", val)
+                    val = f"XXXX-XXXX-{digits[-4:]}"
+                if val:
+                    extracted[label] = val
+
+        if text.strip():
+            extracted["OCR Text Preview"] = text.strip()[:300]
+        return doc_type, extracted
+
+    async def process_document(self, payload: AIProcessRequest) -> AIProcessResult:
+        if self.settings.ai_service_enabled and "127.0.0.1:8001" not in self.base_url:
+            try:
+                return await super().process_document(payload)
+            except (AIServiceError, AIServiceTimeoutError) as exc:
+                logger.warning("Remote AI HTTP failed (%s); falling back to Docker OCR", exc.error_code)
+
+        import base64
+
+        try:
+            raw_bytes = base64.b64decode(payload.content_base64)
+        except Exception as exc:
+            raise AIServiceError("Invalid document encoding for OCR.", "invalid_document_encoding") from exc
+
+        ocr_url = f"{self.settings.ocr_service_url.rstrip('/')}/ocr/extract"
+        lang_map = {"en": "eng", "hi": "hin", "te": "tel"}
+        req_lang = lang_map.get((payload.language or "en").lower()[:2], "eng")
+        languages = f"{req_lang}+hin+tel" if req_lang == "eng" else f"{req_lang}+eng"
+
+        try:
+            async with httpx.AsyncClient(timeout=self.settings.ocr_timeout_seconds) as client:
+                resp = await client.post(
+                    ocr_url,
+                    files={"file": (payload.filename or "document.pdf", raw_bytes, payload.content_type or "application/pdf")},
+                    data={"languages": languages},
+                )
+            resp.raise_for_status()
+            ocr_data = resp.json()
+        except httpx.TimeoutException as exc:
+            AI_SERVICE_UP.set(0)
+            raise AIServiceTimeoutError("OCR service timed out.", "ai_service_timeout") from exc
+        except Exception as exc:
+            logger.warning("Docker OCR call failed (%s: %s)", type(exc).__name__, exc)
+            AI_SERVICE_UP.set(0)
+            raise AIServiceError("The OCR service is currently unavailable.", "ai_service_unavailable") from exc
+
+        AI_SERVICE_UP.set(1)
+        text = str(ocr_data.get("text") or "")
+        doc_type, extracted = self._extract_structured_fields(text, payload.filename)
+        pages = ocr_data.get("pages") or []
+        confs = [float(p["confidence"]) for p in pages if isinstance(p, dict) and p.get("confidence") is not None]
+        avg_conf = round(min(1.0, max(0.0, (sum(confs) / len(confs)) / 100.0)), 3) if confs else (0.9 if text.strip() else 0.0)
+        summary = (
+            f"Extracted {len(extracted)} field(s) across {ocr_data.get('page_count', 1)} page(s) using Tesseract OCR."
+            if text.strip()
+            else "OCR completed, but no readable text was detected."
+        )
+        return AIProcessResult(
+            document_type=doc_type,
+            extracted_data=extracted,
+            summary=summary,
+            confidence=avg_conf,
+            provider="docker-tesseract-ocr",
+        )
+
     async def chat(self, payload: AIChatRequest) -> AIChatResult:
         if self.settings.ai_service_enabled and "127.0.0.1:8001" not in self.base_url:
             try:

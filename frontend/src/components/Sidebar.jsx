@@ -8,8 +8,6 @@ import {
   Compass,
   GraduationCap,
   CheckCircle2,
-  ClipboardList,
-  FileEdit,
   FileSpreadsheet,
   GitCompare,
   History,
@@ -50,8 +48,6 @@ export default function Sidebar({ open, onClose }) {
       items: [
         { to: '/eligibility', label: t.nav.eligibility, icon: CheckCircle2 },
         { to: '/forms', label: 'Form Assistant', icon: FileSpreadsheet },
-        { to: '/checklist', label: t.nav.checklist, icon: ClipboardList },
-        { to: '/apply', label: t.nav.apply, icon: FileEdit },
       ],
     },
     {
@@ -64,13 +60,13 @@ export default function Sidebar({ open, onClose }) {
     <div className="flex h-full flex-col justify-between py-5 px-3.5 bg-[#FFFFFF] overflow-y-auto">
       <div className="space-y-5">
         <div className="flex items-center justify-between px-3 lg:hidden">
-          <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#173A32]">
+          <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#10243A]">
             {t.nav.workspace}
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-1 text-[#173A32] hover:bg-[#EAE8DF]"
+            className="rounded-full p-1 text-[#10243A] hover:bg-[#E8F1FA]"
             aria-label="Close sidebar"
           >
             <X className="h-4 w-4" />
@@ -79,7 +75,7 @@ export default function Sidebar({ open, onClose }) {
 
         {groups.map((group) => (
           <div key={group.heading} className="space-y-1">
-            <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#52605B]">
+            <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#607184]">
               {group.heading}
             </p>
             {group.items.map((item) => {
@@ -107,9 +103,9 @@ export default function Sidebar({ open, onClose }) {
         ))}
       </div>
 
-      <div className="mt-6 rounded-2xl border border-[#DCE8D8] bg-[#F7F5ED] p-4 text-xs text-[#52605B]">
-        <div className="flex items-center gap-1.5 font-semibold text-[#173A32]">
-          <ShieldCheck className="h-4 w-4 text-[#245B4A]" />
+      <div className="mt-6 rounded-2xl border border-[#A9DCC7] bg-[#F5F9FC] p-4 text-xs text-[#607184]">
+        <div className="flex items-center gap-1.5 font-semibold text-[#10243A]">
+          <ShieldCheck className="h-4 w-4 text-[#245B9B]" />
           <span>Official Verification</span>
         </div>
         <p className="mt-1.5 leading-relaxed">{t.nav.officialNotice}</p>
@@ -119,14 +115,14 @@ export default function Sidebar({ open, onClose }) {
 
   return (
     <>
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-[#173A32]/12 bg-white">
+      <aside className="hidden lg:block w-64 shrink-0 border-r border-[#10243A]/12 bg-white">
         {navContent}
       </aside>
 
       {open && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="fixed inset-0 bg-[#173A32]/40 backdrop-blur-sm" onClick={onClose} />
-          <aside className="relative z-10 w-72 max-w-[85vw] border-r border-[#173A32]/12 bg-white shadow-2xl">
+          <div className="fixed inset-0 bg-[#10243A]/40 backdrop-blur-sm" onClick={onClose} />
+          <aside className="relative z-10 w-72 max-w-[85vw] border-r border-[#10243A]/12 bg-white shadow-2xl">
             {navContent}
           </aside>
         </div>

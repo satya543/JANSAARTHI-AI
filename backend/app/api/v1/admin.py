@@ -13,7 +13,6 @@ from app.core.exceptions import ForbiddenError, NotFoundError
 from app.core.rate_limit import auth_rate_limit
 from app.middleware.observability import RECENT_REQUESTS
 from app.models.enums import UserRole
-from app.repositories.base import BaseRepository
 from app.repositories.users import UserRepository
 from app.schemas.auth import LoginRequest, TokenResponse
 from app.services.ai_usage_service import AIUsageService
@@ -93,7 +92,7 @@ def _collect_prometheus_snapshot() -> dict[str, Any]:
 
 async def _log_admin_audit(db: Any, admin_id: str, action: str, target: str | None, ip: str | None) -> None:
     try:
-        await BaseRepository(db).db["admin_audit_logs"].insert_one(
+        await db["admin_audit_logs"].insert_one(
             {
                 "admin_user_id": admin_id,
                 "action": action,
@@ -161,7 +160,7 @@ async def monitoring_overview(
     window: str = Query(default="24h", pattern="^(15m|1h|24h|7d|30d|custom)$"),
 ) -> dict:
     snap = _collect_prometheus_snapshot()
-    usage_rows = await BaseRepository(db).db["ai_usage_logs"].find({}).to_list(length=200)
+    usage_rows = await db["ai_usage_logs"].find({}).to_list(length=200)
     db_tokens = sum(int(r.get("total_tokens") or 0) for r in usage_rows)
     total_tokens = max(db_tokens, snap["gemini_input_tokens"] + snap["gemini_output_tokens"])
     return {
@@ -209,7 +208,7 @@ async def monitoring_tokens(
     db: DbDep,
     settings: SettingsDep,
 ) -> dict:
-    rows = await BaseRepository(db).db["ai_usage_logs"].find({}).to_list(length=500)
+    rows = await db["ai_usage_logs"].find({}).to_list(length=500)
     by_model: dict[str, dict[str, Any]] = {}
     by_endpoint: dict[str, int] = {}
     actual_tokens = 0
@@ -243,7 +242,7 @@ async def monitoring_tokens(
 async def monitoring_costs(admin: AdminUser, db: DbDep, settings: SettingsDep) -> dict:
     usage_svc = AIUsageService(db, settings)
     pricing = usage_svc.get_pricing_table()
-    rows = await BaseRepository(db).db["ai_usage_logs"].find({}).to_list(length=500)
+    rows = await db["ai_usage_logs"].find({}).to_list(length=500)
     total_cost = 0.0
     unknown_cost_events = 0
     for r in rows:
@@ -300,7 +299,7 @@ async def monitoring_alerts(
     status_filter: str | None = Query(default=None, alias="status"),
 ) -> dict:
     query = {"status": status_filter} if status_filter else {}
-    rows = await BaseRepository(db).db["monitoring_alerts"].find(query).to_list(length=100)
+    rows = await db["monitoring_alerts"].find(query).to_list(length=100)
     return {"items": rows, "total": len(rows)}
 
 
@@ -311,7 +310,7 @@ async def acknowledge_alert(
     admin: AdminUser,
     db: DbDep,
 ) -> dict:
-    col = BaseRepository(db).db["monitoring_alerts"]
+    col = db["monitoring_alerts"]
     existing = await col.find_one({"id": alert_id})
     if not existing:
         raise NotFoundError("Alert not found", "alert_not_found")
@@ -331,7 +330,7 @@ async def resolve_alert(
     admin: AdminUser,
     db: DbDep,
 ) -> dict:
-    col = BaseRepository(db).db["monitoring_alerts"]
+    col = db["monitoring_alerts"]
     existing = await col.find_one({"id": alert_id})
     if not existing:
         raise NotFoundError("Alert not found", "alert_not_found")

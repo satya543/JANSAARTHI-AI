@@ -19,7 +19,7 @@ export default function StateSelect({
       onChange={registerProps ? undefined : onChange}
       disabled={disabled}
       {...(registerProps || {})}
-      className={`w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#173B32] focus:bg-white focus:outline-none disabled:opacity-50 ${className}`}
+      className={`w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#10243A] focus:bg-white focus:outline-none disabled:opacity-50 ${className}`}
     >
       {includeAllOption && <option value="">{allLabel}</option>}
       {INDIAN_STATES_AND_UTS.map((st) => (

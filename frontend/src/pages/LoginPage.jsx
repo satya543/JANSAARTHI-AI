@@ -23,8 +23,13 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname || '/dashboard';
+  const sessionExpired = Boolean(location.state?.sessionExpired);
   const [showPassword, setShowPassword] = useState(false);
-  const [authError, setAuthError] = useState(null);
+  const [authError, setAuthError] = useState(
+    sessionExpired
+      ? { message: 'Your session expired. Please sign in again to continue.', code: 'token_expired' }
+      : null
+  );
 
   const {
     register,
@@ -67,42 +72,42 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F6EF] text-[#202C28]">
+    <div className="min-h-screen flex flex-col bg-[#F5F9FC] text-[#1E293B]">
       <Navbar />
       <PageTransition className="flex-1 grid lg:grid-cols-12">
-        <div className="relative hidden lg:flex lg:col-span-6 flex-col justify-between bg-[#173B32] p-12 text-[#F8F6EF]">
+        <div className="relative hidden lg:flex lg:col-span-6 flex-col justify-between bg-[#10243A] p-12 text-[#F5F9FC]">
           <div className="space-y-4">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#B99B5C]/40 bg-[#245B4A] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#B99B5C]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#A9DCC7]/40 bg-[#245B9B] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#A9DCC7]">
               <ShieldCheck className="h-3.5 w-3.5" /> {t.nav.workspace}
             </span>
-            <h2 className="font-display text-5xl leading-[1.06] text-[#F8F6EF]">
+            <h2 className="font-display text-5xl leading-[1.06] text-[#F5F9FC]">
               Your Documents.<br />
-              <span className="italic text-[#E2EBDD]">Your Schemes.</span><br />
+              <span className="italic text-[#E8F1FA]">Your Schemes.</span><br />
               One Private Vault.
             </h2>
-            <p className="max-w-md text-sm leading-relaxed text-[#E2EBDD]/85">
+            <p className="max-w-md text-sm leading-relaxed text-[#E8F1FA]/85">
               Sign in with your verified citizen account to access 10,494+ indexed welfare schemes,
               multilingual AI assistance, and secure document storage.
             </p>
           </div>
 
-          <div className="my-6 rounded-3xl bg-[#F8F6EF]/95 p-6 shadow-xl">
+          <div className="my-6 rounded-3xl bg-[#F5F9FC]/95 p-6 shadow-xl">
             <HeroCivicIllustration />
           </div>
 
-          <p className="font-editorial italic text-lg text-[#B99B5C]">{t.footer.quote}</p>
+          <p className="font-editorial italic text-lg text-[#A9DCC7]">{t.footer.quote}</p>
         </div>
 
-        <div className="lg:col-span-6 flex items-center justify-center p-6 sm:p-12 bg-[#F8F6EF]">
-          <div className="w-full max-w-md space-y-7 rounded-3xl border border-[#173B32]/14 bg-white p-7 sm:p-10 shadow-sm">
+        <div className="lg:col-span-6 flex items-center justify-center p-6 sm:p-12 bg-[#F5F9FC]">
+          <div className="w-full max-w-md space-y-7 rounded-3xl border border-[#10243A]/14 bg-white p-7 sm:p-10 shadow-sm">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#245B4A]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#245B9B]">
                 {t.auth.welcomeBack}
               </p>
-              <h1 className="font-display mt-1.5 text-3xl text-[#173B32] sm:text-4xl">
+              <h1 className="font-display mt-1.5 text-3xl text-[#10243A] sm:text-4xl">
                 {t.auth.signInTitle}
               </h1>
-              <p className="mt-1.5 text-sm text-[#52605B]">{t.auth.signInDesc}</p>
+              <p className="mt-1.5 text-sm text-[#607184]">{t.auth.signInDesc}</p>
             </div>
 
             {authError && (
@@ -114,7 +119,7 @@ export default function LoginPage() {
                 <div className="space-y-1">
                   <p className="font-semibold">{authError.message}</p>
                   {authError.code === 'email_not_verified' && (
-                    <Link to="/verify-otp" className="underline font-bold text-[#173B32]">
+                    <Link to="/verify-otp" className="underline font-bold text-[#10243A]">
                       Verify your email with a 6-digit OTP →
                     </Link>
                   )}
@@ -128,7 +133,7 @@ export default function LoginPage() {
                   type="email"
                   autoComplete="email"
                   {...register('email')}
-                  className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-4 py-3 text-sm text-[#202C28] placeholder:text-[#52605B]/60 focus:border-[#173B32] focus:bg-white focus:outline-none transition-colors"
+                  className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-4 py-3 text-sm text-[#1E293B] placeholder:text-[#607184]/60 focus:border-[#10243A] focus:bg-white focus:outline-none transition-colors"
                   placeholder="citizen@example.in"
                 />
               </FormField>
@@ -139,13 +144,13 @@ export default function LoginPage() {
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
                     {...register('password')}
-                    className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-4 py-3 pr-11 text-sm text-[#202C28] placeholder:text-[#52605B]/60 focus:border-[#173B32] focus:bg-white focus:outline-none transition-colors"
+                    className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-4 py-3 pr-11 text-sm text-[#1E293B] placeholder:text-[#607184]/60 focus:border-[#10243A] focus:bg-white focus:outline-none transition-colors"
                     placeholder="••••••••"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-3 text-[#52605B] hover:text-[#173B32]"
+                    className="absolute right-3 top-3 text-[#607184] hover:text-[#10243A]"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -154,15 +159,15 @@ export default function LoginPage() {
               </FormField>
 
               <div className="flex items-center justify-between text-xs">
-                <label className="inline-flex items-center gap-2 text-[#52605B] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-[#607184] cursor-pointer">
                   <input
                     type="checkbox"
                     {...register('rememberMe')}
-                    className="rounded border-[#173B32]/30 accent-[#173B32]"
+                    className="rounded border-[#10243A]/30 accent-[#10243A]"
                   />
                   <span>{t.auth.rememberMe}</span>
                 </label>
-                <Link to="/forgot-password" className="font-semibold text-[#245B4A] hover:underline">
+                <Link to="/forgot-password" className="font-semibold text-[#245B9B] hover:underline">
                   {t.auth.forgotPassword}
                 </Link>
               </div>
@@ -170,7 +175,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#173B32] py-3.5 text-sm font-semibold text-[#F8F6EF] shadow-sm hover:bg-[#245B4A] disabled:opacity-60 transition-colors"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#10243A] py-3.5 text-sm font-semibold text-[#F5F9FC] shadow-sm hover:bg-[#245B9B] disabled:opacity-60 transition-colors"
               >
                 <Lock className="h-4 w-4" />
                 <span>{isSubmitting ? t.auth.signingIn : t.auth.signInBtn}</span>
@@ -178,9 +183,9 @@ export default function LoginPage() {
               </button>
             </form>
 
-            <p className="border-t border-[#173B32]/10 pt-5 text-center text-xs text-[#52605B]">
+            <p className="border-t border-[#10243A]/10 pt-5 text-center text-xs text-[#607184]">
               {t.auth.noAccount}{' '}
-              <Link to="/register" className="font-bold text-[#173B32] hover:underline">
+              <Link to="/register" className="font-bold text-[#10243A] hover:underline">
                 {t.auth.createAccountLink}
               </Link>
             </p>

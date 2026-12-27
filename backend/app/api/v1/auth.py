@@ -126,11 +126,12 @@ async def login_initiate(
     settings: SettingsDep,
     auth_adapter: AuthAdapterDep,
 ) -> dict:
-    await auth_adapter.sign_in(str(payload.email), payload.password)
+    auth_result = await auth_adapter.sign_in(str(payload.email), payload.password)
     ip = request.client.host if request.client else None
     return await OTPService(db, settings).issue_otp(
         email=str(payload.email),
         purpose="login",
+        user_id=auth_result.user_id,
         ip_address=ip,
     )
 

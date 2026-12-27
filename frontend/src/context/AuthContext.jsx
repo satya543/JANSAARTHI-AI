@@ -78,6 +78,19 @@ export function AuthProvider({ children }) {
     };
   }, [token, user]);
 
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      localStorage.removeItem('jansaarthi_token');
+      localStorage.removeItem('jansaarthi_user');
+      setToken(null);
+      setUser(null);
+      setAuthStatus(AUTH_STATUS.SESSION_EXPIRED);
+      setLoading(false);
+    };
+    window.addEventListener('jansaarthi:session-expired', handleSessionExpired);
+    return () => window.removeEventListener('jansaarthi:session-expired', handleSessionExpired);
+  }, []);
+
   const persistSession = (accessToken, userObj) => {
     if (!accessToken || !userObj) {
       throw new Error('Authentication did not return a valid session.');

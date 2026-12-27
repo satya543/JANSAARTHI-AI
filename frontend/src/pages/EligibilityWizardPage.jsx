@@ -54,6 +54,7 @@ export default function EligibilityWizardPage() {
   const { user } = useAuth();
   const { t } = useLanguage();
   const [results, setResults] = useState(null);
+  const [dataCompleteness, setDataCompleteness] = useState(null);
   const [apiError, setApiError] = useState('');
 
   const {
@@ -120,15 +121,20 @@ export default function EligibilityWizardPage() {
               id: a.scheme_id || a.id,
               slug: a.scheme_slug,
               name: a.scheme_name,
+              code: a.detail_status || a.status,
+              category: a.scheme_category || 'Government Scheme',
+              ministry: a.scheme_ministry || a.scheme_state || 'Central / State',
+              benefitSummary: a.explanation || '',
             },
             status: a.status,
+            detailStatus: a.detail_status,
             eligible: a.eligible,
-            score: a.score,
-            matchedCriteria: a.matched_criteria || [],
-            unmetCriteria: a.unmet_criteria || [],
-            missingInformation: a.missing_information || [],
+            matchScore: Math.round(a.score || 0),
+            reasons: a.matched_criteria || [],
+            missingCriteria: [...(a.unmet_criteria || []), ...(a.missing_information || [])],
           }));
       setResults(normalized);
+      setDataCompleteness(res.data_completeness || null);
       toast.success('Eligibility assessment completed!');
     } catch (err) {
       const msg = err.message || 'Unable to run eligibility assessment.';
@@ -140,11 +146,11 @@ export default function EligibilityWizardPage() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="rounded-3xl border border-[#173B32]/12 bg-white p-6 sm:p-8">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#245B4A]">
+        <div className="rounded-3xl border border-[#10243A]/12 bg-white p-6 sm:p-8">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#245B9B]">
             Deterministic Rule-Based Matching
           </p>
-          <h1 className="font-display mt-1 text-3xl text-[#173B32] sm:text-4xl">
+          <h1 className="font-display mt-1 text-3xl text-[#10243A] sm:text-4xl">
             {t.pages.eligibilityTitle}
           </h1>
           <p className="mt-1 text-sm text-[#727B73]">{t.pages.eligibilityDesc}</p>
@@ -152,11 +158,11 @@ export default function EligibilityWizardPage() {
 
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="rounded-3xl border border-[#173B32]/12 bg-white p-6 sm:p-8 space-y-6"
+          className="rounded-3xl border border-[#10243A]/12 bg-white p-6 sm:p-8 space-y-6"
         >
           {/* Dynamic Beneficiary Tabs */}
           <div className="space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#245B4A]">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#245B9B]">
               1. Select Beneficiary Profile
             </p>
             <div className="flex flex-wrap gap-2">
@@ -165,8 +171,8 @@ export default function EligibilityWizardPage() {
                   key={key}
                   className={`cursor-pointer rounded-full px-4 py-2 text-xs font-semibold border transition-colors ${
                     beneficiary === key
-                      ? 'bg-[#173B32] text-[#F8F6EF] border-[#173B32]'
-                      : 'bg-[#F8F6EF] text-[#222C28] border-[#173B32]/20 hover:bg-[#E1EBDD]'
+                      ? 'bg-[#10243A] text-[#F5F9FC] border-[#10243A]'
+                      : 'bg-[#F5F9FC] text-[#222C28] border-[#10243A]/20 hover:bg-[#E1EBDD]'
                   }`}
                 >
                   <input type="radio" value={key} {...register('beneficiary')} className="sr-only" />
@@ -182,7 +188,7 @@ export default function EligibilityWizardPage() {
               <input
                 type="number"
                 {...register('age')}
-                className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#10243A] focus:bg-white focus:outline-none"
               />
             </FormField>
 
@@ -190,14 +196,14 @@ export default function EligibilityWizardPage() {
               <input
                 type="number"
                 {...register('annualIncome')}
-                className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#10243A] focus:bg-white focus:outline-none"
               />
             </FormField>
 
             <FormField label={t.auth.state} error={errors.state?.message} required>
               <select
                 {...register('state')}
-                className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#10243A] focus:bg-white focus:outline-none"
               >
                 {INDIAN_STATES.map((st) => (
                   <option key={st} value={st}>{st}</option>
@@ -208,7 +214,7 @@ export default function EligibilityWizardPage() {
             <FormField label="Social Category" error={errors.category?.message} required>
               <select
                 {...register('category')}
-                className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#10243A] focus:bg-white focus:outline-none"
               >
                 {['General', 'OBC', 'SC', 'ST', 'EWS'].map((cat) => (
                   <option key={cat} value={cat}>{cat}</option>
@@ -220,7 +226,7 @@ export default function EligibilityWizardPage() {
               <FormField label="Gender (Optional)">
                 <select
                   {...register('gender')}
-                  className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#10243A] focus:bg-white focus:outline-none"
                 >
                   <option value="prefer_not_to_say">Prefer not to disclose</option>
                   <option value="female">Female</option>
@@ -234,7 +240,7 @@ export default function EligibilityWizardPage() {
               <FormField label="Primary Occupation" error={errors.occupation?.message} required>
                 <select
                   {...register('occupation')}
-                  className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#10243A] focus:bg-white focus:outline-none"
                 >
                   {['Farmer', 'Student', 'MSME', 'Daily Wage', 'Salaried', 'Self-Employed', 'Unemployed'].map((occ) => (
                     <option key={occ} value={occ}>{occ}</option>
@@ -250,7 +256,7 @@ export default function EligibilityWizardPage() {
               <FormField label="Education Level">
                 <select
                   {...register('educationLevel')}
-                  className="w-full rounded-xl border border-[#173B32]/20 bg-white px-3.5 py-2.5 text-sm"
+                  className="w-full rounded-xl border border-[#10243A]/20 bg-white px-3.5 py-2.5 text-sm"
                 >
                   {['School', 'Intermediate', 'Diploma', 'Undergraduate', 'Postgraduate', 'PhD'].map((lvl) => (
                     <option key={lvl} value={lvl.toLowerCase()}>{lvl}</option>
@@ -262,7 +268,7 @@ export default function EligibilityWizardPage() {
                   type="text"
                   {...register('district')}
                   placeholder="e.g., Krishna"
-                  className="w-full rounded-xl border border-[#173B32]/20 bg-white px-3.5 py-2.5 text-sm"
+                  className="w-full rounded-xl border border-[#10243A]/20 bg-white px-3.5 py-2.5 text-sm"
                 />
               </FormField>
             </div>
@@ -270,8 +276,8 @@ export default function EligibilityWizardPage() {
 
           {beneficiary === 'farmer' && (
             <div className="grid gap-4 sm:grid-cols-3 items-center rounded-2xl border border-[#278567]/25 bg-[#E1EBDD]/40 p-4">
-              <label className="inline-flex items-center gap-2 text-sm font-medium text-[#173B32] cursor-pointer">
-                <input type="checkbox" {...register('landOwnership')} className="accent-[#173B32]" />
+              <label className="inline-flex items-center gap-2 text-sm font-medium text-[#10243A] cursor-pointer">
+                <input type="checkbox" {...register('landOwnership')} className="accent-[#10243A]" />
                 <span>Owns agricultural land</span>
               </label>
               <FormField label="Landholding Size (Acres)">
@@ -279,13 +285,13 @@ export default function EligibilityWizardPage() {
                   type="number"
                   step="0.1"
                   {...register('landHoldingAcres')}
-                  className="w-full rounded-xl border border-[#173B32]/20 bg-white px-3.5 py-2 text-sm"
+                  className="w-full rounded-xl border border-[#10243A]/20 bg-white px-3.5 py-2 text-sm"
                 />
               </FormField>
               <FormField label="Location">
                 <select
                   {...register('ruralUrban')}
-                  className="w-full rounded-xl border border-[#173B32]/20 bg-white px-3.5 py-2 text-sm"
+                  className="w-full rounded-xl border border-[#10243A]/20 bg-white px-3.5 py-2 text-sm"
                 >
                   <option value="rural">Rural</option>
                   <option value="urban">Urban</option>
@@ -296,11 +302,11 @@ export default function EligibilityWizardPage() {
 
           <div className="flex flex-wrap gap-6 text-xs text-[#222C28]">
             <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" {...register('ownsHouse')} className="accent-[#173B32]" />
+              <input type="checkbox" {...register('ownsHouse')} className="accent-[#10243A]" />
               <span>Owns a permanent house</span>
             </label>
             <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" {...register('disabilityStatus')} className="accent-[#173B32]" />
+              <input type="checkbox" {...register('disabilityStatus')} className="accent-[#10243A]" />
               <span>Person with disability (PwD)</span>
             </label>
           </div>
@@ -315,7 +321,7 @@ export default function EligibilityWizardPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex items-center gap-2 rounded-full bg-[#173B32] px-7 py-3 text-sm font-semibold text-[#F8F6EF] hover:bg-[#245B4A] disabled:opacity-60 transition-colors"
+            className="inline-flex items-center gap-2 rounded-full bg-[#10243A] px-7 py-3 text-sm font-semibold text-[#F5F9FC] hover:bg-[#245B9B] disabled:opacity-60 transition-colors"
           >
             <CheckCircle2 className="h-4 w-4" />
             {isSubmitting ? 'Evaluating...' : t.pages.evaluateBtn}
@@ -324,11 +330,18 @@ export default function EligibilityWizardPage() {
 
         {results && (
           <div className="space-y-4">
-            <h2 className="font-display text-2xl text-[#173B32]">
+            <h2 className="font-display text-2xl text-[#10243A]">
               Assessment Results ({results.length} Schemes Evaluated)
             </h2>
+            {dataCompleteness && (
+              <div className="rounded-2xl border border-[#245B9B]/20 bg-[#E8F1FA] px-4 py-3 text-xs text-[#10243A]">
+                <span className="font-bold">Data Completeness Notice:</span> Evaluated {dataCompleteness.evaluated_candidates} candidate schemes
+                ({dataCompleteness.with_structured_rules} with structured rules, {dataCompleteness.incomplete_source_records} marked <code>SOURCE_DATA_INCOMPLETE</code>).{' '}
+                {dataCompleteness.disclaimer}
+              </div>
+            )}
             {results.length === 0 ? (
-              <div className="rounded-2xl border border-[#173B32]/12 bg-white p-8 text-center text-sm text-[#727B73]">
+              <div className="rounded-2xl border border-[#10243A]/12 bg-white p-8 text-center text-sm text-[#727B73]">
                 No schemes matched the exact criteria. Try adjusting income, state, or beneficiary category.
               </div>
             ) : (

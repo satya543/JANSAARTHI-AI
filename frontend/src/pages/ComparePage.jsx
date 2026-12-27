@@ -3,15 +3,16 @@ import { useSearchParams } from 'react-router-dom';
 import { Search, GitCompare, AlertCircle } from 'lucide-react';
 import AppLayout from '../components/AppLayout';
 import SchemeComparisonTable from '../components/SchemeComparisonTable';
+import { TableLoading } from '../components/Skeleton';
 import { schemeService } from '../services/domainServices';
 
 export default function ComparePage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [availableSchemes, setAvailableSchemes] = useState([]);
   const [search, setSearch] = useState('');
   const [selectedIds, setSelectedIds] = useState(() => {
     const raw = searchParams.get('ids');
-    return raw ? raw.split(',').filter(Boolean).slice(0, 3) : [];
+    return raw ? raw.split(',').filter(Boolean).slice(0, 4) : [];
   });
   const [compared, setCompared] = useState([]);
   const [analysis, setAnalysis] = useState(null);
@@ -39,9 +40,16 @@ export default function ComparePage() {
   }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    if (selectedIds.length > 0) {
+      setSearchParams({ ids: selectedIds.join(',') }, { replace: true });
+    }
+  }, [selectedIds, setSearchParams]);
+
+  useEffect(() => {
     let active = true;
     if (selectedIds.length < 2) {
       setCompared([]);
+      setAnalysis(null);
       return undefined;
     }
     setLoading(true);
@@ -78,12 +86,12 @@ export default function ComparePage() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="rounded-3xl border border-[#173B32]/12 bg-white p-6 sm:p-8 space-y-4">
+        <div className="rounded-3xl border border-[#10243A]/12 bg-white p-6 sm:p-8 space-y-4">
           <div>
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#245B4A]">
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#245B9B]">
               <GitCompare className="h-3.5 w-3.5" /> Side-by-Side Comparison
             </p>
-            <h1 className="font-display mt-1 text-3xl text-[#173B32] sm:text-4xl">
+            <h1 className="font-display mt-1 text-3xl text-[#10243A] sm:text-4xl">
               Compare Government Schemes
             </h1>
             <p className="text-sm text-[#727B73]">
@@ -98,7 +106,7 @@ export default function ComparePage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search schemes to compare..."
-              className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] pl-9 pr-3 py-2 text-sm"
+              className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] pl-9 pr-3 py-2 text-sm"
             />
           </div>
 
@@ -113,8 +121,8 @@ export default function ComparePage() {
                   onClick={() => toggleScheme(id)}
                   className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
                     active
-                      ? 'bg-[#173B32] text-[#F8F6EF]'
-                      : 'border border-[#173B32]/20 bg-[#F8F6EF] text-[#173B32] hover:bg-[#E1EBDD]'
+                      ? 'bg-[#10243A] text-[#F5F9FC]'
+                      : 'border border-[#10243A]/20 bg-[#F5F9FC] text-[#10243A] hover:bg-[#E1EBDD]'
                   }`}
                 >
                   {s.name?.slice(0, 38) || s.code || id}
@@ -132,13 +140,11 @@ export default function ComparePage() {
         )}
 
         {selectedIds.length < 2 ? (
-          <div className="rounded-2xl border border-[#173B32]/12 bg-white p-8 text-center text-sm text-[#727B73]">
+          <div className="rounded-2xl border border-[#10243A]/12 bg-white p-8 text-center text-sm text-[#727B73]">
             Select at least 2 schemes above to display the side-by-side comparison table.
           </div>
         ) : loading ? (
-          <div className="rounded-2xl border border-[#173B32]/12 bg-white p-8 text-center text-sm text-[#727B73]">
-            Loading verified scheme comparison…
-          </div>
+          <TableLoading rows={6} />
         ) : (
           <div className="space-y-5">
             {analysis && (
@@ -181,7 +187,12 @@ export default function ComparePage() {
                 )}
               </div>
             )}
-            <SchemeComparisonTable schemes={compared} />
+            <SchemeComparisonTable
+              schemes={compared}
+              onRemove={(idOrSlug) =>
+                setSelectedIds((prev) => prev.filter((item) => item !== idOrSlug))
+              }
+            />
           </div>
         )}
       </div>

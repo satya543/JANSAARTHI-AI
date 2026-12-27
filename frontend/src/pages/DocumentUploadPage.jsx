@@ -50,7 +50,17 @@ export default function DocumentUploadPage() {
       setStage('ocr');
       try {
         const processed = await aiService.analyzeDocument(savedDoc.id);
-        const merged = { ...savedDoc, ...(processed?.document || processed || {}) };
+        const extracted =
+          processed?.ai_metadata?.extracted_data ||
+          processed?.extracted_data ||
+          processed?.extractedData ||
+          savedDoc.extractedData ||
+          null;
+        const merged = {
+          ...savedDoc,
+          ...(processed?.document || processed || {}),
+          extractedData: extracted,
+        };
         setUploadedDoc(merged);
         toast.success('Document secured in private vault & OCR completed!');
       } catch {
