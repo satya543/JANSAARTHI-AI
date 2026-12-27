@@ -45,18 +45,18 @@ class ChatService:
         del message, context
         fallback_by_language = {
             "en": (
-                "The AI assistant is temporarily unavailable. Please try again shortly, "
-                "or browse schemes from the Schemes page.",
+                ("The AI assistant is temporarily unavailable. Please try again shortly, "
+                 "or browse schemes from the Schemes page."),
                 ["List available schemes", "Check my eligibility", "What documents do I need?"],
             ),
             "hi": (
-                "AI सहायक अभी उपलब्ध नहीं है। कृपया थोड़ी देर बाद फिर प्रयास करें, "
-                "या योजनाएँ देखने के लिए योजना पृष्ठ खोलें।",
+                ("AI सहायक अभी उपलब्ध नहीं है। कृपया थोड़ी देर बाद फिर प्रयास करें, "
+                 "या योजनाएँ देखने के लिए योजना पृष्ठ खोलें।"),
                 ["उपलब्ध योजनाएँ दिखाएँ", "मेरी पात्रता जाँचें", "कौन से दस्तावेज़ चाहिए?"],
             ),
             "te": (
-                "AI సహాయకుడు ప్రస్తుతం అందుబాటులో లేరు. దయచేసి కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి, "
-                "లేదా పథకాలను చూడటానికి పథకాల పేజీని తెరవండి.",
+                ("AI సహాయకుడు ప్రస్తుతం అందుబాటులో లేరు. దయచేసి కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి, "
+                 "లేదా పథకాలను చూడటానికి పథకాల పేజీని తెరవండి."),
                 ["అందుబాటులో ఉన్న పథకాలు చూపించండి", "నా అర్హతను తనిఖీ చేయండి", "ఏ పత్రాలు అవసరం?"],
             ),
         }
