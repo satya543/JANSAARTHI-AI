@@ -13,11 +13,15 @@ from dataclasses import dataclass
 from typing import Any
 
 import jwt
+from app.core.config import Settings
+from app.core.exceptions import (
+    AppError,
+    ConflictError,
+    ForbiddenError,
+    UnauthorizedError,
+)
 from jwt import ExpiredSignatureError, InvalidTokenError, PyJWKClient
 from supabase import acreate_client
-
-from app.core.config import Settings
-from app.core.exceptions import AppError, ConflictError, ForbiddenError, UnauthorizedError
 
 logger = logging.getLogger(__name__)
 
