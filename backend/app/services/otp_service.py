@@ -1,4 +1,4 @@
-"""Cryptographically secure 6-digit Email OTP service with Gmail SMTP delivery."""
+"""Cryptographically secure 6-digit email OTP service with SMTP and HTTPS delivery."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from email.mime.text import MIMEText
 from typing import Any, Protocol
 from uuid import uuid4
 
+import httpx
 from app.core.config import Settings
 from app.core.exceptions import (
     AppError,
@@ -36,7 +37,7 @@ class EmailSenderProtocol(Protocol):
 
 
 class SMTPEmailSender:
-    """Sends branded JANSAARTHI-AI verification emails via Gmail SMTP."""
+    """Sends branded JANSAARTHI-AI verification emails via SMTP."""
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
@@ -126,6 +127,63 @@ class SMTPEmailSender:
         await asyncio.to_thread(self._send_sync, to_email, otp_code, purpose, expires_minutes)
 
 
+class ResendEmailSender:
+    """Sends OTP email through Resend's HTTPS API (works on Render Free)."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+
+    async def send_otp_email(self, to_email: str, otp_code: str, purpose: str, expires_minutes: int) -> None:
+        api_key = self.settings.resend_api_key
+        sender = self.settings.email_from or self.settings.email_name
+        if not api_key or not sender:
+            raise AppError(
+                "Email delivery is not configured. Set RESEND_API_KEY and EMAIL_FROM.",
+                "email_provider_not_configured",
+                status_code=503,
+            )
+
+        message = SMTPEmailSender(self.settings)._build_message(
+            to_email, otp_code, purpose, expires_minutes
+        )
+        parts = message.get_payload()
+        payload = {
+            "from": sender,
+            "to": [to_email],
+            "subject": str(message["Subject"]),
+            "text": parts[0].get_payload(decode=True).decode("utf-8"),
+            "html": parts[1].get_payload(decode=True).decode("utf-8"),
+        }
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                response = await client.post(
+                    "https://api.resend.com/emails",
+                    headers={"Authorization": f"Bearer {api_key}"},
+                    json=payload,
+                )
+        except httpx.HTTPError as exc:
+            logger.warning("OTP email API request failed (%s)", type(exc).__name__)
+            raise AppError(
+                "Email delivery is temporarily unavailable. Please try again shortly.",
+                "email_delivery_unavailable",
+                status_code=503,
+            ) from exc
+
+        if not response.is_success:
+            logger.warning("OTP email API rejected delivery (status=%s)", response.status_code)
+            raise AppError(
+                "Email delivery is temporarily unavailable. Please try again shortly.",
+                "email_delivery_unavailable",
+                status_code=503,
+            )
+
+
+def create_email_sender(settings: Settings) -> EmailSenderProtocol:
+    if settings.otp_email_provider == "resend":
+        return ResendEmailSender(settings)
+    return SMTPEmailSender(settings)
+
+
 class OTPService(BaseRepository):
     """Manages cryptographically secure 6-digit OTP lifecycle in Supabase."""
 
@@ -139,7 +197,7 @@ class OTPService(BaseRepository):
     ) -> None:
         super().__init__(db)
         self.settings = settings
-        self.email_sender = email_sender or SMTPEmailSender(settings)
+        self.email_sender = email_sender or create_email_sender(settings)
 
     def _secret(self) -> bytes:
         raw = self.settings.otp_hmac_secret or self.settings.supabase_jwt_secret
@@ -172,6 +230,17 @@ class OTPService(BaseRepository):
         enforce_cooldown: bool = False,
     ) -> dict[str, Any]:
         normalized_email = email.strip().lower()
+        email_delivery_configured = (
+            bool(self.settings.resend_api_key and (self.settings.email_from or self.settings.email_name))
+            if self.settings.otp_email_provider == "resend"
+            else bool(self.settings.email_name and self.settings.email_password)
+        )
+        if self.settings.app_env == "production" and not email_delivery_configured:
+            raise AppError(
+                "Email delivery is not configured for the selected provider.",
+                "email_provider_not_configured",
+                status_code=503,
+            )
         now = utcnow()
         use_memory_fallback = False
         try:
@@ -230,11 +299,16 @@ class OTPService(BaseRepository):
             await self._insert(record_doc)
 
         expires_minutes = max(1, self.settings.otp_expiry_seconds // 60)
-        if self.settings.email_name and self.settings.email_password:
-            await self.email_sender.send_otp_email(normalized_email, otp_code, purpose, expires_minutes)
-        elif self.settings.app_env == "production":
-            raise BadRequestError("Email delivery service is not configured", "smtp_not_configured")
-        else:
+        if email_delivery_configured:
+            try:
+                await self.email_sender.send_otp_email(normalized_email, otp_code, purpose, expires_minutes)
+            except Exception:
+                if not use_memory_fallback:
+                    await self.collection.update_one(
+                        {"id": record_doc["id"]}, {"$set": {"invalidated": True}}
+                    )
+                raise
+        elif self.settings.app_env != "production":
             logger.info("OTP generated in non-SMTP dev/test mode for purpose=%s", purpose)
 
         return {

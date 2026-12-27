@@ -120,6 +120,10 @@ See [`.env.example`](.env.example). Never commit `.env` or real tokens.
 | `GRAFANA_PROM_REMOTE_WRITE_URL` | — | Prometheus `remote_write` target |
 | `GRAFANA_PROM_USERNAME` | — | Grafana Cloud Prometheus instance ID |
 | `GRAFANA_CLOUD_TOKEN` | — | Grafana Cloud access policy token (never log/expose) |
+| `OTP_EMAIL_PROVIDER` | — | `smtp` (default) or `resend` for HTTPS delivery on Render Free |
+| `RESEND_API_KEY` | — | Resend sending-only API key; required when `OTP_EMAIL_PROVIDER=resend` |
+| `EMAIL_FROM` | — | Verified sender address, e.g. `JANSAARTHI-AI <no-reply@your-verified-domain>` |
+| `SMTP_HOST` / `SMTP_PORT` | — | SMTP endpoint when `OTP_EMAIL_PROVIDER=smtp`; Render Free blocks ports 465 and 587 |
 
 ---
 

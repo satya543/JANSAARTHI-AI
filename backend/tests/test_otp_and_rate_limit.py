@@ -10,7 +10,7 @@ import pytest
 from app.core.config import Settings
 from app.core.exceptions import RateLimitError
 from app.core.rate_limit import RateLimiter
-from app.services.otp_service import OTPService
+from app.services.otp_service import OTPService, ResendEmailSender
 from app.utils.time import utcnow
 from tests.conftest import TEST_JWT_SECRET
 from tests.fake_ai import FakeAIService
@@ -247,3 +247,56 @@ async def test_rate_limiter_window_expiration_and_shared_rpc_multi_worker():
         await w.check("auth:ip:shared", 5, 60)
     with pytest.raises(RateLimitError):
         await worker2.check("auth:ip:shared", 5, 60)
+
+
+async def test_resend_email_sender_uses_https_api_and_sends_both_bodies(monkeypatch):
+    _, _, settings = _make_otp_app()
+    settings.resend_api_key = "test-resend-key"
+    settings.email_from = "JANSAARTHI-AI <onboarding@resend.dev>"
+    captured: dict = {}
+
+    class FakeResponse:
+        is_success = True
+        status_code = 200
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def post(self, url, *, headers, json):
+            captured.update({"url": url, "headers": headers, "json": json})
+            return FakeResponse()
+
+    monkeypatch.setattr("app.services.otp_service.httpx.AsyncClient", lambda **_kwargs: FakeClient())
+    sender = ResendEmailSender(settings)
+    await sender.send_otp_email("citizen@example.com", "123456", "login", 5)
+
+    assert captured["url"] == "https://api.resend.com/emails"
+    assert captured["headers"]["Authorization"] == "Bearer test-resend-key"
+    assert captured["json"]["to"] == ["citizen@example.com"]
+    assert "123456" in captured["json"]["text"]
+    assert "123456" in captured["json"]["html"]
+
+
+async def test_resend_email_sender_fails_fast_without_credentials():
+    from app.core.exceptions import AppError
+
+    _, db, settings = _make_otp_app()
+    settings.app_env = "production"
+    settings.otp_email_provider = "resend"
+    service = OTPService(db, settings)
+    with pytest.raises(AppError) as service_error:
+        await service.issue_otp(email="citizen@example.com", purpose="login")
+    assert service_error.value.status_code == 503
+    assert service_error.value.error_code == "email_provider_not_configured"
+
+    settings.app_env = "test"
+    sender = ResendEmailSender(settings)
+    with pytest.raises(AppError) as exc_info:
+        await sender.send_otp_email("citizen@example.com", "123456", "login", 5)
+
+    assert exc_info.value.status_code == 503
+    assert exc_info.value.error_code == "email_provider_not_configured"
