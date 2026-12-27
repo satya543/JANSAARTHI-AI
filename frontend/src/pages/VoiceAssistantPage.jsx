@@ -26,6 +26,7 @@ export default function VoiceAssistantPage() {
   const [speaking, setSpeaking] = useState(false);
   const [speechSupported, setSpeechSupported] = useState(true);
   const [permissionError, setPermissionError] = useState('');
+  const [speechLanguageNotice, setSpeechLanguageNotice] = useState('');
   const [history, setHistory] = useState([]);
   const [voices, setVoices] = useState([]);
   const recognitionRef = useRef(null);
@@ -53,6 +54,7 @@ export default function VoiceAssistantPage() {
   const handleLanguageChange = (lang) => {
     setSelectedLang(lang);
     setLanguage(lang);
+    setSpeechLanguageNotice('');
   };
 
   const startListening = () => {
@@ -96,18 +98,29 @@ export default function VoiceAssistantPage() {
     setListening(false);
   };
 
-  const speakResponse = (text) => {
-    const cleanSpeech = formatForSpeech(text, selectedLang);
+  const speakResponse = (text, responseLanguage = selectedLang) => {
+    const targetLanguage = ['en', 'hi', 'te'].includes(responseLanguage)
+      ? responseLanguage
+      : 'en';
+    const cleanSpeech = formatForSpeech(text, targetLanguage);
     if (!window.speechSynthesis || !cleanSpeech) return;
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(cleanSpeech);
-    utter.lang = SPEECH_LOCALES[selectedLang] || 'en-IN';
+    utter.lang = SPEECH_LOCALES[targetLanguage] || 'en-IN';
     const available = voices.length ? voices : (window.speechSynthesis.getVoices?.() || []);
-    const chosenVoice = selectPreferredVoice(available, selectedLang);
+    const chosenVoice = selectPreferredVoice(available, targetLanguage);
+    if (targetLanguage !== 'en' && !chosenVoice) {
+      setSpeaking(false);
+      setSpeechLanguageNotice(targetLanguage === 'te'
+        ? 'ఈ పరికరంలో తెలుగు వాయిస్ అందుబాటులో లేదు. సమాధానం తెలుగులో చూపబడుతుంది; వినడానికి తెలుగు వాయిస్‌ను ప్రారంభించండి.'
+        : 'इस डिवाइस पर हिंदी आवाज़ उपलब्ध नहीं है। उत्तर हिंदी में दिखेगा; सुनने के लिए हिंदी आवाज़ चालू करें।');
+      return;
+    }
+    setSpeechLanguageNotice('');
     if (chosenVoice) {
       utter.voice = chosenVoice;
     }
-    utter.rate = selectedLang === 'te' ? 0.94 : 1.0;
+    utter.rate = targetLanguage === 'te' ? 0.94 : 1.0;
     utter.onstart = () => setSpeaking(true);
     utter.onend = () => setSpeaking(false);
     utter.onerror = () => setSpeaking(false);
@@ -132,7 +145,7 @@ export default function VoiceAssistantPage() {
       const answer = res.reply || res.answer || res.message || 'No grounded response returned.';
       const citations = res.citations || [];
       setHistory((prev) => [{ id: Date.now(), query: q, answer, language: selectedLang, citations }, ...prev]);
-      speakResponse(answer);
+      speakResponse(answer, selectedLang);
       setTranscript('');
     } finally {
       setLoading(false);
@@ -199,11 +212,11 @@ export default function VoiceAssistantPage() {
             )}
           </div>
 
-          {(!speechSupported || permissionError) && (
+          {(!speechSupported || permissionError || speechLanguageNotice) && (
             <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               <span>
-                {permissionError || 'Web Speech API is unavailable in this browser. Use the editable text fallback below.'}
+                {permissionError || speechLanguageNotice || 'Web Speech API is unavailable in this browser. Use the editable text fallback below.'}
               </span>
             </div>
           )}
@@ -240,7 +253,7 @@ export default function VoiceAssistantPage() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => speakResponse(item.answer)}
+                  onClick={() => speakResponse(item.answer, item.language)}
                   className="inline-flex items-center gap-1 rounded-full bg-[#A9DCC7] px-3 py-1 text-xs font-semibold text-[#10243A]"
                 >
                   <Volume2 className="h-3.5 w-3.5" /> Play Audio

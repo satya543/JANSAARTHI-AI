@@ -472,7 +472,7 @@ class HybridAIService(HttpAIService):
             ocr_data = resp.json()
         except httpx.TimeoutException as exc:
             AI_SERVICE_UP.set(0)
-            raise AIServiceTimeoutError("OCR service timed out.", "ai_service_timeout") from exc
+            raise AIServiceTimeoutError("OCR service timed out.") from exc
         except Exception as exc:
             logger.warning("Docker OCR call failed (%s: %s)", type(exc).__name__, exc)
             AI_SERVICE_UP.set(0)

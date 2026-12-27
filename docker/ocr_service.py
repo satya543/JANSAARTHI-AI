@@ -81,17 +81,32 @@ def _ocr_single_image(img: Image.Image, lang_spec: str, page_number: int) -> dic
         )
         words: list[str] = []
         confs: list[float] = []
-        for txt, conf in zip(data.get("text", []), data.get("conf", [])):
+        line_text: dict[tuple[int, int, int], list[str]] = {}
+        text_items = data.get("text", [])
+        conf_items = data.get("conf", [])
+        block_nums = data.get("block_num", [])
+        paragraph_nums = data.get("par_num", [])
+        line_nums = data.get("line_num", [])
+        for index, (txt, conf) in enumerate(zip(text_items, conf_items)):
             cleaned = (txt or "").strip()
             if cleaned:
                 words.append(cleaned)
+                line_key = (
+                    block_nums[index] if index < len(block_nums) else 0,
+                    paragraph_nums[index] if index < len(paragraph_nums) else 0,
+                    line_nums[index] if index < len(line_nums) else 0,
+                )
+                line_text.setdefault(line_key, []).append(cleaned)
                 try:
                     c_val = float(conf)
                     if c_val >= 0:
                         confs.append(c_val)
                 except (TypeError, ValueError):
                     pass
-        full_text = pytesseract.image_to_string(processed, lang=lang_spec, timeout=60) or ""
+        # image_to_data already contains the recognized text. Reuse it instead of
+        # launching Tesseract a second time for image_to_string, which doubled OCR
+        # latency on the small Render instance.
+        full_text = "\n".join(" ".join(parts) for parts in line_text.values())
         avg_conf = round(sum(confs) / len(confs), 2) if confs else None
         status = "ok" if full_text.strip() else "empty"
         return {

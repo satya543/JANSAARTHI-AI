@@ -171,7 +171,7 @@ class Settings(BaseSettings):
 
     # AI / OCR Microservice
     ocr_service_url: str = "http://127.0.0.1:8002"
-    ocr_timeout_seconds: float = Field(default=45.0, gt=0, le=300)
+    ocr_timeout_seconds: float = Field(default=90.0, gt=0, le=300)
 
     # Observability / Grafana Cloud
     metrics_enabled: bool = True

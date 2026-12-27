@@ -135,7 +135,7 @@ export const aiService = {
   analyzeDocument: (documentId) =>
     USE_MOCK_API
       ? mockService.analyzeDocument(documentId)
-      : apiClient.post(`/documents/${documentId}/process`, {}, { timeout: 60000 }),
+      : apiClient.post(`/documents/${documentId}/process`, {}, { timeout: 120000 }),
 };
 
 export const eligibilityService = {

@@ -1,15 +1,14 @@
 """Chatbot service.
 
-Uses the AI module chat endpoint through ``AIServiceProtocol``.  When the AI
-service is unavailable or times out, the service falls back to a deterministic
-catalogue-based reply so citizens still receive useful guidance; the response
+Uses the AI module chat endpoint through ``AIServiceProtocol``. When the AI
+service is unavailable or times out, the service returns a localized fallback
+message; the response
 ``provider`` field is ``"ai"`` or ``"fallback"`` accordingly.
 """
 
 from __future__ import annotations
 
 import logging
-import re
 from datetime import timedelta
 from typing import Any
 
@@ -25,15 +24,6 @@ from app.utils.validators import parse_uuid
 
 logger = logging.getLogger(__name__)
 
-_STOPWORDS = {
-    "about", "after", "again", "also", "apply", "available", "benefit", "benefits",
-    "could", "document", "documents", "eligible", "eligibility", "have", "help",
-    "information", "need", "please", "scheme", "schemes", "should", "tell", "that",
-    "their", "there", "these", "this", "what", "when", "where", "which", "with",
-    "would", "your", "government", "india", "know", "want", "give", "list",
-}
-
-
 class ChatService:
     def __init__(self, db: Any) -> None:
         self.sessions = ChatSessionRepository(db)
@@ -47,59 +37,31 @@ class ChatService:
         return session
 
     async def _fallback_reply(
-        self, message: str, context: dict[str, Any] | None
+        self,
+        message: str,
+        context: dict[str, Any] | None,
+        language: str = "en",
     ) -> tuple[str, list[str]]:
-        tokens = [
-            token.lower()
-            for token in re.findall(r"[A-Za-z]{4,}", message)
-            if token.lower() not in _STOPWORDS
-        ]
-        schemes, _ = await self.schemes.list(active_only=True, skip=0, limit=100)
-
-        matched: list[dict[str, Any]] = []
-        context_scheme_id = context.get("scheme_id") if context else None
-        for scheme in schemes:
-            if context_scheme_id and scheme["id"] == context_scheme_id:
-                matched.append(scheme)
-                continue
-            haystack = " ".join(
-                [
-                    scheme.get("name") or "",
-                    scheme.get("description") or "",
-                    scheme.get("category") or "",
-                    " ".join(scheme.get("tags") or []),
-                ]
-            ).lower()
-            if any(token in haystack for token in tokens):
-                matched.append(scheme)
-
-        if matched:
-            top = matched[:3]
-            lines = ["Here are relevant schemes from the catalogue:"]
-            for scheme in top:
-                lines.append(f"- {scheme['name']}: {scheme['description'][:180]}")
-            lines.append(
-                "You can check your eligibility with POST /api/v1/eligibility/assess "
-                "and generate a document checklist with POST /api/v1/checklists/generate."
-            )
-            return "\n".join(lines), [
-                "Check my eligibility",
-                "What documents do I need?",
-                "How do I apply?",
-            ]
-
-        reply = (
-            "The AI assistant is temporarily unavailable, so I am sharing general guidance. "
-            "You can browse schemes with GET /api/v1/schemes/, check your eligibility with "
-            "POST /api/v1/eligibility/assess, upload documents with "
-            "POST /api/v1/documents/upload, and generate a document checklist with "
-            "POST /api/v1/checklists/generate. Please try your question again in a moment."
-        )
-        return reply, [
-            "List available schemes",
-            "Check my eligibility",
-            "What documents do I need?",
-        ]
+        del message, context
+        fallback_by_language = {
+            "en": (
+                "The AI assistant is temporarily unavailable. Please try again shortly, "
+                "or browse schemes from the Schemes page.",
+                ["List available schemes", "Check my eligibility", "What documents do I need?"],
+            ),
+            "hi": (
+                "AI सहायक अभी उपलब्ध नहीं है। कृपया थोड़ी देर बाद फिर प्रयास करें, "
+                "या योजनाएँ देखने के लिए योजना पृष्ठ खोलें।",
+                ["उपलब्ध योजनाएँ दिखाएँ", "मेरी पात्रता जाँचें", "कौन से दस्तावेज़ चाहिए?"],
+            ),
+            "te": (
+                "AI సహాయకుడు ప్రస్తుతం అందుబాటులో లేరు. దయచేసి కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి, "
+                "లేదా పథకాలను చూడటానికి పథకాల పేజీని తెరవండి.",
+                ["అందుబాటులో ఉన్న పథకాలు చూపించండి", "నా అర్హతను తనిఖీ చేయండి", "ఏ పత్రాలు అవసరం?"],
+            ),
+        }
+        lang = (language or "en").lower()[:2]
+        return fallback_by_language.get(lang, fallback_by_language["en"])
 
     async def query(
         self, user: dict[str, Any], payload: ChatQueryRequest, ai_service: AIServiceProtocol
@@ -171,7 +133,9 @@ class ChatService:
         except (AIServiceError, AIServiceTimeoutError) as exc:
             logger.warning("AI chat unavailable (%s); using fallback reply", exc.error_code)
             fallback_used = True
-            reply, suggestions = await self._fallback_reply(payload.message, context)
+            reply, suggestions = await self._fallback_reply(
+                payload.message, context, payload.language
+            )
             provider = "fallback"
             language = payload.language
 
