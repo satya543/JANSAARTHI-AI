@@ -28,6 +28,10 @@ function classifyApiError(error) {
       : null;
   const code = data.error_code;
 
+  if (!status && (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT')) {
+    return 'The server took too long to respond. Please try again shortly.';
+  }
+
   if (status === 401) {
     if (code === 'invalid_credentials') return 'Invalid email or password.';
     if (code === 'otp_expired') return 'Your verification code has expired. Please request a new one.';
@@ -40,6 +44,8 @@ function classifyApiError(error) {
   if (status === 403) return detail || 'Access denied. You do not have permission for this action.';
   if (status === 429) return detail || 'Too many attempts. Please wait a moment and try again.';
   if (status === 503) {
+    if (code === 'email_provider_not_configured') return detail || 'Email verification is not configured on the backend.';
+    if (code === 'email_delivery_unavailable') return detail || 'Email verification is temporarily unavailable. Please try again shortly.';
     if (code === 'database_unavailable') return detail || 'Database service is temporarily unavailable. Please try again shortly.';
     if (code === 'ai_service_unavailable' || code === 'ai_service_timeout') {
       return detail || 'AI assistant service is temporarily unavailable. Please try again shortly.';

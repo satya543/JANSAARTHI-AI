@@ -135,7 +135,8 @@ class Settings(BaseSettings):
     default_rate_limit_requests: int = Field(default=120, ge=1)
     default_rate_limit_window_seconds: int = Field(default=60, ge=1)
 
-    # Email & 6-Digit OTP Verification (Gmail SMTP via EMAIL_NAME / EMAIL_PASSWORD)
+    # Email & 6-Digit OTP Verification
+    otp_email_provider: Literal["smtp", "resend"] = "smtp"
     email_name: str | None = Field(
         default=None,
         validation_alias=AliasChoices("EMAIL_NAME", "SMTP_USERNAME"),
@@ -146,6 +147,8 @@ class Settings(BaseSettings):
     )
     smtp_host: str = "smtp.gmail.com"
     smtp_port: int = Field(default=587, ge=1, le=65535)
+    email_from: str | None = None
+    resend_api_key: str | None = None
     otp_expiry_seconds: int = Field(default=300, ge=60, le=900)
     otp_max_attempts: int = Field(default=5, ge=1, le=10)
     otp_resend_cooldown_seconds: int = Field(default=45, ge=10, le=300)
