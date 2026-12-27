@@ -21,6 +21,7 @@ from app.core.exceptions import (
     UnauthorizedError,
 )
 from jwt import ExpiredSignatureError, InvalidTokenError, PyJWKClient
+
 from supabase import acreate_client
 
 logger = logging.getLogger(__name__)
