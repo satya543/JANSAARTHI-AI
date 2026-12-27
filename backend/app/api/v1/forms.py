@@ -11,6 +11,7 @@ from uuid import uuid4
 import httpx
 from app.core.deps import CurrentUser, DbDep, SettingsDep, StorageDep
 from app.core.exceptions import (
+    AIServiceError,
     BadRequestError,
     NotFoundError,
     PayloadTooLargeError,
@@ -367,9 +368,11 @@ async def _extract_text_from_upload(file: UploadFile, ocr_url: str, timeout: flo
         return str(resp.json().get("text") or "")[:20000]
     except (httpx.HTTPError, ValueError) as exc:
         logger.warning("Form OCR extraction fallback (%s)", type(exc).__name__)
-        if raw.startswith(b"%PDF"):
-            return raw.decode("latin-1", errors="ignore")[:15000]
-        return ""
+        raise AIServiceError(
+            "Document OCR is unavailable. Please retry after the OCR service is healthy.",
+            "ocr_unavailable",
+            status_code=503,
+        ) from exc
 
 
 def _analyze_form_structure(raw_text: str, form_name: str) -> dict[str, Any]:
@@ -409,6 +412,70 @@ def _analyze_form_structure(raw_text: str, form_name: str) -> dict[str, Any]:
     }
 
 
+def _discover_dynamic_form_fields(raw_text: str) -> list[dict[str, Any]]:
+    """Discover additional form labels without assuming a fixed government form schema."""
+    discovered: list[dict[str, Any]] = []
+    seen_keys: set[str] = set()
+    label_pattern = re.compile(
+        r"^\s*(?:\d+[.)]\s*)?(?P<label>[\w\s()/.&,-]{2,90}?)"
+        r"\s*(?::|：|_{2,}|\.{3,}|\[\s*\])\s*(?P<value>.*?)\s*$"
+    )
+    for line in raw_text.splitlines():
+        match = label_pattern.match(line)
+        if not match:
+            continue
+        raw_label = match.group("label").strip(" .:-_*")
+        normalized_label = re.sub(r"\s+", " ", raw_label).strip()
+        if len(normalized_label) < 2:
+            continue
+        lowered = normalized_label.lower()
+        if any(word in lowered for word in ("government of", "application form", "instructions", "signature")):
+            continue
+        field_key = re.sub(r"[^a-z0-9]+", "_", lowered).strip("_")[:64]
+        if not field_key or field_key in seen_keys:
+            continue
+        seen_keys.add(field_key)
+        raw_value = match.group("value").strip(" .:_-")
+        if raw_value and (set(raw_value) <= {"_", ".", "-", " "}):
+            raw_value = ""
+        marked_required = "*" in line or bool(re.search(r"\b(required|mandatory)\b", lowered))
+        optional = bool(re.search(r"\b(optional)\b", lowered))
+        discovered.append(
+            {
+                "field_key": field_key,
+                "label": normalized_label,
+                "field_type": "text",
+                "required": marked_required and not optional,
+                "validation_rule": "Review the value against the uploaded form instructions.",
+                "hints": [lowered],
+                "vault_keys": [field_key, normalized_label],
+                "supporting_document": "Not specified by the uploaded form.",
+                "extracted_value": raw_value or None,
+                "explanations": {
+                    "en": {
+                        "explanation": "Field discovered from the uploaded form.",
+                        "why_required": "Confirm whether this field is required by the issuing authority.",
+                        "what_to_enter": "Enter the value exactly as requested on the official form.",
+                        "what_if_missing": "Review the official form before submission.",
+                    },
+                    "hi": {
+                        "explanation": "अपलोड किए गए फ़ॉर्म से पहचाना गया फ़ील्ड।",
+                        "why_required": "जारी करने वाले प्राधिकरण से जाँचें कि यह फ़ील्ड आवश्यक है या नहीं।",
+                        "what_to_enter": "आधिकारिक फ़ॉर्म में माँगी गई जानकारी दर्ज करें।",
+                        "what_if_missing": "जमा करने से पहले आधिकारिक फ़ॉर्म की जाँच करें।",
+                    },
+                    "te": {
+                        "explanation": "అప్‌లోడ్ చేసిన ఫారమ్‌లో గుర్తించిన ఫీల్డ్.",
+                        "why_required": "ఈ ఫీల్డ్ అవసరమో అధికారిక సూచనల్లో నిర్ధారించండి.",
+                        "what_to_enter": "అధికారిక ఫారమ్‌లో అడిగిన వివరాలను నమోదు చేయండి.",
+                        "what_if_missing": "సమర్పించే ముందు అధికారిక ఫారమ్‌ను పరిశీలించండి.",
+                    },
+                },
+            }
+        )
+    return discovered[:50]
+
+
 @router.post("/extract", status_code=status.HTTP_201_CREATED, summary="Analyze form and map fields from Document Vault")
 async def extract_and_map_form(
     current_user: CurrentUser,
@@ -437,12 +504,43 @@ async def extract_and_map_form(
             raw_text = str(ext.get("OCR Text Preview") or json.dumps(ext))
 
     lowered = raw_text.lower()
+    dynamic_fields = _discover_dynamic_form_fields(raw_text)
     identified: list[dict[str, Any]] = []
-    for defn in _FIELD_DEFINITIONS:
-        if not lowered or any(h in lowered for h in defn["hints"]):
-            identified.append(defn)
+    unmatched_dynamic: list[dict[str, Any]] = []
+    if dynamic_fields:
+        for field in dynamic_fields:
+            field_words = set(re.findall(r"[a-z0-9]+", field["label"].lower()))
+            matched_definition = next(
+                (
+                    definition for definition in _FIELD_DEFINITIONS
+                    if field_words.intersection(
+                        set(re.findall(r"[a-z0-9]+", definition["field_key"].replace("_", " ").lower()))
+                    )
+                ),
+                None,
+            )
+            if matched_definition is not None:
+                if matched_definition not in identified:
+                    identified.append(
+                        {
+                            **matched_definition,
+                            "extracted_value": field.get("extracted_value"),
+                            "detected_label": field.get("label"),
+                        }
+                    )
+            else:
+                unmatched_dynamic.append(field)
+    else:
+        identified = [
+            defn for defn in _FIELD_DEFINITIONS
+            if lowered and any(h in lowered for h in defn["hints"])
+        ]
+    identified.extend(unmatched_dynamic)
     if not identified:
-        identified = _FIELD_DEFINITIONS[:6]
+        raise BadRequestError(
+            "No form fields were recognized. Upload a clearer form or provide its field labels.",
+            "form_fields_not_found",
+        )
 
     mapped_fields: list[dict[str, Any]] = []
     missing_fields: list[dict[str, Any]] = []
@@ -450,12 +548,16 @@ async def extract_and_map_form(
 
     for defn in identified:
         fkey = defn["field_key"]
-        matched_val = None
+        matched_val = defn.get("extracted_value")
         source_doc_id = None
         source_doc_name = None
         page_num = 1
         confidence = 0.0
         mapping_status = "USER_INPUT_REQUIRED"
+        if matched_val is not None:
+            confidence = 0.6
+            source_doc_name = form_name
+            mapping_status = "EXTRACTED_FROM_FORM_REVIEW_REQUIRED"
 
         for doc in docs:
             ext_primary = doc.get("extracted_data") if isinstance(doc.get("extracted_data"), dict) else {}

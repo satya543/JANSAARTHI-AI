@@ -11,16 +11,14 @@ ENV DEBIAN_FRONTEND=noninteractive \
 RUN apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 update \
     && apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 install -y --no-install-recommends \
     tesseract-ocr \
+    tesseract-ocr-eng \
+    tesseract-ocr-hin \
+    tesseract-ocr-tel \
     poppler-utils \
     libgl1 \
     libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --shell /usr/sbin/nologin --uid 10001 ocruser
-
-# Copy verified English, Hindi, and Telugu traineddata from controlled build context
-COPY --chown=ocruser:ocruser tessdata/eng.traineddata /usr/share/tesseract-ocr/5/tessdata/eng.traineddata
-COPY --chown=ocruser:ocruser tessdata/hin.traineddata /usr/share/tesseract-ocr/5/tessdata/hin.traineddata
-COPY --chown=ocruser:ocruser tessdata/tel.traineddata /usr/share/tesseract-ocr/5/tessdata/tel.traineddata
 
 WORKDIR /app
 

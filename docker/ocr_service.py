@@ -18,7 +18,7 @@ from typing import Any
 
 import pytesseract
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from pdf2image import convert_from_bytes
+from pdf2image import convert_from_bytes, pdfinfo_from_bytes
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pytesseract import Output
 
@@ -129,7 +129,7 @@ def health() -> dict[str, Any]:
 
 @app.post("/ocr/extract")
 async def extract_text(
-    file: UploadFile = File(...),
+    file: UploadFile = File(...),  # noqa: B008 - FastAPI dependency declaration
     languages: str = Form("eng+hin+tel"),
 ) -> dict[str, Any]:
     started = time.perf_counter()
@@ -160,29 +160,32 @@ async def extract_text(
         if not raw.startswith(b"%PDF"):
             raise HTTPException(status_code=400, detail="Invalid or corrupted PDF header.")
         try:
-            images = convert_from_bytes(
-                raw,
-                dpi=DEFAULT_DPI,
-                first_page=1,
-                last_page=MAX_PDF_PAGES,
-            )
-        except Exception as exc:  # noqa: BLE001
+            page_count = int(pdfinfo_from_bytes(raw).get("Pages", "0"))
+            if page_count < 1:
+                raise HTTPException(status_code=422, detail="PDF contains no renderable pages.")
+            for idx in range(1, min(page_count, MAX_PDF_PAGES) + 1):
+                images = convert_from_bytes(raw, dpi=DEFAULT_DPI, first_page=idx, last_page=idx)
+                if not images:
+                    continue
+                img = images[0]
+                try:
+                    pages_out.append(_ocr_single_image(img, lang_spec, page_number=idx))
+                finally:
+                    img.close()
+        except HTTPException:
+            raise
+        except Exception as exc:
             raise HTTPException(
                 status_code=422,
                 detail=f"Failed to rasterize PDF for OCR ({type(exc).__name__}).",
             ) from exc
-        if not images:
-            raise HTTPException(status_code=422, detail="PDF contains no renderable pages.")
-        for idx, img in enumerate(images, start=1):
-            pages_out.append(_ocr_single_image(img, lang_spec, page_number=idx))
-            img.close()
     else:
         try:
             with Image.open(io.BytesIO(raw)) as img:
                 pages_out.append(_ocr_single_image(img, lang_spec, page_number=1))
         except UnidentifiedImageError as exc:
             raise HTTPException(status_code=400, detail="Invalid or corrupted image file.") from exc
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise HTTPException(
                 status_code=422,
                 detail=f"Failed to decode image for OCR ({type(exc).__name__}).",

@@ -6,6 +6,7 @@ import hmac
 import logging
 from contextlib import asynccontextmanager
 
+import httpx
 from app.api.v1 import api_router
 from app.core.config import Settings, get_settings
 from app.core.database import DatabaseManager
@@ -252,6 +253,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def health(request: Request) -> dict:
         manager: DatabaseManager = request.app.state.db_manager
         db_ok = await manager.ping()
+        ocr_ok = False
+        ocr_languages: list[str] = []
+        try:
+            async with httpx.AsyncClient(timeout=3.0) as client:
+                ocr_response = await client.get(f"{settings.ocr_service_url.rstrip('/')}/health")
+            if ocr_response.is_success:
+                ocr_status = ocr_response.json()
+                ocr_languages = ocr_status.get("languages", [])
+                ocr_ok = (
+                    ocr_status.get("status") == "ok"
+                    and {"eng", "hin", "tel"}.issubset(set(ocr_languages))
+                )
+        except (httpx.HTTPError, ValueError):
+            ocr_ok = False
         SERVICE_UP.set(1 if db_ok else 0)
         DATABASE_UP.set(1 if db_ok else 0)
         return {
@@ -261,6 +276,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "environment": settings.app_env,
             "database": "connected" if db_ok else "unavailable",
             "database_backend": "supabase",
+            "ocr": "ready" if ocr_ok else "unavailable",
+            "ocr_languages": ocr_languages,
+        }
+
+    @app.get("/ready", tags=["Health"], summary="Production readiness check")
+    async def readiness(request: Request, response: Response) -> dict:
+        manager: DatabaseManager = request.app.state.db_manager
+        db_ok = await manager.ping()
+        ocr_ok = False
+        languages: list[str] = []
+        try:
+            async with httpx.AsyncClient(timeout=3.0) as client:
+                ocr_response = await client.get(f"{settings.ocr_service_url.rstrip('/')}/health")
+            if ocr_response.is_success:
+                payload = ocr_response.json()
+                languages = payload.get("languages", [])
+                ocr_ok = payload.get("status") == "ok" and {"eng", "hin", "tel"}.issubset(set(languages))
+        except (httpx.HTTPError, ValueError):
+            ocr_ok = False
+        response.status_code = 200 if db_ok and ocr_ok else 503
+        return {
+            "status": "ready" if db_ok and ocr_ok else "not_ready",
+            "database": "connected" if db_ok else "unavailable",
+            "ocr": "ready" if ocr_ok else "unavailable",
+            "ocr_languages": languages,
         }
 
     if settings.metrics_enabled:

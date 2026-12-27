@@ -15,13 +15,16 @@ import { useLanguage } from '../context/LanguageContext';
 const eligibilitySchema = z.object({
   beneficiary: z.enum(['general', 'student', 'farmer', 'woman', 'senior_citizen']),
   age: z.coerce.number().min(1, 'Enter a valid age').max(120, 'Enter a valid age'),
-  annualIncome: z.coerce.number().min(0, 'Income cannot be negative'),
+  annualIncome: z.preprocess(
+    (value) => (value === '' || value == null ? undefined : value),
+    z.coerce.number({ required_error: 'Enter annual family income' }).min(0, 'Income cannot be negative'),
+  ),
   state: z.string().min(2),
   district: z.string().optional(),
   gender: z.enum(['male', 'female', 'other', 'prefer_not_to_say']).optional(),
-  category: z.enum(['General', 'OBC', 'SC', 'ST', 'EWS']),
-  ruralUrban: z.enum(['rural', 'urban']).optional(),
-  occupation: z.string().min(2).optional(),
+  category: z.enum(['', 'General', 'OBC', 'SC', 'ST', 'EWS']).refine((value) => value !== '', 'Select your social category'),
+  ruralUrban: z.enum(['', 'rural', 'urban']).optional(),
+  occupation: z.string().optional(),
   educationLevel: z.string().optional(),
   landOwnership: z.boolean().optional(),
   landHoldingAcres: z.coerce.number().min(0).optional(),
@@ -65,20 +68,20 @@ export default function EligibilityWizardPage() {
   } = useForm({
     resolver: zodResolver(eligibilitySchema),
     defaultValues: {
-      beneficiary: 'farmer',
-      age: 35,
-      annualIncome: user?.annual_income || user?.annualIncome || 185000,
-      state: user?.state || 'Andhra Pradesh',
+      beneficiary: 'general',
+      age: user?.age || '',
+      annualIncome: user?.annual_income ?? user?.annualIncome ?? '',
+      state: user?.state || '',
       district: user?.district || '',
-      gender: 'prefer_not_to_say',
-      category: normalizeCategory(user?.category),
-      ruralUrban: 'rural',
-      occupation: user?.occupation || 'Farmer',
-      educationLevel: 'undergraduate',
-      landOwnership: true,
-      landHoldingAcres: 2.5,
-      ownsHouse: false,
-      disabilityStatus: false,
+      gender: user?.gender || 'prefer_not_to_say',
+      category: user?.category ? normalizeCategory(user.category) : '',
+      ruralUrban: '',
+      occupation: user?.occupation || '',
+      educationLevel: '',
+      landOwnership: undefined,
+      landHoldingAcres: '',
+      ownsHouse: undefined,
+      disabilityStatus: undefined,
     },
   });
 
@@ -129,7 +132,7 @@ export default function EligibilityWizardPage() {
             status: a.status,
             detailStatus: a.detail_status,
             eligible: a.eligible,
-            matchScore: Math.round(a.score || 0),
+            matchScore: a.detail_status === 'SOURCE_DATA_INCOMPLETE' ? null : Math.round(a.score || 0),
             reasons: a.matched_criteria || [],
             missingCriteria: [...(a.unmet_criteria || []), ...(a.missing_information || [])],
           }));
@@ -187,6 +190,7 @@ export default function EligibilityWizardPage() {
             <FormField label="Age (Years)" error={errors.age?.message} required>
               <input
                 type="number"
+                aria-label="Age (Years)"
                 {...register('age')}
                 className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#10243A] focus:bg-white focus:outline-none"
               />
@@ -195,6 +199,7 @@ export default function EligibilityWizardPage() {
             <FormField label="Annual Family Income (INR)" error={errors.annualIncome?.message} required>
               <input
                 type="number"
+                aria-label="Annual Family Income (INR)"
                 {...register('annualIncome')}
                 className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#10243A] focus:bg-white focus:outline-none"
               />
@@ -202,9 +207,11 @@ export default function EligibilityWizardPage() {
 
             <FormField label={t.auth.state} error={errors.state?.message} required>
               <select
+                aria-label="State"
                 {...register('state')}
                 className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#10243A] focus:bg-white focus:outline-none"
               >
+                <option value="">Select a state</option>
                 {INDIAN_STATES.map((st) => (
                   <option key={st} value={st}>{st}</option>
                 ))}
@@ -213,9 +220,11 @@ export default function EligibilityWizardPage() {
 
             <FormField label="Social Category" error={errors.category?.message} required>
               <select
+                aria-label="Social Category"
                 {...register('category')}
                 className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#10243A] focus:bg-white focus:outline-none"
               >
+                <option value="">Select a social category</option>
                 {['General', 'OBC', 'SC', 'ST', 'EWS'].map((cat) => (
                   <option key={cat} value={cat}>{cat}</option>
                 ))}

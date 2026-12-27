@@ -201,31 +201,8 @@ class EligibilityService:
             # Source record lacks structured eligibility_rules; never fabricate 100% eligibility.
             state_val = str(scheme.get("state") or "central").strip().lower()
             user_state = str(profile.get("state") or "").strip().lower()
-            text_blob = " ".join(
-                str(scheme.get(k) or "")
-                for k in ("name", "description", "benefit_summary", "category", "ministry")
-            ).lower()
-
-            relevance_hits: list[str] = []
-            if state_val in {"central", "all"}:
-                relevance_hits.append("Applicable at Central / All-India level")
-            elif user_state and state_val == user_state:
-                relevance_hits.append(f"State matches {profile.get('state')}")
-            elif user_state and state_val and state_val not in {"central", "all"}:
+            if state_val not in {"central", "all"} and user_state and state_val != user_state:
                 unmet.append(f"Scheme is restricted to {scheme.get('state')}")
-
-            beneficiaries = [str(b).lower() for b in (profile.get("beneficiary_categories") or [])]
-            kw_map = {
-                "farmer": ("farmer", "kisan", "agri", "krishi", "crop", "rythu"),
-                "student": ("student", "scholarship", "matric", "fellowship", "education", "tuition"),
-                "woman": ("woman", "women", "mahila", "girl", "maternity", "widow"),
-                "senior_citizen": ("senior", "elderly", "old age", "pension", "vridha"),
-            }
-            for b in beneficiaries:
-                for kw in kw_map.get(b, ()):
-                    if kw in text_blob:
-                        relevance_hits.append(f"Matches {b.replace('_', ' ')} profile keyword ('{kw}')")
-                        break
 
             if unmet:
                 return {
@@ -233,20 +210,19 @@ class EligibilityService:
                     "detail_status": "LIKELY_NOT_ELIGIBLE",
                     "eligible": False,
                     "score": 0.0,
-                    "matched_criteria": relevance_hits,
+                    "matched_criteria": [],
                     "unmet_criteria": unmet,
                     "missing_information": ["Structured eligibility rules not provided in source record"],
                     "explanation": f"Scheme is restricted to {scheme.get('state')}, which does not match your state.",
                     "evidence_completeness": "incomplete_source_rules",
                 }
 
-            rel_score = min(85.0, 40.0 + len(relevance_hits) * 20.0) if relevance_hits else 25.0
             return {
                 "status": EligibilityStatus.needs_more_info.value,
                 "detail_status": "SOURCE_DATA_INCOMPLETE",
                 "eligible": False,
-                "score": rel_score,
-                "matched_criteria": relevance_hits,
+                "score": 0.0,
+                "matched_criteria": [],
                 "unmet_criteria": [],
                 "missing_information": ["Structured eligibility rules not available in database source"],
                 "explanation": (

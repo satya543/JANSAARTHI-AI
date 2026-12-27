@@ -2,7 +2,7 @@ import { CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function EligibilityResultCard({ result }) {
-  const { scheme, matchScore, eligible, reasons = [], missingCriteria = [] } = result;
+  const { scheme, matchScore, eligible, reasons = [], missingCriteria = [], detailStatus } = result;
 
   return (
     <div className="rounded-2xl border border-[#CBD5E1] bg-[#F5F9FC] p-5 transition-all duration-300 hover:border-[#176B52]">
@@ -26,7 +26,7 @@ export default function EligibilityResultCard({ result }) {
           }`}
         >
           {eligible ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}
-          {matchScore}% Match
+          {detailStatus === 'SOURCE_DATA_INCOMPLETE' ? 'Rules unavailable' : `${matchScore}% Match`}
         </span>
       </div>
 

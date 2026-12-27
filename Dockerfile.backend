@@ -8,16 +8,28 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 update \
     && apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 install -y --no-install-recommends \
         curl \
+        tesseract-ocr \
+        tesseract-ocr-eng \
+        tesseract-ocr-hin \
+        tesseract-ocr-tel \
+        poppler-utils \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --shell /usr/sbin/nologin --uid 10001 appuser
+
+ENV TESSDATA_PREFIX=/usr/share/tesseract-ocr/5/tessdata \
+    OCR_MAX_FILE_BYTES=10485760 \
+    OCR_MAX_PDF_PAGES=25 \
+    OCR_DPI=180
 
 WORKDIR /app
 
 COPY backend/requirements.txt /app/backend/requirements.txt
-RUN pip install --no-cache-dir -r /app/backend/requirements.txt python-dotenv
+RUN pip install --no-cache-dir -r /app/backend/requirements.txt
 
 COPY backend /app/backend
 COPY ai-engine /app/ai-engine
+COPY docker/ocr_service.py /app/docker/ocr_service.py
+COPY backend/run_services.py /app/backend/run_services.py
 
 RUN chown -R appuser:appuser /app
 
@@ -25,4 +37,4 @@ USER appuser
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["python", "/app/backend/run_services.py"]

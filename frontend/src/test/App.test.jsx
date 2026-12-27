@@ -151,6 +151,11 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
     fireEvent.click(womanRadio);
     expect(screen.queryByText(/Gender \(Optional\)/i)).not.toBeInTheDocument();
 
+    fireEvent.change(screen.getByLabelText(/Age \(Years\)/i), { target: { value: '35' } });
+    fireEvent.change(screen.getByLabelText(/Annual Family Income/i), { target: { value: '180000' } });
+    fireEvent.change(screen.getByLabelText(/state/i), { target: { value: 'Andhra Pradesh' } });
+    fireEvent.change(screen.getByLabelText(/Social Category/i), { target: { value: 'General' } });
+
     fireEvent.click(screen.getByRole('button', { name: /Evaluate Eligible Schemes/i }));
 
     await waitFor(() => {

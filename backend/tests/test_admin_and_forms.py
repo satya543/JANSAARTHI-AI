@@ -99,3 +99,15 @@ async def test_form_assistant_extract_review_approve_download(client, db):
     r_dl = await client.get(f"/api/v1/forms/{form_id}/download", headers=headers)
     assert r_dl.status_code == 200
     assert "Post-Matric Scholarship Form" in r_dl.text
+
+
+def test_form_assistant_discovers_unknown_fields_from_form_text():
+    from app.api.v1.forms import _discover_dynamic_form_fields
+
+    discovered = _discover_dynamic_form_fields(
+        "Applicant Full Name: Satya\nFarm Survey Number: 8241\nCrop Insurance ID: ______"
+    )
+    by_key = {field["field_key"]: field for field in discovered}
+    assert by_key["farm_survey_number"]["extracted_value"] == "8241"
+    assert by_key["crop_insurance_id"]["extracted_value"] is None
+    assert by_key["farm_survey_number"]["required"] is False
