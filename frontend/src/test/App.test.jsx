@@ -62,7 +62,7 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
     expect(screen.getByRole('heading', { name: /Citizen Sign In/i })).toBeInTheDocument();
   });
 
-  it('validates login form and signs in citizen to dashboard', async () => {
+  it('validates login form and signs in citizen to dashboard via 6-digit OTP', async () => {
     renderWithProviders(['/login']);
     const emailInput = screen.getByPlaceholderText('citizen@example.in');
     fireEvent.change(emailInput, { target: { value: 'invalid-email' } });
@@ -76,9 +76,30 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
     fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'password123' } });
     fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
 
+    // OTP initiation navigates to the verification page
     await waitFor(() => {
-      expect(screen.getByText(/Citizen Service Hub/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /Verify Your Email/i })).toBeInTheDocument();
     });
+
+    // Enter all 6 OTP digits
+    for (let i = 0; i < 6; i += 1) {
+      fireEvent.change(screen.getByLabelText(`OTP digit ${i + 1}`), { target: { value: '1' } });
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: /Verify & Continue/i }));
+
+    // OTP verification completes and shows verified state
+    await waitFor(() => {
+      expect(screen.getByText(/Verified!/i)).toBeInTheDocument();
+    });
+
+    // VerifyOtpPage auto-navigates to /dashboard after verification; confirm welcome heading
+    await waitFor(
+      () => {
+        expect(screen.getByText(/Citizen Service Hub/i)).toBeInTheDocument();
+      },
+      { timeout: 5000 },
+    );
   });
 
   it('validates confirm password mismatch on registration page', async () => {

@@ -21,7 +21,7 @@ const eligibilitySchema = z.object({
   gender: z.enum(['male', 'female', 'other', 'prefer_not_to_say']).optional(),
   category: z.enum(['General', 'OBC', 'SC', 'ST', 'EWS']),
   ruralUrban: z.enum(['rural', 'urban']).optional(),
-  occupation: z.string().min(2),
+  occupation: z.string().min(2).optional(),
   educationLevel: z.string().optional(),
   landOwnership: z.boolean().optional(),
   landHoldingAcres: z.coerce.number().min(0).optional(),
@@ -230,16 +230,18 @@ export default function EligibilityWizardPage() {
               </FormField>
             )}
 
-            <FormField label="Primary Occupation" error={errors.occupation?.message} required>
-              <select
-                {...register('occupation')}
-                className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
-              >
-                {['Farmer', 'Student', 'MSME', 'Daily Wage', 'Salaried', 'Self-Employed', 'Unemployed'].map((occ) => (
-                  <option key={occ} value={occ}>{occ}</option>
-                ))}
-              </select>
-            </FormField>
+            {beneficiary !== 'student' && beneficiary !== 'farmer' && (
+              <FormField label="Primary Occupation" error={errors.occupation?.message} required>
+                <select
+                  {...register('occupation')}
+                  className="w-full rounded-xl border border-[#173B32]/20 bg-[#F8F6EF] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#173B32] focus:bg-white focus:outline-none"
+                >
+                  {['Farmer', 'Student', 'MSME', 'Daily Wage', 'Salaried', 'Self-Employed', 'Unemployed'].map((occ) => (
+                    <option key={occ} value={occ}>{occ}</option>
+                  ))}
+                </select>
+              </FormField>
+            )}
           </div>
 
           {/* Dynamic Contextual Fields */}
