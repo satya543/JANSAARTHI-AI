@@ -2,7 +2,7 @@
   "title": "JANSAARTHI-AI Local Operations",
   "uid": "jansaarthi-local-ops",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "15s",
   "tags": [
     "jansaarthi-ai",
