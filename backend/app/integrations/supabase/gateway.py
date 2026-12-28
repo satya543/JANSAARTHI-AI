@@ -157,6 +157,7 @@ class AsyncQuery:
 
 
 _LIVE_TABLE_COLUMNS: dict[str, frozenset[str]] = {
+    "user_activity": frozenset({"user_id", "last_seen_at"}),
     "notifications": frozenset({"id", "user_id", "title", "body", "is_read", "created_at"}),
     "checklists": frozenset({"id", "user_id", "scheme_id", "scheme_name", "items", "updated_at"}),
     "applications": frozenset({
@@ -267,6 +268,20 @@ class SupabaseTable:
             raise _translate_db_error(exc) from exc
         rows = serialize_record(response.data or [])
         return _WriteResult(rows[0] if rows else doc)
+
+    async def upsert_one(self, document: dict[str, Any], *, on_conflict: str) -> Any:
+        """Insert or update one row using an explicit conflict column."""
+        payload = self._filter_columns(_prepare_document(document))
+        if on_conflict not in _LIVE_TABLE_COLUMNS.get(self.name, frozenset()):
+            raise BadRequestError("Invalid upsert conflict column", "invalid_query")
+        try:
+            with observe_duration(SUPABASE_OPERATION_LATENCY, operation="upsert", table=self.name):
+                response = await self._client().upsert(payload, on_conflict=on_conflict).execute()
+        except Exception as exc:
+            SUPABASE_ERRORS.labels(operation="upsert", table=self.name).inc()
+            raise _translate_db_error(exc) from exc
+        rows = serialize_record(response.data or [])
+        return _WriteResult(rows[0] if rows else payload)
 
     async def insert_many(self, documents: list[dict[str, Any]]) -> Any:
         payload = [self._filter_columns(_prepare_document(doc)) for doc in documents]
@@ -574,6 +589,7 @@ TABLE_ALIASES: dict[str, str] = {
 ALLOWED_TABLES = frozenset(
     {
         "users",
+        "user_activity",
         "profiles",
         "documents",
         "document_versions",

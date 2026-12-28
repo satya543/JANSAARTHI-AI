@@ -91,6 +91,20 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('jansaarthi:session-expired', handleSessionExpired);
   }, []);
 
+  // Keep the backend's privacy-safe active-user heartbeat fresh while an
+  // authenticated browser tab is open. This lets shared monitoring count
+  // users across devices and backend instances, even when they are idle.
+  useEffect(() => {
+    if (!token || !user || authStatus !== AUTH_STATUS.AUTHENTICATED) return undefined;
+
+    authService.getMe().catch(() => {});
+    const heartbeat = window.setInterval(() => {
+      authService.getMe().catch(() => {});
+    }, 60_000);
+
+    return () => window.clearInterval(heartbeat);
+  }, [token, user, authStatus]);
+
   const persistSession = (accessToken, userObj) => {
     if (!accessToken || !userObj) {
       throw new Error('Authentication did not return a valid session.');

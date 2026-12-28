@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import time
+import hashlib
+import threading
+from datetime import UTC, datetime, timedelta
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -79,6 +82,18 @@ AI_SERVICE_UP = Gauge(
     "jansaarthi_ai_service_up",
     "AI engine last-call availability (1 = healthy, 0 = failed)",
 )
+ACTIVE_USERS = Gauge(
+    "jansaarthi_active_users",
+    "Distinct authenticated users active within the last five minutes",
+)
+REGISTERED_USERS = Gauge(
+    "jansaarthi_users_registered",
+    "Current registered user profile count in Supabase",
+)
+USER_REGISTRATIONS_TOTAL = Counter(
+    "jansaarthi_user_registrations_total",
+    "Successfully completed citizen account registrations",
+)
 AI_REQUESTS_TOTAL = Counter(
     "jansaarthi_ai_requests_total",
     "Total AI/RAG requests by category, provider, model, and status",
@@ -109,6 +124,84 @@ OCR_REQUESTS_TOTAL = Counter(
     "Total OCR requests by language and status",
     ["language", "status"],
 )
+
+_ACTIVE_USER_WINDOW_SECONDS = 5 * 60
+_ACTIVE_USER_WRITE_INTERVAL_SECONDS = 30
+_ACTIVE_USER_LAST_SEEN: dict[str, float] = {}
+_ACTIVE_USER_LAST_PERSISTED: dict[str, float] = {}
+_ACTIVE_USER_LOCK = threading.Lock()
+
+
+def mark_active_user(user_id: str) -> None:
+    """Track an authenticated user in memory without exporting an identifier."""
+    now = time.monotonic()
+    user_key = hashlib.sha256(user_id.encode("utf-8")).hexdigest()
+    with _ACTIVE_USER_LOCK:
+        _ACTIVE_USER_LAST_SEEN[user_key] = now
+        cutoff = now - _ACTIVE_USER_WINDOW_SECONDS
+        expired = [key for key, seen_at in _ACTIVE_USER_LAST_SEEN.items() if seen_at < cutoff]
+        for key in expired:
+            _ACTIVE_USER_LAST_SEEN.pop(key, None)
+            _ACTIVE_USER_LAST_PERSISTED.pop(key, None)
+        ACTIVE_USERS.set(len(_ACTIVE_USER_LAST_SEEN))
+
+
+def refresh_active_user_count() -> int:
+    """Expire inactive users and refresh the privacy-safe active-user gauge."""
+    cutoff = time.monotonic() - _ACTIVE_USER_WINDOW_SECONDS
+    with _ACTIVE_USER_LOCK:
+        expired = [key for key, seen_at in _ACTIVE_USER_LAST_SEEN.items() if seen_at < cutoff]
+        for key in expired:
+            _ACTIVE_USER_LAST_SEEN.pop(key, None)
+        count = len(_ACTIVE_USER_LAST_SEEN)
+        ACTIVE_USERS.set(count)
+        return count
+
+
+async def record_authenticated_activity(db: object, user_id: str) -> None:
+    """Persist privacy-safe last activity for cross-instance active-user counts.
+
+    The per-process gauge remains a fallback if the additive Supabase table is
+    not installed or temporarily unavailable. Only the authenticated UUID and
+    a timestamp are stored; neither is exposed as a Prometheus label.
+    """
+    mark_active_user(user_id)
+    user_key = hashlib.sha256(user_id.encode("utf-8")).hexdigest()
+    now = time.monotonic()
+    with _ACTIVE_USER_LOCK:
+        last_persisted = _ACTIVE_USER_LAST_PERSISTED.get(user_key, 0.0)
+        if now - last_persisted < _ACTIVE_USER_WRITE_INTERVAL_SECONDS:
+            return
+        # Throttle concurrent requests from the same process before awaiting I/O.
+        _ACTIVE_USER_LAST_PERSISTED[user_key] = now
+
+    try:
+        table = db["user_activity"]  # type: ignore[index]
+        await table.upsert_one(
+            {
+                "user_id": user_id,
+                "last_seen_at": datetime.now(UTC).isoformat(),
+            },
+            on_conflict="user_id",
+        )
+    except Exception:
+        # Monitoring must never make an otherwise valid application request fail.
+        # Keep the throttle timestamp so a missing migration does not turn every
+        # authenticated request into a failed Supabase write attempt.
+        return
+
+
+async def refresh_shared_active_user_count(db: object) -> int:
+    """Refresh the gauge from shared Supabase activity, falling back locally."""
+    cutoff = datetime.now(UTC) - timedelta(seconds=_ACTIVE_USER_WINDOW_SECONDS)
+    try:
+        count = await db["user_activity"].count_documents(  # type: ignore[index]
+            {"last_seen_at": {"$gte": cutoff.isoformat()}}
+        )
+    except Exception:
+        return refresh_active_user_count()
+    ACTIVE_USERS.set(count)
+    return count
 
 
 @contextmanager

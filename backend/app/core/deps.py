@@ -7,6 +7,7 @@ from typing import Annotated, Any
 from app.core.config import Settings
 from app.core.database import get_db
 from app.core.exceptions import BadRequestError, ForbiddenError, UnauthorizedError
+from app.core.monitoring import record_authenticated_activity
 from app.integrations.supabase.auth import SupabaseAuthAdapter
 from app.integrations.supabase.storage import SupabaseStorage
 from app.models.enums import UserRole
@@ -69,6 +70,7 @@ async def get_current_user(
     user.setdefault("is_active", True)
     if not user.get("is_active", True):
         raise UnauthorizedError("User account is inactive", "user_inactive")
+    await record_authenticated_activity(db, subject)
     return public_user(user)
 
 

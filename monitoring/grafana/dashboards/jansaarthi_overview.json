@@ -178,6 +178,36 @@
           "legendFormat": "{{model}}"
         }
       ]
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Authenticated users active (last 5m)",
+      "gridPos": {"h": 5, "w": 12, "x": 0, "y": 29},
+      "targets": [
+        {"expr": "jansaarthi_active_users", "legendFormat": "Active users"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "none", "decimals": 0}, "overrides": []}
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Registered user profiles (Supabase)",
+      "gridPos": {"h": 5, "w": 12, "x": 12, "y": 29},
+      "targets": [
+        {"expr": "jansaarthi_users_registered", "legendFormat": "Registered users"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "none", "decimals": 0}, "overrides": []}
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "New registrations (last 24h)",
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 34},
+      "targets": [
+        {"expr": "sum(increase(jansaarthi_user_registrations_total[24h]))", "legendFormat": "New accounts"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "none", "decimals": 0}, "overrides": []}
     }
   ]
 }

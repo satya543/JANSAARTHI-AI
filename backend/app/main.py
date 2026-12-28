@@ -12,13 +12,19 @@ from app.core.config import Settings, get_settings
 from app.core.database import DatabaseManager
 from app.core.deps import CurrentUser
 from app.core.exceptions import AppError, DatabaseUnavailableError
-from app.core.monitoring import DATABASE_UP, SERVICE_UP
+from app.core.monitoring import (
+    DATABASE_UP,
+    REGISTERED_USERS,
+    SERVICE_UP,
+    refresh_shared_active_user_count,
+)
 from app.core.rate_limit import RateLimiter
 from app.core.security import redact_pii
 from app.integrations.supabase.auth import SupabaseAuthAdapter
 from app.integrations.supabase.storage import SupabaseStorage
 from app.middleware.correlation import CorrelationIdMiddleware
 from app.middleware.observability import PrometheusMiddleware, SecurityHeadersMiddleware
+from app.repositories.users import UserRepository
 from app.services.ai_client import HybridAIService
 from app.services.seed import seed_schemes
 from fastapi import FastAPI, Request, Response
@@ -319,6 +325,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     },
                     headers={"WWW-Authenticate": "Bearer"},
                 )
+            manager: DatabaseManager = request.app.state.db_manager
+            await refresh_shared_active_user_count(manager.gateway)
+            try:
+                REGISTERED_USERS.set(await UserRepository(manager.gateway).count())
+            except Exception as exc:  # noqa: BLE001 - metrics scrape must not take down service
+                logger.debug("Registered-user gauge refresh skipped (%s)", type(exc).__name__)
             return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
     return app
