@@ -9,6 +9,7 @@ client is available for RLS-scoped operations when a caller's JWT is supplied.
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 
 from app.core.config import Settings
@@ -85,13 +86,26 @@ class SupabaseManager:
             cause = exc.__cause__ or exc.__context__
             status_code = getattr(exc, "status_code", None)
             error_code = getattr(exc, "code", None)
+            detail = str(exc)
+            for secret in (
+                self.settings.supabase_service_role_key,
+                self.settings.supabase_anon_key,
+                self.settings.supabase_jwt_secret,
+                self.settings.supabase_db_connection_string,
+            ):
+                if secret:
+                    detail = detail.replace(secret, "[redacted]")
+            detail = re.sub(r"sb_(?:secret|publishable)_[A-Za-z0-9_-]+", "[redacted]", detail)
+            detail = re.sub(r"eyJ[A-Za-z0-9._-]{20,}", "[redacted]", detail)
+            detail = detail[:240].replace("\n", " ").replace("\r", " ")
             logger.warning(
-                "Supabase startup ping failed (type=%s, status=%s, code=%s, cause=%s). "
+                "Supabase startup ping failed (type=%s, status=%s, code=%s, cause=%s, detail=%s). "
                 "Protected endpoints will return 503 until reachable.",
                 type(exc).__name__,
                 status_code if isinstance(status_code, (int, str)) else "unknown",
                 error_code if isinstance(error_code, (int, str)) else "unknown",
                 type(cause).__name__ if cause else "none",
+                detail or "no detail",
             )
         return self.connected
 
