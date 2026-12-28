@@ -59,3 +59,12 @@ METRICS_TOKEN=<strong-random-scrape-token>
 - Never expose `GRAFANA_CLOUD_TOKEN` in frontend code, API responses, or logs.
 - Never log raw citizen PII (Aadhaar, PAN, emails, phones) in metric labels or logs.
 - Use route templates (`/api/v1/documents/{document_id}`), not raw IDs, in the `route` label to prevent cardinality explosions and PII leakage.
+
+## Local Grafana dashboard
+
+1. Add a strong local-only GRAFANA_ADMIN_PASSWORD value to the root .env file.
+2. From the repository root run: docker compose -f docker-compose.monitoring.yml up --build -d
+3. Open Grafana at http://localhost:3000 and sign in with username admin and the password you set.
+4. The provisioned JANSAARTHI-AI Local Operations dashboard uses Prometheus at http://localhost:9090.
+
+Both UIs bind to localhost only. This stack runs the backend from the local checkout and scrapes that local backend. It does not monitor the Render deployment. AI/RAG request volume and latency are shown; answer quality is not automatically measured. Gemini cost is an estimate using the configured model pricing table.

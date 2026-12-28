@@ -1,10 +1,14 @@
 {
-  "title": "JANSAARTHI-AI Service Overview",
-  "uid": "jansaarthi-overview",
+  "title": "JANSAARTHI-AI Local Operations",
+  "uid": "jansaarthi-local-ops",
   "schemaVersion": 39,
   "version": 1,
-  "refresh": "30s",
-  "tags": ["jansaarthi-ai", "fastapi", "eligibility"],
+  "refresh": "15s",
+  "tags": [
+    "jansaarthi-ai",
+    "local",
+    "operations"
+  ],
   "time": {
     "from": "now-1h",
     "to": "now"
@@ -12,77 +16,166 @@
   "panels": [
     {
       "id": 1,
-      "type": "timeseries",
-      "title": "API Request Rate (req/s)",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "type": "stat",
+      "title": "Student questions submitted (last 5m)",
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
       "targets": [
         {
-          "expr": "sum by (method, path, status_code) (rate(jansaarthi_api_requests_total[5m]))",
-          "legendFormat": "{{method}} {{path}} [{{status_code}}]"
+          "expr": "sum(increase(jansaarthi_http_requests_total{route=~\".*/chat/query\"}[5m]))",
+          "legendFormat": "Questions"
         }
       ]
     },
     {
       "id": 2,
-      "type": "timeseries",
-      "title": "API Request Latency p50 / p95 (s)",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "type": "stat",
+      "title": "All API requests (last 5m)",
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
       "targets": [
         {
-          "expr": "histogram_quantile(0.50, sum by (le, path) (rate(jansaarthi_api_request_duration_seconds_bucket[5m])))",
-          "legendFormat": "p50 {{path}}"
-        },
-        {
-          "expr": "histogram_quantile(0.95, sum by (le, path) (rate(jansaarthi_api_request_duration_seconds_bucket[5m])))",
-          "legendFormat": "p95 {{path}}"
+          "expr": "sum(increase(jansaarthi_http_requests_total[5m]))",
+          "legendFormat": "Requests"
         }
       ]
     },
     {
       "id": 3,
-      "type": "timeseries",
-      "title": "API Errors (rate/s)",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "type": "stat",
+      "title": "API error rate (%)",
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
       "targets": [
         {
-          "expr": "sum by (error_class, status_code, path) (rate(jansaarthi_api_errors_total[5m]))",
-          "legendFormat": "{{error_class}} {{status_code}} {{path}}"
+          "expr": "100 * sum(rate(jansaarthi_http_errors_total[5m])) / clamp_min(sum(rate(jansaarthi_http_requests_total[5m])), 0.000001)",
+          "legendFormat": "Error %"
         }
       ]
     },
     {
       "id": 4,
       "type": "timeseries",
-      "title": "AI Processing Duration p95 (s)",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "title": "Answer response time p50 / p95 (seconds)",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 5
+      },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (le, task_type, pipeline) (rate(jansaarthi_ai_processing_duration_seconds_bucket[5m])))",
-          "legendFormat": "p95 {{task_type}} ({{pipeline}})"
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(jansaarthi_http_request_duration_seconds_bucket{route=~\".*/chat/query\"}[5m])))",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(jansaarthi_http_request_duration_seconds_bucket{route=~\".*/chat/query\"}[5m])))",
+          "legendFormat": "p95"
         }
       ]
     },
     {
       "id": 5,
       "type": "timeseries",
-      "title": "Document Processing Failures",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "title": "Backend CPU (%)",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 5
+      },
       "targets": [
         {
-          "expr": "sum by (document_type, reason) (increase(jansaarthi_document_processing_failures_total[15m]))",
-          "legendFormat": "{{document_type}}: {{reason}}"
+          "expr": "100 * rate(process_cpu_seconds_total[1m])",
+          "legendFormat": "Process CPU"
         }
       ]
     },
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Eligibility Assessments by Scheme & Status",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "title": "Backend memory (MiB)",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
       "targets": [
         {
-          "expr": "sum by (scheme_id, status) (increase(jansaarthi_eligibility_assessments_total[1h]))",
-          "legendFormat": "{{scheme_id}} [{{status}}]"
+          "expr": "process_resident_memory_bytes / 1024 / 1024",
+          "legendFormat": "Resident memory"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "AI / RAG request rate and AI-service latency",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "targets": [
+        {
+          "expr": "sum by (category, provider, status) (rate(jansaarthi_ai_requests_total[5m]))",
+          "legendFormat": "{{category}} {{provider}} {{status}} req/s"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, operation) (rate(jansaarthi_ai_service_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "AI p95 {{operation}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Gemini token usage per minute",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 21
+      },
+      "targets": [
+        {
+          "expr": "sum by (category) (rate(jansaarthi_gemini_input_tokens_total[5m])) * 60",
+          "legendFormat": "Input {{category}}"
+        },
+        {
+          "expr": "sum by (category) (rate(jansaarthi_gemini_output_tokens_total[5m])) * 60",
+          "legendFormat": "Output {{category}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Estimated Gemini API cost (USD / hour)",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 21
+      },
+      "targets": [
+        {
+          "expr": "sum by (model) (increase(jansaarthi_gemini_estimated_cost_usd_total[1h]))",
+          "legendFormat": "{{model}}"
         }
       ]
     }

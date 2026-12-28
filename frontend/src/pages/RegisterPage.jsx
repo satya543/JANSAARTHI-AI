@@ -9,6 +9,7 @@ import Navbar from '../components/Navbar';
 import FormField from '../components/FormField';
 import { useLanguage } from '../context/LanguageContext';
 import { authService } from '../services/domainServices';
+import { useAuth } from '../context/AuthContext';
 import { INDIAN_STATES_AND_UTS } from '../data/geography';
 import { PageTransition } from '../components/animations/MotionPrimitives';
 
@@ -44,6 +45,7 @@ function getPasswordStrength(pw = '') {
 
 export default function RegisterPage() {
   const { t } = useLanguage();
+  const { completeOtpAuth } = useAuth();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -77,25 +79,12 @@ export default function RegisterPage() {
         password: data.password,
       };
       const res = await authService.initiateRegister(payload);
-      if (res?.access_token) {
-        toast.success('Account created. You can now sign in.');
-        navigate('/login', { state: { email: data.email.trim() } });
-        return;
+      if (!res?.access_token || !res?.user) {
+        throw new Error('Registration did not return a signed-in session.');
       }
-      toast.success('6-digit verification code sent to your email!');
-      navigate('/verify-otp', {
-        state: {
-          email: data.email.trim(),
-          purpose: 'register',
-          password: data.password,
-          fullName: data.fullName.trim(),
-          phone: data.phone.trim(),
-          state: data.state,
-          preferredLanguage: data.preferredLanguage,
-          expiresIn: res?.expires_in || 300,
-          resendCooldown: res?.resend_cooldown || 45,
-        },
-      });
+      completeOtpAuth(res.access_token, res.user);
+      toast.success('Account created. Welcome to JANSAARTHI-AI.');
+      navigate('/dashboard', { replace: true });
     } catch (err) {
       const msg = err.message || 'Registration failed. Please check your details and try again.';
       setSubmitError(msg);

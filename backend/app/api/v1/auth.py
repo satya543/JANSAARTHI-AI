@@ -104,14 +104,8 @@ async def register_initiate(
     db: DbDep,
     settings: SettingsDep,
 ) -> dict:
-    if not settings.require_email_otp:
-        return await AuthService(db, settings).register_verified_user(payload)
-    ip = request.client.host if request.client else None
-    return await OTPService(db, settings).issue_otp(
-        email=str(payload.email),
-        purpose="register",
-        ip_address=ip,
-    )
+    # Signup does not depend on email delivery. Supabase Admin confirms the account.
+    return await AuthService(db, settings).register_verified_user(payload)
 
 
 @router.post(

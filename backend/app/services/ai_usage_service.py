@@ -12,6 +12,7 @@ from app.core.monitoring import (
     AI_REQUESTS_TOTAL,
     GEMINI_INPUT_TOKENS,
     GEMINI_OUTPUT_TOKENS,
+    GEMINI_ESTIMATED_COST_USD,
 )
 from app.repositories.base import BaseRepository
 from app.utils.time import utcnow
@@ -73,6 +74,9 @@ class AIUsageService(BaseRepository):
         if provider == "gemini" and success:
             GEMINI_INPUT_TOKENS.labels(model=model, category=category).inc(max(0, input_tokens))
             GEMINI_OUTPUT_TOKENS.labels(model=model, category=category).inc(max(0, output_tokens))
+            estimated_cost, _ = self.estimate_cost_usd(model, input_tokens, output_tokens)
+            if estimated_cost is not None:
+                GEMINI_ESTIMATED_COST_USD.labels(model=model, category=category).inc(estimated_cost)
         if not success:
             AI_REQUEST_FAILURES_TOTAL.labels(
                 provider=provider,

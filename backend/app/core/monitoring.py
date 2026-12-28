@@ -94,6 +94,11 @@ GEMINI_OUTPUT_TOKENS = Counter(
     "Total Gemini output tokens generated",
     ["model", "category"],
 )
+GEMINI_ESTIMATED_COST_USD = Counter(
+    "jansaarthi_gemini_estimated_cost_usd_total",
+    "Estimated Gemini API cost in USD using configured per-model pricing",
+    ["model", "category"],
+)
 AI_REQUEST_FAILURES_TOTAL = Counter(
     "jansaarthi_ai_request_failures_total",
     "Total AI provider request failures",

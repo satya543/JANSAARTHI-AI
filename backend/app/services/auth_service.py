@@ -117,7 +117,7 @@ class AuthService:
         return self._token_response(result.access_token, result.expires_in, profile)
 
     async def register_verified_user(self, payload: RegisterRequest) -> dict[str, Any]:
-        """Register & confirm a citizen account via Admin API ONLY after OTP verification."""
+        """Register and confirm a citizen account without email delivery."""
         email = str(payload.email).strip().lower()
         metadata = {"full_name": payload.full_name.strip(), "phone": payload.phone}
         if hasattr(self.auth, "create_and_confirm_user_via_admin"):

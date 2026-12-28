@@ -13,8 +13,8 @@ scrape_configs:
     metrics_path: "/metrics"
     scrape_interval: 15s
     static_configs:
-      # Replace with production/staging FastAPI service host:port once deployed.
-      - targets: ["localhost:8000"]
+      # Local backend service from docker-compose.monitoring.yml.
+      - targets: ["backend:8000"]
         labels:
           service: "jansaarthi-ai"
           environment: "local-dev"
