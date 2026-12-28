@@ -135,7 +135,7 @@ class Settings(BaseSettings):
     default_rate_limit_requests: int = Field(default=120, ge=1)
     default_rate_limit_window_seconds: int = Field(default=60, ge=1)
 
-    # Email & 6-Digit OTP Verification
+    # Password recovery email codes (not used for login or registration)
     otp_email_provider: Literal["smtp", "resend"] = "smtp"
     email_name: str | None = Field(
         default=None,
@@ -153,7 +153,6 @@ class Settings(BaseSettings):
     otp_max_attempts: int = Field(default=5, ge=1, le=10)
     otp_resend_cooldown_seconds: int = Field(default=45, ge=10, le=300)
     otp_hmac_secret: str | None = None
-    require_email_otp: bool = True
     support_contact_email: str = "support@jansaarthi.in"
 
     # Admin RBAC (server-side verified; never trust client role)

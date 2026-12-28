@@ -67,7 +67,7 @@ class OTPChallengeResponse(APIModel):
 
 class OTPSendRequest(RequestModel):
     email: EmailStr
-    purpose: str = Field(default="login", pattern="^(register|login|reset)$")
+    purpose: str = Field(default="reset", pattern="^reset$")
 
     @field_validator("email")
     @classmethod
@@ -78,12 +78,7 @@ class OTPSendRequest(RequestModel):
 class OTPVerifyRequest(RequestModel):
     email: EmailStr
     otp_code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
-    purpose: str = Field(default="login", pattern="^(register|login|reset)$")
-    password: str | None = Field(default=None, min_length=1, max_length=128)
-    full_name: str | None = Field(default=None, min_length=2, max_length=100)
-    phone: str | None = Field(default=None, pattern=PHONE_PATTERN)
-    state: str | None = Field(default=None, max_length=80)
-    preferred_language: str | None = Field(default=None, pattern="^(en|hi|te)$")
+    purpose: str = Field(default="reset", pattern="^reset$")
 
     @field_validator("email")
     @classmethod

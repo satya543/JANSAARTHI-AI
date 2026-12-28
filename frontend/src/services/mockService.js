@@ -28,11 +28,11 @@ export const mockService = {
     await delay(400);
     userStore = {
       ...userStore,
-      fullName: payload.fullName,
+      fullName: payload.fullName || payload.full_name,
       email: payload.email,
       phone: payload.phone,
       state: payload.state || 'Andhra Pradesh',
-      preferredLanguage: payload.preferredLanguage || 'en',
+      preferredLanguage: payload.preferredLanguage || payload.preferred_language || 'en',
     };
     return {
       token: 'mock-jwt-jansaarthi-24501A0580',

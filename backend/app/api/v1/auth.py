@@ -46,7 +46,7 @@ async def register(
     settings: SettingsDep,
     auth_adapter: AuthAdapterDep,
 ) -> dict:
-    return await AuthService(db, settings, auth_adapter).register(payload)
+    return await AuthService(db, settings, auth_adapter).register_verified_user(payload)
 
 
 @router.post(
@@ -93,43 +93,35 @@ async def me(current_user: CurrentUser) -> dict:
 
 @router.post(
     "/register/initiate",
-    response_model=OTPChallengeResponse | TokenResponse,
-    status_code=status.HTTP_202_ACCEPTED,
-    summary="Validate registration and send 6-digit verification OTP",
+    response_model=TokenResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Register and sign in without email OTP",
     dependencies=[Depends(auth_rate_limit)],
 )
 async def register_initiate(
-    request: Request,
     payload: RegisterRequest,
     db: DbDep,
     settings: SettingsDep,
+    auth_adapter: AuthAdapterDep,
 ) -> dict:
-    # Signup does not depend on email delivery. Supabase Admin confirms the account.
-    return await AuthService(db, settings).register_verified_user(payload)
+    # Keep the old route as a direct-session alias for existing clients.
+    return await AuthService(db, settings, auth_adapter).register_verified_user(payload)
 
 
 @router.post(
     "/login/initiate",
-    response_model=OTPChallengeResponse,
-    status_code=status.HTTP_202_ACCEPTED,
-    summary="Verify credentials and send 6-digit login OTP",
+    response_model=TokenResponse,
+    summary="Sign in with email and password without email OTP",
     dependencies=[Depends(auth_rate_limit)],
 )
 async def login_initiate(
-    request: Request,
     payload: LoginRequest,
     db: DbDep,
     settings: SettingsDep,
     auth_adapter: AuthAdapterDep,
 ) -> dict:
-    auth_result = await auth_adapter.sign_in(str(payload.email), payload.password)
-    ip = request.client.host if request.client else None
-    return await OTPService(db, settings).issue_otp(
-        email=str(payload.email),
-        purpose="login",
-        user_id=auth_result.user_id,
-        ip_address=ip,
-    )
+    # Keep the old route as a direct-session alias for existing clients.
+    return await AuthService(db, settings, auth_adapter).login(payload)
 
 
 @router.post(
@@ -183,38 +175,18 @@ async def verify_otp(
     payload: OTPVerifyRequest,
     db: DbDep,
     settings: SettingsDep,
-    auth_adapter: AuthAdapterDep,
 ) -> dict:
     otp_service = OTPService(db, settings)
     verified = await otp_service.verify_otp(
         email=str(payload.email),
-        purpose=payload.purpose,
+        purpose="reset",
         otp_code=payload.otp_code,
     )
-    response: dict = {
+    return {
         "verified": True,
         "email": verified["email"],
-        "purpose": payload.purpose,
+        "purpose": "reset",
     }
-    auth_service = AuthService(db, settings, auth_adapter)
-    if payload.purpose == "register" and payload.password and payload.full_name:
-        token_data = await auth_service.register_verified_user(
-            RegisterRequest(
-                email=payload.email,
-                password=payload.password,
-                full_name=payload.full_name,
-                phone=payload.phone,
-                state=payload.state,
-                preferred_language=payload.preferred_language,
-            )
-        )
-        response.update(token_data)
-    elif payload.purpose == "login" and payload.password:
-        token_data = await auth_service.login(
-            LoginRequest(email=payload.email, password=payload.password)
-        )
-        response.update(token_data)
-    return response
 
 
 @router.post(

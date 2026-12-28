@@ -30,15 +30,15 @@ const MARQUEE_FEATURES = [
   { icon: FileSpreadsheet, label: 'Smart Form Field Mapping', badge: 'Zero Guesswork' },
   { icon: Mic, label: 'Multilingual Voice Assistant', badge: 'Speech + TTS' },
   { icon: Lock, label: 'Private RLS Document Vault', badge: 'Encrypted Storage' },
-  { icon: ShieldCheck, label: 'Mandatory 6-Digit Email OTP', badge: 'Zero-Trust Auth' },
+  { icon: ShieldCheck, label: 'Password-Protected Accounts', badge: 'Supabase Auth' },
   { icon: Bot, label: 'Hybrid RAG with Citations', badge: 'Source Grounded' },
 ];
 
 const HOW_IT_WORKS_STEPS = [
   {
     step: '01',
-    title: 'Verify Identity via 6-Digit Email OTP',
-    desc: 'Register and sign in with Supabase Auth + mandatory six-digit email verification.',
+    title: 'Create a Secure Citizen Account',
+    desc: 'Register and sign in securely with your email and password through Supabase Auth.',
     accent: 'bg-[#245B9B]/15 text-[#245B9B]',
   },
   {
@@ -96,8 +96,8 @@ const FAQS = [
     a: 'English, Hindi (हिन्दी), and Telugu (తెలుగు) are supported across the UI, OCR extraction, hybrid RAG retrieval, and voice assistant.',
   },
   {
-    q: 'Why is 6-digit Email OTP verification required on every sign-in?',
-    a: 'Mandatory Email OTP ensures every citizen vault session is verified by the email owner, paired with single-use hashed OTPs and strict rate limiting.',
+    q: 'How do I sign in to my citizen account?',
+    a: 'Use the email address and password connected to your Supabase account. Login and registration do not require an email OTP.',
   },
 ];
 
@@ -162,7 +162,7 @@ export default function LandingPage() {
                         to="/register"
                         className="inline-flex items-center gap-2 rounded-full bg-[#A9DCC7] px-7 py-3.5 text-sm font-bold text-[#10243A] hover:bg-white transition-colors shadow-lg"
                       >
-                        <span>Register with Email OTP</span>
+                        <span>Create a Citizen Account</span>
                         <ArrowRight className="h-4 w-4" />
                       </Link>
                       <Link
@@ -185,8 +185,8 @@ export default function LandingPage() {
                     <p className="text-xs text-[#A9DCC7]">Languages (EN/HI/TE)</p>
                   </div>
                   <div>
-                    <p className="font-display text-2xl font-bold text-white">6-Digit</p>
-                    <p className="text-xs text-[#A9DCC7]">Mandatory Email OTP</p>
+                    <p className="font-display text-2xl font-bold text-white">Secure</p>
+                    <p className="text-xs text-[#A9DCC7]">Password Sign In</p>
                   </div>
                 </div>
               </motion.div>
@@ -497,8 +497,7 @@ export default function LandingPage() {
               Ready to Unlock Your Eligible Government Benefits?
             </h2>
             <p className="mx-auto max-w-2xl text-sm text-[#D7E6F5]">
-              Create your private citizen vault with 6-digit Email OTP verification and start exploring
-              schemes in English, Hindi, or Telugu.
+              Create your private citizen account and start exploring schemes in English, Hindi, or Telugu.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
               <Link

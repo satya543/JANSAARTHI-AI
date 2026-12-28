@@ -20,7 +20,7 @@ export default function VerifyOtpPage() {
   const { completeOtpAuth } = useAuth();
   const state = location.state || {};
   const email = state.email || '';
-  const purpose = state.purpose || 'login';
+  const purpose = 'reset';
 
   const [digits, setDigits] = useState(['', '', '', '', '', '']);
   const [secondsLeft, setSecondsLeft] = useState(state.expiresIn || 300);
@@ -97,18 +97,13 @@ export default function VerifyOtpPage() {
       const res = await authService.verifyOtp({
         email: email || 'citizen@example.in',
         otp_code: code,
-        purpose,
-        password: state.password,
-        full_name: state.fullName,
-        phone: state.phone,
-        state: state.state,
-        preferred_language: state.preferredLanguage,
+        purpose: 'reset',
       });
       setVerified(true);
       if (res.access_token && res.user) {
         completeOtpAuth(res.access_token, res.user);
       }
-      toast.success('Email verified securely!');
+      toast.success('Recovery code verified.');
       setTimeout(() => navigate(state.redirectTo || '/dashboard'), 900);
     } catch (err) {
       setErrorMsg(err?.message || 'Invalid or expired 6-digit code. Please check and try again.');
@@ -153,9 +148,9 @@ export default function VerifyOtpPage() {
             </span>
           </div>
 
-          <h1 className="mt-5 font-display text-3xl text-[#10243A]">Verify Your Email</h1>
+          <h1 className="mt-5 font-display text-3xl text-[#10243A]">Verify Password Recovery</h1>
           <p className="mt-2 text-sm text-[#607184]">
-            Enter the 6-digit single-use verification code sent to{' '}
+            Enter the 6-digit single-use recovery code sent to{' '}
             <strong className="text-[#10243A]">{email ? maskEmail(email) : 'your registered email'}</strong>.
           </p>
 

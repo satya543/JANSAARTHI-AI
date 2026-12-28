@@ -152,7 +152,7 @@ export function EditorialPublicInfraIllustration() {
 
       {/* Bottom: Private Document Vault Strip */}
       <rect x="56" y="286" width="448" height="94" rx="16" fill="#F5F9FC" />
-      <text x="76" y="314" fill="#10243A" fontSize="12" fontWeight="700">PRIVATE CITIZEN VAULT &amp; 6-DIGIT OTP SECURITY</text>
+      <text x="76" y="314" fill="#10243A" fontSize="12" fontWeight="700">PRIVATE CITIZEN VAULT &amp; SECURE SIGN IN</text>
       <text x="76" y="336" fill="#607184" fontSize="11">
         Row Level Security • Encrypted Storage • Tesseract OCR (EN / HI / TE)
       </text>

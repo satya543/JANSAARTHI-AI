@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import { ArrowRight, Eye, EyeOff, Lock, ShieldCheck, AlertCircle } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import FormField from '../components/FormField';
-import { authService } from '../services/domainServices';
+import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { PageTransition } from '../components/animations/MotionPrimitives';
 import { HeroCivicIllustration } from '../components/CivicIllustrations';
@@ -20,6 +20,7 @@ const loginSchema = z.object({
 
 export default function LoginPage() {
   const { t } = useLanguage();
+  const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname || '/dashboard';
@@ -48,22 +49,12 @@ export default function LoginPage() {
     setAuthError(null);
     const cleanEmail = data.email.trim();
     try {
-      const challenge = await authService.initiateLogin({
+      await login({
         email: cleanEmail,
         password: data.password,
       });
-      toast.success('6-digit verification code sent to your email.');
-      navigate('/verify-otp', {
-        replace: true,
-        state: {
-          email: cleanEmail,
-          password: data.password,
-          purpose: 'login',
-          expiresIn: challenge?.expires_in || 300,
-          resendCooldown: Math.max(60, challenge?.resend_cooldown || 60),
-          redirectTo: from,
-        },
-      });
+      toast.success('Signed in successfully.');
+      navigate(from, { replace: true });
     } catch (err) {
       const msg = err.message || 'Invalid email or password.';
       setAuthError({ message: msg, code: err.errorCode });
@@ -86,7 +77,7 @@ export default function LoginPage() {
               One Private Vault.
             </h2>
             <p className="max-w-md text-sm leading-relaxed text-[#E8F1FA]/85">
-              Sign in with your verified citizen account to access 10,494+ indexed welfare schemes,
+              Sign in with your email and password to access 10,494+ indexed welfare schemes,
               multilingual AI assistance, and secure document storage.
             </p>
           </div>
@@ -118,11 +109,6 @@ export default function LoginPage() {
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-red-600" />
                 <div className="space-y-1">
                   <p className="font-semibold">{authError.message}</p>
-                  {authError.code === 'email_not_verified' && (
-                    <Link to="/verify-otp" className="underline font-bold text-[#10243A]">
-                      Verify your email with a 6-digit OTP →
-                    </Link>
-                  )}
                 </div>
               </div>
             )}

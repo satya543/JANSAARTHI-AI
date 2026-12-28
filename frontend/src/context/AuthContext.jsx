@@ -115,6 +115,8 @@ export function AuthProvider({ children }) {
       password: payload.password,
       full_name: payload.full_name || payload.fullName,
       phone: payload.phone,
+      state: payload.state,
+      preferred_language: payload.preferred_language || payload.preferredLanguage,
     };
     const res = await authService.register(normalized);
     const { accessToken, userObj } = extractSession(res);

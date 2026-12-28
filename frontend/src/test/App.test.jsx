@@ -44,9 +44,9 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
     expect(screen.getByText(/ప్రభుత్వ సేవలు\./i)).toBeInTheDocument();
   });
 
-  it('renders 6-digit OTP verification page and Admin login page', () => {
+  it('renders the password recovery code page and Admin login page', () => {
     renderWithProviders(['/verify-otp']);
-    expect(screen.getByRole('heading', { name: /Verify Your Email/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Verify Password Recovery/i })).toBeInTheDocument();
     expect(screen.getByLabelText('OTP digit 1')).toBeInTheDocument();
     expect(screen.getByLabelText('OTP digit 6')).toBeInTheDocument();
 
@@ -64,7 +64,7 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
     expect(screen.getByRole('heading', { name: /Citizen Sign In/i })).toBeInTheDocument();
   });
 
-  it('validates login form and signs in citizen to dashboard via 6-digit OTP', async () => {
+  it('validates login form and signs in directly with email and password', async () => {
     renderWithProviders(['/login']);
     const emailInput = screen.getByPlaceholderText('citizen@example.in');
     fireEvent.change(emailInput, { target: { value: 'invalid-email' } });
@@ -78,24 +78,7 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
     fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'password123' } });
     fireEvent.click(screen.getByRole('button', { name: /Sign In/i }));
 
-    // OTP initiation navigates to the verification page
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /Verify Your Email/i })).toBeInTheDocument();
-    });
-
-    // Enter all 6 OTP digits
-    for (let i = 0; i < 6; i += 1) {
-      fireEvent.change(screen.getByLabelText(`OTP digit ${i + 1}`), { target: { value: '1' } });
-    }
-
-    fireEvent.click(screen.getByRole('button', { name: /Verify & Continue/i }));
-
-    // OTP verification completes and shows verified state
-    await waitFor(() => {
-      expect(screen.getByText(/Verified!/i)).toBeInTheDocument();
-    });
-
-    // VerifyOtpPage auto-navigates to /dashboard after verification; confirm welcome heading
+    // A valid mock session opens the dashboard without an email OTP step.
     await waitFor(
       () => {
         expect(screen.getByText(/Citizen Service Hub/i)).toBeInTheDocument();

@@ -9,7 +9,7 @@ Millions of eligible Indian citizens miss out on welfare schemes and scholarship
 - Indexing **10,494** verified government schemes (Urbanmorph repository) with Jina AI `jina-embeddings-v3` (`halfvec(1024)`) + PostgreSQL full-text search.
 - Providing deterministic rule-based eligibility evaluation (never fabricated by an LLM).
 - Isolating citizen documents in private Supabase Storage with Row Level Security (RLS) and page-level OCR provenance.
-- Enforcing 6-digit Email OTP verification, 5-attempts/60s brute-force rate limiting, and RBAC-protected Admin Monitoring.
+- Enforcing password-based Supabase Auth, 5-attempts/60s brute-force rate limiting, and RBAC-protected Admin Monitoring.
 
 ---
 
@@ -82,7 +82,7 @@ JANSAARTHI-AI/
 Copy `.env.example` to `backend/.env` (never commit `.env` files or secrets):
 - **Supabase:** `SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `DATABASE_URL`
 - **AI:** `JINA_EMBEDDINGS_API_KEY`, `GEMINI_CHAT_API_KEY`, `GROQ_API_KEY`
-- **Email OTP:** `EMAIL_NAME`, `EMAIL_PASSWORD`
+- **Password recovery email:** `EMAIL_NAME`, `EMAIL_PASSWORD` (used only for recovery codes; login and registration do not send OTPs)
 - **Monitoring:** `GRAFANA_CLOUD_STACK_URL`, `GRAFANA_PROM_REMOTE_WRITE_URL`, `GRAFANA_PROM_USERNAME`, `GRAFANA_CLOUD_TOKEN`
 
 ### Database Migrations
@@ -119,9 +119,9 @@ docker compose -f docker/ocr-compose.yml up -d --build
 
 ## 6. Core Features & Architecture Highlights
 
-### Authentication, 6-Digit Email OTP & Rate Limiting
-- **Endpoints:** `/api/v1/auth/register/initiate`, `/api/v1/auth/login/initiate`, `/api/v1/auth/otp/verify`, `/api/v1/auth/otp/resend`, `/api/v1/auth/forgot-password`, `/api/v1/auth/reset-password`.
-- **OTP Security:** Cryptographically secure 6-digit codes, HMAC-SHA256 hashed at rest, 5-minute TTL, single-use consumption, max 5 verification attempts, 45s resend cooldown, old OTP invalidation, and anti-enumeration messaging.
+### Authentication & Rate Limiting
+- **Endpoints:** `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/auth/logout`, `/api/v1/auth/me`, `/api/v1/auth/forgot-password`, `/api/v1/auth/reset-password`. Login and registration use email plus password without email OTP; one-time recovery codes remain limited to password reset.
+- **Password recovery:** Cryptographically secure 6-digit recovery codes, HMAC-SHA256 hashed at rest, 5-minute TTL, single-use consumption, max 5 verification attempts, 45s resend cooldown, old-code invalidation, and anti-enumeration messaging.
 - **Rate Limiting:** **5 attempts per 60 seconds** per-IP and per-account email hash via atomic PostgreSQL RPC (`check_rate_limit`) with HTTP `429` + `Retry-After`.
 
 ### Advanced Multilingual RAG (`ai-engine/jansaarthi_ai/`)

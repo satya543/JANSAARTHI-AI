@@ -1,4 +1,4 @@
-"""Tests for 6-digit Email OTP verification and 5/60s authentication rate limiting."""
+"""Tests for password-only login/registration and password-recovery OTP limiting."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def _make_otp_app(
     return app, db, settings
 
 
-async def test_otp_register_and_login_flow_and_replay_protection(monkeypatch):
+async def test_register_and_login_without_email_otp(monkeypatch):
     sent_codes: list[str] = []
 
     async def fake_send(self, to_email: str, otp_code: str, purpose: str, expires_minutes: int) -> None:
@@ -69,84 +69,51 @@ async def test_otp_register_and_login_flow_and_replay_protection(monkeypatch):
     monkeypatch.setattr("app.services.otp_service.SMTPEmailSender.send_otp_email", fake_send)
 
     app, db, settings = _make_otp_app()
-    # Trigger SMTP path with non-secret test config
     settings.email_name = "test@jansaarthi.in"
     settings.email_password = "app-password-placeholder"
 
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
-        # 1. Initiate registration
         r1 = await client.post(
-            "/api/v1/auth/register/initiate",
+            "/api/v1/auth/register",
             json={
                 "email": "citizen.otp@example.com",
                 "password": DEFAULT_PASSWORD,
                 "full_name": "Citizen OTP",
             },
         )
-        assert r1.status_code == 202, r1.text
-        assert r1.json()["otp_required"] is True
-        assert len(sent_codes) == 1
-        otp_code = sent_codes[0]
-        assert len(otp_code) == 6 and otp_code.isdigit()
-        assert otp_code not in r1.text
+        assert r1.status_code == 201, r1.text
+        assert r1.json()["access_token"]
 
-        # Ensure DB stores only hash, never plaintext OTP
-        stored = await db["auth_otps"].find_one({"email": "citizen.otp@example.com"})
-        assert stored is not None
-        assert stored["otp_hash"] != otp_code
-
-        # 2. Verify OTP and receive token
         r2 = await client.post(
-            "/api/v1/auth/otp/verify",
-            json={
-                "email": "citizen.otp@example.com",
-                "otp_code": otp_code,
-                "purpose": "register",
-                "password": DEFAULT_PASSWORD,
-                "full_name": "Citizen OTP",
-            },
-        )
-        assert r2.status_code == 200, r2.text
-        assert r2.json()["verified"] is True
-        assert r2.json()["access_token"]
-
-        # 3. Replay same OTP must fail
-        r3 = await client.post(
-            "/api/v1/auth/otp/verify",
-            json={
-                "email": "citizen.otp@example.com",
-                "otp_code": otp_code,
-                "purpose": "register",
-            },
-        )
-        assert r3.status_code == 401
-
-        # 4. Login initiate -> OTP -> verify
-        r4 = await client.post(
-            "/api/v1/auth/login/initiate",
+            "/api/v1/auth/login",
             json={"email": "citizen.otp@example.com", "password": DEFAULT_PASSWORD},
         )
-        assert r4.status_code == 202
-        assert "access_token" not in r4.json()
-        login_code = sent_codes[-1]
+        assert r2.status_code == 200, r2.text
+        assert r2.json()["access_token"]
 
-        r5 = await client.post(
+        # Email OTP endpoints reject login and registration purposes.
+        r3 = await client.post(
+            "/api/v1/auth/otp/send",
+            json={"email": "citizen.otp@example.com", "purpose": "login"},
+        )
+        assert r3.status_code == 422
+        r4 = await client.post(
             "/api/v1/auth/otp/verify",
             json={
                 "email": "citizen.otp@example.com",
-                "otp_code": login_code,
-                "purpose": "login",
-                "password": DEFAULT_PASSWORD,
+                "otp_code": "123456",
+                "purpose": "register",
             },
         )
-        assert r5.status_code == 200
-        assert r5.json()["access_token"]
+        assert r4.status_code == 422
+        assert sent_codes == []
+        assert await db["auth_otps"].find_one({"email": "citizen.otp@example.com"}) is None
 
 
 async def test_otp_expiry_invalid_attempts_and_resend_invalidation():
     app, db, settings = _make_otp_app()
     svc = OTPService(db, settings)
-    await svc.issue_otp(email="exp@example.com", purpose="login")
+    await svc.issue_otp(email="exp@example.com", purpose="reset")
 
     # Force expiry
     rec = await db["auth_otps"].find_one({"email": "exp@example.com"})
@@ -158,14 +125,14 @@ async def test_otp_expiry_invalid_attempts_and_resend_invalidation():
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         r_exp = await client.post(
             "/api/v1/auth/otp/verify",
-            json={"email": "exp@example.com", "otp_code": "123456", "purpose": "login"},
+            json={"email": "exp@example.com", "otp_code": "123456", "purpose": "reset"},
         )
         assert r_exp.status_code == 401
         assert r_exp.json()["error_code"] == "otp_expired"
 
         # Resend cooldown check
-        await client.post("/api/v1/auth/otp/send", json={"email": "cd@example.com", "purpose": "login"})
-        r_cd = await client.post("/api/v1/auth/otp/resend", json={"email": "cd@example.com", "purpose": "login"})
+        await client.post("/api/v1/auth/otp/send", json={"email": "cd@example.com", "purpose": "reset"})
+        r_cd = await client.post("/api/v1/auth/otp/resend", json={"email": "cd@example.com", "purpose": "reset"})
         assert r_cd.status_code == 429
 
         # Forgot password + Reset password without email enumeration
@@ -209,13 +176,13 @@ async def test_auth_rate_limiting_5_per_60s_and_multi_ip():
         for idx in range(5):
             r_rot = await client.post(
                 "/api/v1/auth/otp/send",
-                json={"email": "target@example.com", "purpose": "login"},
+                json={"email": "target@example.com", "purpose": "reset"},
                 headers={"X-Forwarded-For": f"198.51.100.{idx + 1}"},
             )
             assert r_rot.status_code != 429
         r_rot_6 = await client.post(
             "/api/v1/auth/otp/send",
-            json={"email": "target@example.com", "purpose": "login"},
+            json={"email": "target@example.com", "purpose": "reset"},
             headers={"X-Forwarded-For": "198.51.100.99"},
         )
         assert r_rot_6.status_code == 429
@@ -272,7 +239,7 @@ async def test_resend_email_sender_uses_https_api_and_sends_both_bodies(monkeypa
 
     monkeypatch.setattr("app.services.otp_service.httpx.AsyncClient", lambda **_kwargs: FakeClient())
     sender = ResendEmailSender(settings)
-    await sender.send_otp_email("citizen@example.com", "123456", "login", 5)
+    await sender.send_otp_email("citizen@example.com", "123456", "reset", 5)
 
     assert captured["url"] == "https://api.resend.com/emails"
     assert captured["headers"]["Authorization"] == "Bearer test-resend-key"
@@ -289,14 +256,14 @@ async def test_resend_email_sender_fails_fast_without_credentials():
     settings.otp_email_provider = "resend"
     service = OTPService(db, settings)
     with pytest.raises(AppError) as service_error:
-        await service.issue_otp(email="citizen@example.com", purpose="login")
+        await service.issue_otp(email="citizen@example.com", purpose="reset")
     assert service_error.value.status_code == 503
     assert service_error.value.error_code == "email_provider_not_configured"
 
     settings.app_env = "test"
     sender = ResendEmailSender(settings)
     with pytest.raises(AppError) as exc_info:
-        await sender.send_otp_email("citizen@example.com", "123456", "login", 5)
+        await sender.send_otp_email("citizen@example.com", "123456", "reset", 5)
 
     assert exc_info.value.status_code == 503
     assert exc_info.value.error_code == "email_provider_not_configured"

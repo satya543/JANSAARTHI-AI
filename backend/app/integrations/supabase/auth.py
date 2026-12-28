@@ -83,7 +83,7 @@ class SupabaseAuthAdapter:
             if "rate limit" in message or "too many" in message:
                 logger.warning("Supabase sign_up email rate limited")
                 raise UnauthorizedError(
-                    "Verification email service is temporarily rate limited. Please use 6-digit OTP verification or try again shortly.",
+                    "Supabase account creation is temporarily rate limited. Please try again shortly.",
                     "email_rate_limit",
                 ) from exc
             if "already" in message or "registered" in message or "409" in message:
@@ -101,7 +101,7 @@ class SupabaseAuthAdapter:
             )
         if not response.session:
             raise UnauthorizedError(
-                "Account created. Please verify your email address before signing in.",
+                "Account created, but Supabase did not return an active session. Please try signing in.",
                 "email_not_verified",
             )
         return SupabaseAuthResult(
@@ -125,7 +125,7 @@ class SupabaseAuthAdapter:
             logger.warning("Supabase sign_in failed (%s)", type(exc).__name__)
             if "email not confirmed" in msg or "not confirmed" in msg:
                 raise UnauthorizedError(
-                    "Please verify your email address before signing in.",
+                    "This account is not confirmed in Supabase. Contact support for help signing in.",
                     "email_not_verified",
                 ) from exc
             if "rate limit" in msg or "too many" in msg:
@@ -273,7 +273,7 @@ class SupabaseAuthAdapter:
         *,
         metadata: dict[str, Any] | None = None,
     ) -> SupabaseAuthResult:
-        """Create (or confirm existing unverified) user via Supabase Admin API after OTP verification."""
+        """Create or confirm a user through Supabase Admin and return a password session."""
         if not self.settings.supabase_url or not self.settings.supabase_service_role_key:
             raise UnauthorizedError("Supabase Auth is not configured", "auth_not_configured")
         admin_client = await acreate_client(

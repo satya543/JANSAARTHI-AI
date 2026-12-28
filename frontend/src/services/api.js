@@ -38,7 +38,7 @@ function classifyApiError(error) {
     if (code === 'invalid_otp') return 'Invalid verification code. Please check all 6 digits.';
     if (code === 'otp_max_attempts') return 'Maximum verification attempts exceeded. Please request a new code.';
     if (code === 'token_expired') return 'Your session has expired. Please sign in again.';
-    if (code === 'email_not_verified') return 'Email verification is required before signing in.';
+    if (code === 'email_not_verified') return 'This account has not been confirmed by Supabase. Contact support for help signing in.';
     return detail || 'Authentication required. Please sign in again.';
   }
   if (status === 403) return detail || 'Access denied. You do not have permission for this action.';

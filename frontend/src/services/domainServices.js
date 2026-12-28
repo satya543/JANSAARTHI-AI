@@ -6,14 +6,6 @@ export const authService = {
     USE_MOCK_API ? mockService.login(payload) : apiClient.post('/auth/login', payload),
   register: (payload) =>
     USE_MOCK_API ? mockService.register(payload) : apiClient.post('/auth/register', payload),
-  initiateRegister: (payload) =>
-    USE_MOCK_API
-      ? Promise.resolve({ otp_required: true, purpose: 'register', expires_in: 300, resend_cooldown: 45 })
-      : apiClient.post('/auth/register/initiate', payload),
-  initiateLogin: (payload) =>
-    USE_MOCK_API
-      ? Promise.resolve({ otp_required: true, purpose: 'login', expires_in: 300, resend_cooldown: 45 })
-      : apiClient.post('/auth/login/initiate', payload),
   verifyOtp: (payload) =>
     USE_MOCK_API
       ? mockService.login(payload).then((res) => ({ verified: true, access_token: res.token, user: res.user }))
