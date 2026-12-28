@@ -43,10 +43,14 @@
       },
       "targets": [
         {
-          "expr": "sum(increase(jansaarthi_http_requests_total[5m]))",
+          "expr": "round(sum(increase(jansaarthi_http_requests_total[5m])))",
           "legendFormat": "Requests"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {"unit": "none", "decimals": 0},
+        "overrides": []
+      }
     },
     {
       "id": 3,

@@ -256,7 +256,10 @@ class SupabaseTable:
         return self._query().select("*").apply(self._scope(query))
 
     async def count_documents(self, query: dict[str, Any], **kwargs: Any) -> int:
-        return await self._query().select("id", count="exact").apply(self._scope(query)).count()
+        # The activity table is keyed by user_id and intentionally has no id
+        # column. Select its real key for PostgREST's exact-count response.
+        count_column = "user_id" if self.name == "user_activity" else "id"
+        return await self._query().select(count_column, count="exact").apply(self._scope(query)).count()
 
     async def insert_one(self, document: dict[str, Any]) -> Any:
         doc = self._filter_columns(_prepare_document(document))
