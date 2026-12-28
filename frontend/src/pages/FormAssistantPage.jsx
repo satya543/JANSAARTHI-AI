@@ -160,6 +160,11 @@ export default function FormAssistantPage() {
                 )}
               </div>
             )}
+            {draft.analysis_notice && (
+              <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950" role="status">
+                {draft.analysis_notice}
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#10243A]/10 pb-4">
               <div>
                 <h2 className="font-display text-2xl text-[#10243A]">{draft.form_name}</h2>

@@ -428,6 +428,11 @@ class RAGPipeline:
                     evidence_snippet=safe_text[:280],
                     score=round(item.combined_score, 4),
                     source_url=item.match.metadata.get("source_url"),
+                    scheme_url=(
+                        f"/schemes/{item.match.metadata.get('slug') or item.match.metadata.get('scheme_id') or item.match.parent_id}"
+                        if item.match.entity_type == "scheme"
+                        else None
+                    ),
                     notification_number=item.match.metadata.get("notification_number"),
                 )
             )

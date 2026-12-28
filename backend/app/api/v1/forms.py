@@ -624,10 +624,25 @@ async def extract_and_map_form(
         ]
     identified.extend(unmatched_dynamic)
     if not identified:
-        raise BadRequestError(
-            "No form fields were recognized. Upload a clearer form or provide its field labels.",
-            "form_fields_not_found",
-        )
+        # If the provider and OCR cannot read the uploaded form, offer only values
+        # already present in this user's vault. The client must review them; do not
+        # imply that the uploaded form itself was successfully analyzed.
+        vault_norms: set[str] = set()
+        for doc in docs:
+            ext = doc.get("extracted_data") if isinstance(doc.get("extracted_data"), dict) else {}
+            ai_ext = doc.get("ai_metadata", {}).get("extracted_data", {}) if isinstance(doc.get("ai_metadata"), dict) else {}
+            for key, value in {**ai_ext, **ext}.items():
+                if isinstance(key, str) and value not in (None, "", [], {}):
+                    vault_norms.add(_normalize_field_label(key))
+        for definition in _FIELD_DEFINITIONS:
+            candidates = (definition["field_key"].replace("_", " "), definition["label"], *definition.get("vault_keys", ()), *_FORM_FIELD_ALIASES.get(definition["field_key"], ()))
+            if any(_normalize_field_label(str(candidate)) in vault_norms for candidate in candidates):
+                identified.append(definition)
+        if not identified:
+            raise BadRequestError(
+                "No form fields were recognized. Upload a clearer form or provide its field labels.",
+                "form_fields_not_found",
+            )
 
     mapped_fields: list[dict[str, Any]] = []
     missing_fields: list[dict[str, Any]] = []
@@ -758,6 +773,11 @@ async def extract_and_map_form(
         }
     )
     saved["form_structure"] = form_structure
+    if not raw_text:
+        saved["analysis_notice"] = (
+            "The uploaded form could not be read. This draft contains only matching values from your Document Vault; "
+            "verify the form labels and every value before use."
+        )
     return saved
 
 

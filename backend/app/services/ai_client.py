@@ -380,6 +380,7 @@ class HybridAIService(HttpAIService):
                 "evidence_snippet": c.evidence_snippet,
                 "score": c.score,
                 "source_url": c.source_url,
+                "scheme_url": c.scheme_url,
             }
             for c in (rag_res.citations or [])
         ]

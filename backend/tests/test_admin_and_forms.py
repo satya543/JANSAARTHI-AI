@@ -123,6 +123,35 @@ def test_form_assistant_matches_multilingual_labels_to_vault_fields():
     assert _match_field_definition("Father Name")["field_key"] == "father_or_spouse_name"
 
 
+async def test_form_assistant_uses_vault_values_when_form_text_is_unreadable(client, db, monkeypatch):
+    from app.api.v1 import forms
+
+    user = await register_user(client, email="formfallback@example.com")
+
+    async def no_form_text(*_args, **_kwargs):
+        return ""
+
+    monkeypatch.setattr(forms, "_extract_text_from_upload", no_form_text)
+
+    await db["documents"].insert_one({
+        "id": "33333333-3333-3333-3333-333333333333",
+        "user_id": user["user"]["id"],
+        "file_name": "identity.pdf",
+        "document_type": "aadhaar",
+        "extracted_data": {"full_name": "Synthetic Applicant", "address": "Synthetic address"},
+    })
+    response = await client.post(
+        "/api/v1/forms/extract",
+        headers=auth_headers(user["access_token"]),
+        data={"form_name": "Application"},
+        files={"file": ("form.pdf", b"synthetic", "application/pdf")},
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["draft_payload"]["full_name"] == "Synthetic Applicant"
+    assert "could not be read" in body["analysis_notice"]
+
+
 async def test_form_assistant_maps_sensitive_vault_fields_with_aadhaar_masking(client, db):
     user = await register_user(client, email="formvault@example.com")
     headers = auth_headers(user["access_token"])
@@ -178,3 +207,17 @@ def test_gemini_document_service_retries_transient_503(monkeypatch):
 
     assert service._generate_json("test") == {"ok": True}
     assert service._client.models.attempts == 2
+
+
+def test_gemini_aadhaar_fields_are_normalized_for_vault_mapping():
+    from app.services.gemini_document_service import _canonical_document_fields
+
+    fields = _canonical_document_fields(
+        "aadhaar",
+        {"Name": "Synthetic Applicant", "Aadhaar Number": "0000 1111 2222", "Address": "Synthetic address", "DOB": "01/01/2000", "Gender": "Female"},
+    )
+    assert fields["full_name"] == "Synthetic Applicant"
+    assert fields["aadhaar_number"] == "0000 1111 2222"
+    assert fields["address"] == "Synthetic address"
+    assert fields["date_of_birth"] == "01/01/2000"
+    assert fields["gender"] == "Female"

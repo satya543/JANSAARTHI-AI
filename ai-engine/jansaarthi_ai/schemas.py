@@ -160,6 +160,7 @@ class Citation(BaseModel):
     evidence_snippet: str
     score: float = Field(ge=0.0, le=1.0)
     source_url: str | None = None
+    scheme_url: str | None = None
     notification_number: str | None = None
 
 

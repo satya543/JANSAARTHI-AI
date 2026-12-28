@@ -17,6 +17,35 @@ logger = logging.getLogger(__name__)
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
+def _canonical_document_fields(document_type: str, fields: dict[str, Any]) -> dict[str, Any]:
+    """Normalize common Gemini label variants so vault matching is deterministic."""
+    aliases = {
+        "full_name": {"name", "fullname", "applicantname", "holdername", "नाम", "पूरानाम"},
+        "aadhaar_number": {"aadhaarnumber", "aadharnumber", "uidnumber", "आधारसंख्या", "आधारनंबर"},
+        "address": {"address", "aadhaaraddress", "residentialaddress", "permanentaddress", "पता", "स्थायीपता"},
+        "date_of_birth": {"dateofbirth", "dob", "birthdate", "जन्मतिथि", "जन्मतिथि"},
+        "gender": {"gender", "sex", "लिंग"},
+        "pan_number": {"pannumber", "panno", "permanentaccountnumber", "पैननंबर"},
+    }
+
+    def norm(value: Any) -> str:
+        return "".join(str(value).casefold().split()).replace("_", "").replace("-", "")
+
+    normalized_aliases = {key: {norm(alias) for alias in values | {key}} for key, values in aliases.items()}
+    result = dict(fields)
+    for raw_key, value in fields.items():
+        key = norm(raw_key)
+        for canonical, candidates in normalized_aliases.items():
+            if key in candidates and value not in (None, ""):
+                result[canonical] = value
+                break
+    if document_type == "aadhaar":
+        result.pop("pan_number", None)
+    elif document_type == "pan":
+        result.pop("aadhaar_number", None)
+    return result
+
+
 class GeminiDocumentService:
     """Extract grounded fields without exposing document bytes or the API key to the browser."""
 
@@ -109,11 +138,13 @@ Use null/omit a field if unreadable or absent. Do not return unrelated text, gue
         if not isinstance(extracted, dict):
             extracted = {}
         safe_data = {str(k)[:80]: v for k, v in extracted.items() if isinstance(v, (str, int, float, bool)) and str(v).strip()}
+        document_type = str(result.get("document_type") or "other")[:40].lower()
+        safe_data = _canonical_document_fields(document_type, safe_data)
         terms = result.get("important_terms")
         if isinstance(terms, list):
             safe_data["Important Terms"] = [str(x)[:120] for x in terms[:20] if str(x).strip()]
         return {
-            "document_type": str(result.get("document_type") or "other")[:40],
+            "document_type": document_type,
             "extracted_data": safe_data,
             "summary": str(result.get("summary") or f"Gemini extracted {len(safe_data)} relevant field(s).")[:500],
             "confidence": 0.0,
