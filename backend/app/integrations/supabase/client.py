@@ -82,9 +82,16 @@ class SupabaseManager:
             self.last_error = type(exc).__name__
             SUPABASE_ERRORS.labels(operation="connect", table="schemes").inc()
             DATABASE_UP.set(0)
+            cause = exc.__cause__ or exc.__context__
+            status_code = getattr(exc, "status_code", None)
+            error_code = getattr(exc, "code", None)
             logger.warning(
-                "Supabase is unavailable (%s). Protected endpoints will return 503 until reachable.",
+                "Supabase startup ping failed (type=%s, status=%s, code=%s, cause=%s). "
+                "Protected endpoints will return 503 until reachable.",
                 type(exc).__name__,
+                status_code if isinstance(status_code, (int, str)) else "unknown",
+                error_code if isinstance(error_code, (int, str)) else "unknown",
+                type(cause).__name__ if cause else "none",
             )
         return self.connected
 
