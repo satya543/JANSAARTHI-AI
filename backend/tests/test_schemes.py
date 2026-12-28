@@ -125,5 +125,28 @@ async def test_compare_schemes(client, seeded_db):
 
 
 async def test_schemes_require_auth(client, seeded_db):
-    assert (await client.get("/api/v1/schemes/")).status_code == 401
-    assert (await client.get("/api/v1/schemes/compare?ids=a,b")).status_code == 401
+    # Public catalogue and detail endpoints back the public discovery pages.
+    listing = await client.get("/api/v1/schemes/")
+    assert listing.status_code == 200
+    assert listing.json()["total"] == 6
+    first = listing.json()["items"][0]
+    detail = await client.get(f"/api/v1/schemes/{first['slug']}")
+    assert detail.status_code == 200
+    assert detail.json()["id"] == first["id"]
+    compare = await client.get("/api/v1/schemes/compare?ids=pm-kisan,ayushman-bharat-pmjay")
+    assert compare.status_code == 200
+    sources = await client.get("/api/v1/schemes/pm-kisan/sources")
+    assert sources.status_code == 200
+
+
+def test_scheme_schema_maps_live_eligibility_rules_column():
+    from app.schemas.scheme import SchemeOut
+
+    scheme = SchemeOut.model_validate({
+        "id": "11111111-1111-4111-8111-111111111101",
+        "slug": "sample-scholarship",
+        "name": "Sample scholarship",
+        "eligibility_rules": {"max_annual_income": 250000, "categories": ["SC"]},
+    })
+    assert scheme.eligibility_criteria.max_annual_income == 250000
+    assert scheme.eligibility_criteria.categories == ["SC"]

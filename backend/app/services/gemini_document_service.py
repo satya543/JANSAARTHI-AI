@@ -6,6 +6,7 @@ import asyncio
 import io
 import json
 import logging
+import time
 from typing import Any
 
 from app.core.config import Settings
@@ -58,11 +59,28 @@ class GeminiDocumentService:
                 contents.insert(0, self._docx_text(raw))
             else:
                 contents.insert(0, types.Part.from_bytes(data=raw, mime_type=mime_type))
-        response = self._get_client().models.generate_content(
-            model=self.settings.gemini_document_model,
-            contents=contents,
-            config={"response_mime_type": "application/json", "temperature": 0.1},
-        )
+        response = None
+        for attempt in range(3):
+            try:
+                response = self._get_client().models.generate_content(
+                    model=self.settings.gemini_document_model,
+                    contents=contents,
+                    config={"response_mime_type": "application/json", "temperature": 0.1},
+                )
+                break
+            except Exception as exc:
+                status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+                response_obj = getattr(exc, "response", None)
+                status = status or getattr(response_obj, "status_code", None)
+                transient = status in {429, 500, 502, 503, 504} or type(exc).__name__ in {
+                    "ServerError", "TooManyRequests", "ResourceExhausted", "DeadlineExceeded"
+                }
+                if not transient or attempt == 2:
+                    raise
+                logger.info("Retrying transient Gemini document request (attempt %s/3)", attempt + 2)
+                time.sleep(0.5 * (attempt + 1))
+        if response is None:
+            raise RuntimeError("Gemini did not return a response")
         try:
             value = json.loads(str(getattr(response, "text", "") or ""))
         except (TypeError, ValueError) as exc:

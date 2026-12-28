@@ -372,7 +372,7 @@ class SupabasePgVectorStore:
     ) -> list[SearchMatch]:
         """Metadata- and keyword-filtered PostgREST search over public.schemes."""
         params: dict[str, str] = {
-            "select": "id,slug,name,description,benefit_summary,category,ministry,level,state,official_url",
+            "select": "id,slug,name,description,benefit_summary,eligibility_rules,required_documents,missing_fields,category,ministry,level,state,official_url,source_name,source_url",
             "limit": str(top_k),
         }
         or_parts: list[str] = []
@@ -380,6 +380,8 @@ class SupabasePgVectorStore:
             safe = kw.replace(",", " ").replace("(", "").replace(")", "")
             or_parts.append(f"name.ilike.*{safe}*")
             or_parts.append(f"description.ilike.*{safe}*")
+            or_parts.append(f"benefit_summary.ilike.*{safe}*")
+            or_parts.append(f"category.ilike.*{safe}*")
         if or_parts:
             params["or"] = f"({','.join(or_parts)})"
         if state:
@@ -402,17 +404,21 @@ class SupabasePgVectorStore:
             sid = str(row.get("id") or idx)
             text = " ".join(
                 str(row.get(k) or "")
-                for k in ("name", "category", "state", "ministry", "benefit_summary", "description")
+                for k in (
+                    "name", "category", "state", "ministry", "benefit_summary",
+                    "eligibility_rules", "required_documents", "missing_fields", "description",
+                )
             ).strip()
             meta = {
                 "scheme_id": sid,
                 "title": row.get("name") or "",
-                "source_url": row.get("official_url") or "",
+                "source_url": row.get("source_url") or row.get("official_url") or "",
                 "level": row.get("level") or "",
                 "state": row.get("state") or "central",
                 "category": row.get("category") or "",
                 "ministry": row.get("ministry") or "",
                 "slug": row.get("slug") or "",
+                "source_name": row.get("source_name") or "",
             }
             matches.append(
                 SearchMatch(

@@ -156,7 +156,7 @@ _FIELD_DEFINITIONS: list[dict[str, Any]] = [
         "required": True,
         "validation_rule": "12-digit Aadhaar (masked as XXXX-XXXX-1234 in drafts)",
         "hints": ["aadhaar", "uid", "aadhar"],
-        "vault_keys": ["aadhaar_last4", "Aadhaar (Masked)", "aadhaar"],
+        "vault_keys": ["aadhaar_last4", "Aadhaar (Masked)", "aadhaar", "aadhaar_number", "Aadhaar Number"],
         "supporting_document": "Aadhaar Card",
         "explanations": {
             "en": {
@@ -215,8 +215,8 @@ _FIELD_DEFINITIONS: list[dict[str, Any]] = [
         "field_type": "text",
         "required": True,
         "validation_rule": "Valid district name",
-        "hints": ["district", "mandal", "taluk", "tehsil", "address", "pin"],
-        "vault_keys": ["district", "District", "address"],
+        "hints": ["district", "mandal", "taluk", "tehsil", "pin"],
+        "vault_keys": ["district", "District"],
         "supporting_document": "Aadhaar Card / Income or Caste Certificate",
         "explanations": {
             "en": {
@@ -334,6 +334,61 @@ _FIELD_DEFINITIONS: list[dict[str, Any]] = [
 _ALLOWED_FORM_TYPES = {"application/pdf", "image/jpeg", "image/jpg", "image/png", "text/plain", DOCX_MIME}
 _MAX_FORM_BYTES = 10 * 1024 * 1024
 
+for _key, _label, _keys, _support in (
+    ("address", "Residential Address", ["address", "aadhaar_address", "residential_address", "permanent_address"], "Aadhaar Card / Residence Certificate"),
+    ("gender", "Gender", ["gender", "sex"], "Aadhaar Card / Applicant Profile"),
+    ("pan_number", "PAN Number", ["pan_number", "pan", "permanent_account_number"], "PAN Card"),
+):
+    _FIELD_DEFINITIONS.append({
+        "field_key": _key,
+        "label": _label,
+        "field_type": "text",
+        "required": False,
+        "validation_rule": "Verify against the original supporting document.",
+        "hints": [_key.replace("_", " ")],
+        "vault_keys": _keys,
+        "supporting_document": _support,
+        "explanations": {
+            "en": {"explanation": f"{_label} found in your profile or Document Vault.", "why_required": "The uploaded form may request this detail.", "what_to_enter": "Review the mapped value against the original document.", "what_if_missing": "Enter it manually if the official form requires it."},
+            "hi": {"explanation": f"आपके प्रोफ़ाइल या दस्तावेज़ वॉल्ट में {_label} उपलब्ध है।", "why_required": "अपलोड किया गया फ़ॉर्म यह जानकारी माँग सकता है।", "what_to_enter": "मूल दस्तावेज़ से मिलान करके मान जाँचें।", "what_if_missing": "यदि आधिकारिक फ़ॉर्म में आवश्यक हो तो इसे स्वयं भरें।"},
+            "te": {"explanation": f"మీ ప్రొఫైల్ లేదా డాక్యుమెంట్ వాల్ట్‌లో {_label} ఉంది.", "why_required": "అప్‌లోడ్ చేసిన ఫారమ్ ఈ వివరాన్ని అడగవచ్చు.", "what_to_enter": "అసలు పత్రంతో సరిపోల్చి విలువను తనిఖీ చేయండి.", "what_if_missing": "అధికారిక ఫారమ్‌లో అవసరమైతే స్వయంగా నమోదు చేయండి."},
+        },
+    })
+
+# Canonicalize common labels before looking up private vault fields. Keep these
+# aliases server-side; the source document and its personal values never go to the browser for matching.
+_FORM_FIELD_ALIASES: dict[str, tuple[str, ...]] = {
+    "full_name": ("applicant name", "candidate name", "student name", "name of applicant", "పేరు", "పూర్తి పేరు", "దరఖాస్తుదారు పేరు", "आवेदक का नाम", "पूरा नाम"),
+    "father_or_spouse_name": ("father name", "guardian name", "పితృ పేరు", "తండ్రి పేరు", "తల్లి పేరు", "తల్లిదండ్రుల పేరు", "पिता का नाम", "अभिभावक का नाम"),
+    "date_of_birth": ("dob", "birth date", "పుట్టిన తేదీ", "జనన తేదీ", "పుట్టినరోజు", "जन्म तिथि", "जन्मतिथि"),
+    "annual_income": ("family income", "parent income", "తల్లిదండ్రుల ఆదాయం", "కుటుంబ వార్షిక ఆదాయం", "వార్షిక ఆదాయం", "पारिवारिक आय", "वार्षिक आय"),
+    "aadhaar_last4": ("aadhaar number", "aadhar number", "uid number", "ఆధార్ సంఖ్య", "ఆధార్ నంబర్", "आधार संख्या", "आधार नंबर"),
+    "pan_number": ("pan", "pan card number", "permanent account number", "pan no", "पాన్ సంఖ్య", "పాన్ నంబర్", "पैन नंबर", "पैन संख्या"),
+    "address": ("residential address", "permanent address", "ఆధార్ చిరునామా", "పూర్తి చిరునామా", "చిరునామా", "स्थायी पता", "पूरा पता", "पता"),
+    "gender": ("పురుషుడు/స్త్రీ", "లింగం", "लिंग", "sex"),
+    "state": ("రాష్ట్రం", "రాష్ట్ర/కేంద్రపాలిత ప్రాంతం", "राज्य", "केंद्र शासित प्रदेश"),
+    "district": ("జిల్లా", "మండలం", "జిల్లా/మండలం", "जिला", "तहसील"),
+    "category": ("సామాజిక వర్గం", "కులం", "వర్గం", "सामाजिक वर्ग", "जाति", "श्रेणी"),
+    "certificate_no": ("certificate number", "ధృవీకరణ పత్రం సంఖ్య", "సర్టిఫికేట్ సంఖ్య", "प्रमाणपत्र संख्या"),
+    "bank_account": ("account number", "bank account number", "ifsc code", "బ్యాంక్ ఖాతా", "ఖాతా సంఖ్య", "ఐఎఫ్ఎస్సీ", "बैंक खाता", "खाता संख्या", "आईएफएससी"),
+}
+
+
+def _normalize_field_label(value: str) -> str:
+    return re.sub(r"[^\w]+", " ", value.casefold(), flags=re.UNICODE).strip()
+
+
+def _match_field_definition(label: str) -> dict[str, Any] | None:
+    normalized = _normalize_field_label(label)
+    for definition in _FIELD_DEFINITIONS:
+        key = str(definition["field_key"])
+        candidates = (key.replace("_", " "), str(definition["label"]), *definition.get("hints", ()), *definition.get("vault_keys", ()), *_FORM_FIELD_ALIASES.get(key, ()))
+        for candidate in candidates:
+            alias = _normalize_field_label(str(candidate))
+            if alias and (normalized == alias or (len(alias) > 4 and alias in normalized)):
+                return definition
+    return None
+
 
 class FormDraftUpdate(RequestModel):
     draft_payload: dict[str, Any] = Field(default_factory=dict)
@@ -442,7 +497,7 @@ def _discover_dynamic_form_fields(raw_text: str) -> list[dict[str, Any]]:
     discovered: list[dict[str, Any]] = []
     seen_keys: set[str] = set()
     label_pattern = re.compile(
-        r"^\s*(?:\d+[.)]\s*)?(?P<label>[\w\s()/.&,-]{2,90}?)"
+        r"^\s*(?:\d+[.)]\s*)?(?P<label>[^:\n：]{2,90}?)"
         r"\s*(?::|：|_{2,}|\.{3,}|\[\s*\])\s*(?P<value>.*?)\s*$"
     )
     for line in raw_text.splitlines():
@@ -550,16 +605,7 @@ async def extract_and_map_form(
     unmatched_dynamic: list[dict[str, Any]] = []
     if dynamic_fields:
         for field in dynamic_fields:
-            field_words = set(re.findall(r"[a-z0-9]+", field["label"].lower()))
-            matched_definition = next(
-                (
-                    definition for definition in _FIELD_DEFINITIONS
-                    if field_words.intersection(
-                        set(re.findall(r"[a-z0-9]+", definition["field_key"].replace("_", " ").lower()))
-                    )
-                ),
-                None,
-            )
+            matched_definition = _match_field_definition(field["label"])
             if matched_definition is not None:
                 if matched_definition not in identified:
                     identified.append(
@@ -617,14 +663,36 @@ async def extract_and_map_form(
                     confidence = 0.94
                     mapping_status = "VERIFIED_FROM_DOCUMENT"
                     break
+            if matched_val is None:
+                normalized_vault = {
+                    _normalize_field_label(str(key)): value
+                    for key, value in combined_ext.items()
+                    if isinstance(key, str) and value not in (None, "", [], {})
+                }
+                aliases = _FORM_FIELD_ALIASES.get(fkey, ())
+                candidates = (fkey.replace("_", " "), defn["label"], *aliases)
+                for candidate in candidates:
+                    normalized_candidate = _normalize_field_label(candidate)
+                    if normalized_candidate in normalized_vault:
+                        matched_val = normalized_vault[normalized_candidate]
+                        source_doc_id = doc.get("id")
+                        source_doc_name = doc.get("file_name") or doc.get("original_filename") or "Document Vault"
+                        page_num = int(combined_ext.get("page_number") or 1)
+                        confidence = 0.94
+                        mapping_status = "VERIFIED_FROM_DOCUMENT"
+                        break
             if matched_val is not None:
                 break
-
         if matched_val is None and current_user.get(fkey):
             matched_val = current_user.get(fkey)
             source_doc_name = "Citizen Profile"
             confidence = 0.78
             mapping_status = "PARTIALLY_MATCHED"
+
+        if fkey == "aadhaar_last4" and matched_val is not None:
+            digits = re.sub(r"\D", "", str(matched_val))
+            if len(digits) >= 4:
+                matched_val = f"XXXX-XXXX-{digits[-4:]}"
 
         expl = defn["explanations"][lang]
         base_entry = {

@@ -58,7 +58,12 @@ _INDIAN_STATES = (
 )
 
 _INTENT_SYNONYMS: dict[str, tuple[str, ...]] = {
-    "scholarship": ("scholarship", "fellowship", "stipend", "fee reimbursement", "post-matric", "pre-matric", "undergraduate", "vidya"),
+    "scholarship": (
+        "scholarship", "fellowship", "stipend", "fee reimbursement", "tuition fee",
+        "post-matric", "post matric", "pre-matric", "pre matric", "undergraduate",
+        "postgraduate", "vidya", "maintenance allowance", "merit-cum-means",
+        "national scholarship portal", "nsp", "education assistance",
+    ),
     "farmer": ("farmer", "kisan", "agriculture", "krishi", "rythu"),
     "pension": ("pension", "senior citizen", "old age", "elderly"),
     "woman": ("woman", "women", "mahila", "maternity", "widow", "girl"),
@@ -77,7 +82,13 @@ STRICT RULES:
 7. Answer entirely in the response language specified in the user prompt. For Telugu, write
    in Telugu script. Do not default to English when the question or evidence is in English;
    translate the explanation while keeping official scheme names and exact legal terms intact."""
-SYSTEM_PROMPT += "\n8. Address every part of a multi-part question and finish the final sentence; do not stop mid-answer."
+SYSTEM_PROMPT += """
+8. Address every part of a multi-part question and finish the final sentence; do not stop mid-answer.
+9. For scholarship, post-matric, tuition-fee, and fee-reimbursement questions, organize the answer around the exact scheme/variant, jurisdiction, benefit or reimbursement, eligibility, required documents, application channel, and steps when those facts are present in evidence.
+10. Do not merge central and state variants into one rule. Name the jurisdiction and scheme variant for each cited fact.
+11. If the supplied evidence omits documents, fee amounts, application steps, deadlines, or a current application link, say exactly which items are missing and point to the cited official portal. Never fill those gaps from general knowledge.
+12. Explain that a Post-Matric label may cover multiple separate schemes; distinguish the cited records and ask for state/category/course details only when needed to identify the right variant.
+"""
 
 MODE_INSTRUCTIONS: dict[ExplanationMode, str] = {
     ExplanationMode.OFFICIAL: (
@@ -433,7 +444,7 @@ class RAGPipeline:
             f"Mode: {request.explanation_mode.value} — {MODE_INSTRUCTIONS[request.explanation_mode]}\n"
             f"Question: {request.query}\n\n"
             f"Evidence:\n{context_block}\n\n"
-            "Provide a complete grounded answer in the requested language. Cover each part of the question, preserve exact amounts, dates, and official terms, and finish the answer with a complete sentence."
+            "Provide a complete grounded answer in the requested language. For scholarship questions, explicitly include the supported eligibility, benefits/fee reimbursement, required document list, application steps, deadline, and official portal. If any requested item is absent from the evidence, label it 'not stated in the supplied sources' instead of making a generic refusal or guessing. Keep separate scheme variants separate. Preserve exact amounts, dates, and official terms, and finish the answer with a complete sentence."
         )
 
         llm_res = self.llm.generate(

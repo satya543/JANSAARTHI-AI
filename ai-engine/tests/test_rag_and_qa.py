@@ -15,6 +15,16 @@ from ai_engine.rag import (
 )
 
 
+def test_rag_prompt_covers_scholarship_reimbursement_and_source_gaps():
+    from jansaarthi_ai.rag import SYSTEM_PROMPT, _INTENT_SYNONYMS
+
+    assert "fee reimbursement" in _INTENT_SYNONYMS["scholarship"]
+    assert "tuition fee" in _INTENT_SYNONYMS["scholarship"]
+    assert "required documents" in SYSTEM_PROMPT.lower()
+    assert "state variants" in SYSTEM_PROMPT.lower()
+    assert "never fill those gaps" in SYSTEM_PROMPT.lower()
+
+
 def test_chunking_preserves_page_numbers(sample_scheme_pdf: Path):
     doc = DocumentProcessor().process_file(str(sample_scheme_pdf), document_id="doc-chunk")
     chunks = SemanticChunker(chunk_size=300, chunk_overlap=50).chunk_document(doc)

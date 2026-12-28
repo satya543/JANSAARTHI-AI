@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Any
 
 from app.schemas.common import APIModel
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 
 class RequiredDocument(APIModel):
@@ -55,6 +55,15 @@ class SchemeOut(APIModel):
     is_active: bool = True
     created_at: datetime | None = None
     updated_at: datetime | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _map_live_scheme_columns(cls, value: object) -> object:
+        # The existing Supabase catalogue stores this column as eligibility_rules.
+        # Normalize it at the API boundary so the details page and clients receive it.
+        if isinstance(value, dict) and "eligibility_criteria" not in value and "eligibility_rules" in value:
+            return {**value, "eligibility_criteria": value.get("eligibility_rules")}
+        return value
 
     @field_validator("slug", "description", mode="before")
     @classmethod

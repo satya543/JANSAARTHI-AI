@@ -111,3 +111,70 @@ def test_form_assistant_discovers_unknown_fields_from_form_text():
     assert by_key["farm_survey_number"]["extracted_value"] == "8241"
     assert by_key["crop_insurance_id"]["extracted_value"] is None
     assert by_key["farm_survey_number"]["required"] is False
+
+
+def test_form_assistant_matches_multilingual_labels_to_vault_fields():
+    from app.api.v1.forms import _match_field_definition
+
+    assert _match_field_definition("దరఖాస్తుదారు పేరు")["field_key"] == "full_name"
+    assert _match_field_definition("जन्म तिथि")["field_key"] == "date_of_birth"
+    assert _match_field_definition("పాన్ నంబర్")["field_key"] == "pan_number"
+    assert _match_field_definition("स्थायी पता")["field_key"] == "address"
+    assert _match_field_definition("Father Name")["field_key"] == "father_or_spouse_name"
+
+
+async def test_form_assistant_maps_sensitive_vault_fields_with_aadhaar_masking(client, db):
+    user = await register_user(client, email="formvault@example.com")
+    headers = auth_headers(user["access_token"])
+    await db["documents"].insert_one({
+        "id": "22222222-2222-2222-2222-222222222222",
+        "user_id": user["user"]["id"],
+        "file_name": "identity.pdf",
+        "document_type": "aadhaar",
+        "extracted_data": {
+            "full_name": "Test Citizen",
+            "aadhaar_number": "1234 5678 9012",
+            "address": "Sample village, Andhra Pradesh",
+            "gender": "Female",
+            "pan_number": "ABCDE1234F",
+        },
+    })
+
+    response = await client.post(
+        "/api/v1/forms/extract",
+        headers=headers,
+        data={"form_name": "Identity Form", "form_text": "దరఖాస్తుదారు పేరు: ____\nఆధార్ నంబర్: ____\nపాన్ నంబర్: ____\nచిరునామా: ____\nలింగం: ____"},
+    )
+    assert response.status_code == 201, response.text
+    payload = response.json()["draft_payload"]
+    assert payload["full_name"] == "Test Citizen"
+    assert payload["aadhaar_last4"] == "XXXX-XXXX-9012"
+    assert payload["pan_number"] == "ABCDE1234F"
+    assert payload["address"] == "Sample village, Andhra Pradesh"
+    assert payload["gender"] == "Female"
+
+
+def test_gemini_document_service_retries_transient_503(monkeypatch):
+    from app.services.gemini_document_service import GeminiDocumentService
+
+    class ServiceUnavailable(Exception):
+        status_code = 503
+
+    class Models:
+        attempts = 0
+
+        def generate_content(self, **kwargs):
+            self.attempts += 1
+            if self.attempts == 1:
+                raise ServiceUnavailable("temporary upstream outage")
+            return type("Response", (), {"text": '{"ok": true}'})()
+
+    class Client:
+        models = Models()
+
+    service = GeminiDocumentService(Settings(_env_file=None, gemini_api_key="test"))
+    service._client = Client()
+    monkeypatch.setattr("app.services.gemini_document_service.time.sleep", lambda _seconds: None)
+
+    assert service._generate_json("test") == {"ok": True}
+    assert service._client.models.attempts == 2
