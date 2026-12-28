@@ -45,7 +45,7 @@ from app.schemas.ai import (
     SummarizeDocumentRequest,
 )
 from app.services.ai_client import AIServiceProtocol
-from app.services.gemini_document_service import GeminiDocumentService
+from app.services.gemini_document_service import DOCX_MIME, GeminiDocumentService
 from app.utils.files import (
     extension_for_content_type,
     sanitize_filename,
@@ -377,12 +377,18 @@ class DocumentService:
             )
             try:
                 if self.settings.gemini_api_key:
-                    raw_bytes = base64.b64decode(content_base64, validate=True)
-                    result = AIProcessResult(
-                        **await GeminiDocumentService(self.settings).analyze_document(
-                            raw_bytes, payload.filename, payload.content_type
+                    try:
+                        raw_bytes = base64.b64decode(content_base64, validate=True)
+                        result = AIProcessResult(
+                            **await GeminiDocumentService(self.settings).analyze_document(
+                                raw_bytes, payload.filename, payload.content_type
+                            )
                         )
-                    )
+                    except AIServiceError as gemini_exc:
+                        if payload.content_type == DOCX_MIME:
+                            raise
+                        logger.warning("Gemini document fallback to existing AI/OCR path (%s)", gemini_exc.error_code)
+                        result = await ai_service.process_document(payload)
                 else:
                     result = await ai_service.process_document(payload)
             except (AIServiceError, AIServiceTimeoutError) as exc:
