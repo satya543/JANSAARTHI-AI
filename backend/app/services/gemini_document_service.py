@@ -79,6 +79,59 @@ class GeminiDocumentService:
                     parts.append(" | ".join(values))
         return "\n".join(parts)[:50000]
 
+    @staticmethod
+    def _response_json(response: Any) -> dict[str, Any]:
+        """Read Gemini's parsed payload or text parts across SDK response shapes."""
+        parsed = getattr(response, "parsed", None)
+        if isinstance(parsed, dict):
+            return parsed
+        if parsed is not None and hasattr(parsed, "model_dump"):
+            dumped = parsed.model_dump()
+            if isinstance(dumped, dict):
+                return dumped
+
+        text_parts: list[str] = []
+        try:
+            direct_text = getattr(response, "text", None)
+        except Exception:
+            direct_text = None
+        if isinstance(direct_text, str) and direct_text.strip():
+            text_parts.append(direct_text.strip())
+        if not text_parts:
+            for candidate in getattr(response, "candidates", None) or []:
+                content = getattr(candidate, "content", None)
+                for part in getattr(content, "parts", None) or []:
+                    part_text = getattr(part, "text", None)
+                    if isinstance(part_text, str) and part_text.strip():
+                        text_parts.append(part_text.strip())
+        raw_text = "\n".join(text_parts).strip()
+        if raw_text.startswith("```"):
+            raw_text = raw_text.strip("`").strip()
+            if raw_text[:4].lower() == "json":
+                raw_text = raw_text[4:].strip()
+        try:
+            value = json.loads(raw_text)
+        except (TypeError, ValueError):
+            # Some model responses include a short preamble despite JSON mode.
+            start = raw_text.find("{")
+            if start < 0:
+                raise AIServiceError(
+                    "Gemini returned no readable form analysis. Please retry or provide form labels.",
+                    "gemini_invalid_response",
+                    status_code=502,
+                )
+            try:
+                value, _ = json.JSONDecoder().raw_decode(raw_text[start:])
+            except (TypeError, ValueError) as exc:
+                raise AIServiceError(
+                    "Gemini returned an unreadable extraction response.",
+                    "gemini_invalid_response",
+                    status_code=502,
+                ) from exc
+        if not isinstance(value, dict):
+            raise AIServiceError("Gemini returned an invalid extraction response.", "gemini_invalid_response", status_code=502)
+        return value
+
     def _generate_json(self, prompt: str, raw: bytes | None = None, mime_type: str | None = None) -> dict[str, Any]:
         from google.genai import types
 
@@ -110,13 +163,7 @@ class GeminiDocumentService:
                 time.sleep(0.5 * (attempt + 1))
         if response is None:
             raise RuntimeError("Gemini did not return a response")
-        try:
-            value = json.loads(str(getattr(response, "text", "") or ""))
-        except (TypeError, ValueError) as exc:
-            raise AIServiceError("Gemini returned an unreadable extraction response.", "gemini_invalid_response", status_code=502) from exc
-        if not isinstance(value, dict):
-            raise AIServiceError("Gemini returned an invalid extraction response.", "gemini_invalid_response", status_code=502)
-        return value
+        return self._response_json(response)
 
     async def analyze_document(self, raw: bytes, filename: str, content_type: str) -> dict[str, Any]:
         prompt = f"""Analyze the attached citizen document ({filename!r}) and return JSON only.

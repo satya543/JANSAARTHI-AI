@@ -221,3 +221,18 @@ def test_gemini_aadhaar_fields_are_normalized_for_vault_mapping():
     assert fields["address"] == "Synthetic address"
     assert fields["date_of_birth"] == "01/01/2000"
     assert fields["gender"] == "Female"
+
+
+def test_gemini_response_parser_reads_candidate_parts_and_json_fences():
+    from app.services.gemini_document_service import GeminiDocumentService
+
+    response = type("Response", (), {
+        "text": "",
+        "parsed": None,
+        "candidates": [type("Candidate", (), {
+            "content": type("Content", (), {
+                "parts": [type("Part", (), {"text": '```json\n{"fields":[{"label":"Applicant Name"}]}\n```'})()],
+            })(),
+        })()],
+    })()
+    assert GeminiDocumentService._response_json(response) == {"fields": [{"label": "Applicant Name"}]}
