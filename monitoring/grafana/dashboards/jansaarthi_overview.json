@@ -2,7 +2,7 @@
   "title": "JANSAARTHI-AI Local Operations",
   "uid": "jansaarthi-local-ops",
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "refresh": "15s",
   "tags": [
     "jansaarthi-ai",
@@ -217,7 +217,7 @@
       "id": 13,
       "type": "table",
       "title": "HTTP(S) requests by endpoint (last 5m)",
-      "description": "Live FastAPI request counts grouped by method, route, and status. Public Render traffic arrives over HTTPS and is measured after TLS termination; local requests may use HTTP.",
+      "description": "Live FastAPI request counts grouped by method, route, and status from the configured Prometheus target. Local Compose currently scrapes the local backend; Render requests are not included in this local panel.",
       "gridPos": {"h": 9, "w": 24, "x": 0, "y": 42},
       "targets": [
         {
