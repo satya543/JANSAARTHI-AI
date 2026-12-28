@@ -77,6 +77,11 @@ export default function RegisterPage() {
         password: data.password,
       };
       const res = await authService.initiateRegister(payload);
+      if (res?.access_token) {
+        toast.success('Account created. You can now sign in.');
+        navigate('/login', { state: { email: data.email.trim() } });
+        return;
+      }
       toast.success('6-digit verification code sent to your email!');
       navigate('/verify-otp', {
         state: {

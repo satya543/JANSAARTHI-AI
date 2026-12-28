@@ -93,7 +93,7 @@ async def me(current_user: CurrentUser) -> dict:
 
 @router.post(
     "/register/initiate",
-    response_model=OTPChallengeResponse,
+    response_model=OTPChallengeResponse | TokenResponse,
     status_code=status.HTTP_202_ACCEPTED,
     summary="Validate registration and send 6-digit verification OTP",
     dependencies=[Depends(auth_rate_limit)],
@@ -104,6 +104,8 @@ async def register_initiate(
     db: DbDep,
     settings: SettingsDep,
 ) -> dict:
+    if not settings.require_email_otp:
+        return await AuthService(db, settings).register_verified_user(payload)
     ip = request.client.host if request.client else None
     return await OTPService(db, settings).issue_otp(
         email=str(payload.email),
