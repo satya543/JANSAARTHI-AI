@@ -77,6 +77,7 @@ STRICT RULES:
 7. Answer entirely in the response language specified in the user prompt. For Telugu, write
    in Telugu script. Do not default to English when the question or evidence is in English;
    translate the explanation while keeping official scheme names and exact legal terms intact."""
+SYSTEM_PROMPT += "\n8. Address every part of a multi-part question and finish the final sentence; do not stop mid-answer."
 
 MODE_INSTRUCTIONS: dict[ExplanationMode, str] = {
     ExplanationMode.OFFICIAL: (
@@ -432,7 +433,7 @@ class RAGPipeline:
             f"Mode: {request.explanation_mode.value} — {MODE_INSTRUCTIONS[request.explanation_mode]}\n"
             f"Question: {request.query}\n\n"
             f"Evidence:\n{context_block}\n\n"
-            "Provide a grounded answer preserving exact amounts, dates, and official terms."
+            "Provide a complete grounded answer in the requested language. Cover each part of the question, preserve exact amounts, dates, and official terms, and finish the answer with a complete sentence."
         )
 
         llm_res = self.llm.generate(

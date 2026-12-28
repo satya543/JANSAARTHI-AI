@@ -77,6 +77,21 @@ export default function ChatbotInterface({ messages, onSendMessage, sending }) {
                 <p className="whitespace-pre-wrap">{msg.text}</p>
               )}
               {msg.role === 'assistant' && <MessageCitations citations={msg.citations} />}
+              {msg.role === 'assistant' && Array.isArray(msg.suggestions) && msg.suggestions.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#CBD5E1]/70 pt-3" aria-label="Suggested follow-up questions">
+                  {msg.suggestions.slice(0, 4).map((suggestion, index) => (
+                    <button
+                      key={`${msg.id}-suggestion-${index}`}
+                      type="button"
+                      disabled={sending}
+                      onClick={() => onSendMessage(String(suggestion))}
+                      className="rounded-full border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#10243A] hover:border-[#176B52] disabled:opacity-50"
+                    >
+                      {suggestion}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="mt-1.5 flex items-center justify-between gap-2">
                 <span
                   className={`text-[10px] ${

@@ -11,6 +11,7 @@ CONTENT_TYPE_EXTENSIONS: dict[str, str] = {
     "image/jpg": ".jpg",
     "image/png": ".png",
     "image/webp": ".webp",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
 }
 
 _CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f]")
@@ -47,4 +48,6 @@ def validate_content_signature(content_type: str, header: bytes) -> bool:
         return header.startswith(b"\x89PNG\r\n\x1a\n")
     if content_type == "image/webp":
         return len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"WEBP"
+    if content_type == "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+        return header.startswith(b"PK\x03\x04")
     return False

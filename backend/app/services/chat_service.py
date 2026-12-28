@@ -42,11 +42,39 @@ class ChatService:
         context: dict[str, Any] | None,
         language: str = "en",
     ) -> tuple[str, list[str]]:
-        del message, context
+        scheme = None
+        if context:
+            scheme = {"id": context.get("scheme_id"), "name": context.get("scheme_name")}
+        else:
+            lowered = (message or "").lower()
+            search_term = next(
+                (term for term in ("kisan", "farmer", "agriculture", "scholarship", "pension", "health") if term in lowered),
+                None,
+            )
+            if search_term:
+                try:
+                    rows, _ = await self.schemes.list(search=search_term, limit=3)
+                    scheme = rows[0] if rows else None
+                except Exception as exc:  # fallback copy must remain available during catalog outages
+                    logger.debug("Fallback scheme lookup skipped (%s)", type(exc).__name__)
+
+        if scheme and scheme.get("name"):
+            name = str(scheme["name"])
+            scheme_id = str(scheme.get("id") or "")
+            if (language or "en").lower()[:2] == "hi":
+                return f"AI सहायक अभी उपलब्ध नहीं है। आपकी योजना सूची में {name} मिली। विवरण के लिए योजना पृष्ठ खोलें।", [name, "मेरी पात्रता जाँचें"]
+            if (language or "en").lower()[:2] == "te":
+                return f"AI సహాయకుడు ప్రస్తుతం అందుబాటులో లేరు. మీ పథకాల జాబితాలో {name} కనిపించింది. వివరాల కోసం పథకం పేజీని తెరవండి.", [name, "నా అర్హతను తనిఖీ చేయండి"]
+            return (
+                f"The AI assistant is temporarily unavailable. I found {name} in the scheme catalog. "
+                f"Open /api/v1/schemes/{scheme_id} for its details, or browse /api/v1/schemes/.",
+                [name, "Check my eligibility"],
+            )
+
         fallback_by_language = {
             "en": (
                 ("The AI assistant is temporarily unavailable. Please try again shortly, "
-                 "or browse schemes from the Schemes page."),
+                 "or browse the scheme catalog at /api/v1/schemes/."),
                 ["List available schemes", "Check my eligibility", "What documents do I need?"],
             ),
             "hi": (

@@ -78,6 +78,13 @@ class Settings(BaseSettings):
     )  # optional direct psycopg DSN for transactions
     auto_seed_schemes: bool = True
 
+    # Gemini stays server-side; never expose this key through Vite.
+    gemini_api_key: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("GEMINI_CHAT_API_KEY", "GEMINI_API_KEY"),
+    )
+    gemini_document_model: str = "gemini-3.5-flash-lite"
+
     # Legacy settings kept for local/dev fallback when Supabase credentials are
     # not configured. Supabase Auth is the source of truth whenever configured.
     jwt_secret_key: str = DEV_JWT_SECRET
@@ -114,6 +121,7 @@ class Settings(BaseSettings):
             "image/jpeg",
             "image/jpg",
             "image/png",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         ]
     )
     signed_url_expiry_seconds: int = Field(default=300, ge=30, le=3600)

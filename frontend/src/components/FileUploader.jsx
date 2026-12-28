@@ -2,7 +2,12 @@ import { useRef, useState } from 'react';
 import { UploadCloud, FileText, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 
-const ACCEPTED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+const ACCEPTED_TYPES = [
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+];
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
 
 export default function FileUploader({ selectedFile, onFileSelect }) {
@@ -12,7 +17,7 @@ export default function FileUploader({ selectedFile, onFileSelect }) {
   const validateAndSet = (file) => {
     if (!file) return;
     if (!ACCEPTED_TYPES.includes(file.type)) {
-      toast.error('Only PDF, JPG, and PNG files are supported.');
+      toast.error('Only PDF, JPG, PNG, and DOCX files are supported.');
       return;
     }
     if (file.size > MAX_SIZE_BYTES) {
@@ -45,7 +50,7 @@ export default function FileUploader({ selectedFile, onFileSelect }) {
       <input
         ref={inputRef}
         type="file"
-        accept=".pdf,.jpg,.jpeg,.png"
+        accept=".pdf,.jpg,.jpeg,.png,.docx"
         className="hidden"
         aria-label="Upload official document"
         onChange={(e) => validateAndSet(e.target.files?.[0])}
@@ -81,7 +86,7 @@ export default function FileUploader({ selectedFile, onFileSelect }) {
               Drag &amp; drop your official document here
             </p>
             <p className="mt-1 text-xs text-[#1E293B]/75">
-              Supports Aadhaar, PAN, Income/Caste Certificate, Ration Card (PDF, JPG, PNG up to 10 MB)
+              Supports Aadhaar, PAN, Income/Caste Certificate, Ration Card (PDF, JPG, PNG, DOCX up to 10 MB)
             </p>
           </div>
           <button

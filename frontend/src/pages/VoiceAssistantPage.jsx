@@ -4,6 +4,8 @@ import AppLayout from '../components/AppLayout';
 import { aiService } from '../services/domainServices';
 import { useLanguage } from '../context/LanguageContext';
 import { formatForSpeech, selectPreferredVoice } from '../utils/speechFormatter';
+import SafeMarkdown from '../components/SafeMarkdown';
+import MessageCitations from '../components/MessageCitations';
 
 const SPEECH_LOCALES = {
   en: 'en-IN',
@@ -246,7 +248,7 @@ export default function VoiceAssistantPage() {
 
         <div className="space-y-4">
           {history.map((item) => (
-            <div key={item.id} className="rounded-2xl border border-[#10243A]/12 bg-white p-5 space-y-2">
+          <div key={item.id} className="rounded-2xl border border-[#10243A]/12 bg-white p-5 space-y-2">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-bold uppercase text-[#245B9B]">
                   Query ({LANGUAGE_NAMES[item.language]})
@@ -260,7 +262,8 @@ export default function VoiceAssistantPage() {
                 </button>
               </div>
               <p className="font-semibold text-[#10243A]">{item.query}</p>
-              <p className="text-sm leading-relaxed text-[#1E293B]">{item.answer}</p>
+              <div className="text-sm leading-relaxed text-[#1E293B]"><SafeMarkdown content={item.answer} /></div>
+              <MessageCitations citations={item.citations} />
               {item.citations?.length > 0 && (
                 <div className="pt-2 border-t border-[#10243A]/10 text-xs text-[#607184]">
                   Sources: {item.citations.map((c) => c.title || c.source_document_id).join(' • ')}

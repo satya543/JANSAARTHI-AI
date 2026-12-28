@@ -98,6 +98,7 @@ export default function AssistantPage() {
         role: 'assistant',
         text: res.reply || res.answer || 'No grounded response returned.',
         citations: res.citations || [],
+        suggestions: res.suggestions || [],
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages((prev) => [...prev, botMsg]);

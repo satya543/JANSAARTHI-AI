@@ -52,6 +52,19 @@ export default function DocumentHistoryPage() {
     loadDocuments();
   }, [loadDocuments]);
 
+  useEffect(() => {
+    if (!selectedDoc?.id || selectedDoc.fileUrl) return undefined;
+    let active = true;
+    documentService.getDownloadUrl(selectedDoc.id).then((res) => {
+      if (active && (res?.fileUrl || res?.url)) {
+        setSelectedDoc((current) => current?.id === selectedDoc.id
+          ? { ...current, fileUrl: res.fileUrl || res.url }
+          : current);
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [selectedDoc?.id, selectedDoc?.fileUrl]);
+
   const handleDelete = async (id) => {
     try {
       await documentService.deleteDocument(id);
@@ -69,7 +82,12 @@ export default function DocumentHistoryPage() {
       const res = await documentService.getDownloadUrl(id);
       const downloadUrl = res?.fileUrl || res?.url;
       if (downloadUrl && downloadUrl !== '#') {
-        window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = res?.fileName || documents.find((doc) => doc.id === id)?.fileName || 'jansaarthi-document';
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.click();
       } else {
         toast.error('Signed download link unavailable.');
       }
@@ -216,7 +234,8 @@ export default function DocumentHistoryPage() {
                       type="button"
                       onClick={() => handleDownload(doc.id)}
                       className="rounded-full p-2 text-[#176B52] hover:bg-white"
-                      aria-label={`Download ${doc.fileName}`}
+                      aria-label={`Download original file ${doc.fileName}`}
+                      title="Download original file"
                     >
                       <Download className="h-4 w-4" />
                     </button>

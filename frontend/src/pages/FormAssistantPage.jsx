@@ -112,7 +112,7 @@ export default function FormAssistantPage() {
               <input
                 id="form-file"
                 type="file"
-                accept=".pdf,.png,.jpg,.jpeg,.txt"
+                accept=".pdf,.png,.jpg,.jpeg,.docx,.txt"
                 onChange={(e) => setFile(e.target.files?.[0] || null)}
                 className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3 py-2 text-xs"
               />

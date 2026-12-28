@@ -62,10 +62,10 @@ export default function DocumentUploadPage() {
           extractedData: extracted,
         };
         setUploadedDoc(merged);
-        toast.success('Document secured in private vault & OCR completed!');
+        toast.success('Document secured in your private vault and analyzed.');
       } catch {
         setUploadedDoc({ ...savedDoc, status: 'failed' });
-        toast.error('Document stored safely, but OCR extraction failed. You can retry from Document History.');
+        toast.error('Document stored safely, but AI extraction failed. You can retry from Document History.');
       }
       setSelectedFile(null);
       setNotes('');
@@ -90,7 +90,7 @@ export default function DocumentUploadPage() {
             Government Document Upload
           </h1>
           <p className="text-sm text-[#607184]">
-            Files are stored in your private encrypted bucket and processed by Tesseract OCR (EN / HI / TE).
+            Files are stored in your private Supabase vault. Gemini extracts document fields when configured; Tesseract remains available as a fallback.
           </p>
         </div>
 
@@ -140,7 +140,7 @@ export default function DocumentUploadPage() {
               className="flex w-full items-center justify-center gap-2 rounded-full bg-[#10243A] py-3 text-sm font-semibold text-white hover:bg-[#1E3A5F] disabled:opacity-50 transition-colors"
             >
               {uploading ? (
-                <InlineButtonLoading label={stage === 'ocr' ? 'Running OCR Extraction...' : 'Securing Document...'} />
+              <InlineButtonLoading label={stage === 'ocr' ? 'Analyzing Document...' : 'Securing Document...'} />
               ) : (
                 <>
                   <Upload className="h-4 w-4" /> Upload &amp; Extract Fields

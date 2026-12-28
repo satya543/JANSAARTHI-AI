@@ -18,6 +18,7 @@ from app.core.exceptions import (
     UnsupportedMediaTypeError,
 )
 from app.repositories.base import BaseRepository
+from app.services.gemini_document_service import DOCX_MIME, GeminiDocumentService
 from app.schemas.common import RequestModel
 from app.utils.time import utcnow
 from fastapi import APIRouter, File, Form, Response, UploadFile, status
@@ -330,7 +331,7 @@ _FIELD_DEFINITIONS: list[dict[str, Any]] = [
     },
 ]
 
-_ALLOWED_FORM_TYPES = {"application/pdf", "image/jpeg", "image/jpg", "image/png", "text/plain"}
+_ALLOWED_FORM_TYPES = {"application/pdf", "image/jpeg", "image/jpg", "image/png", "text/plain", DOCX_MIME}
 _MAX_FORM_BYTES = 10 * 1024 * 1024
 
 
@@ -340,7 +341,14 @@ class FormDraftUpdate(RequestModel):
     status: str = Field(default="reviewed", pattern="^(draft|reviewed|approved|downloaded)$")
 
 
-async def _extract_text_from_upload(file: UploadFile, ocr_url: str, timeout: float) -> str:
+async def _extract_text_from_upload(
+    file: UploadFile,
+    ocr_url: str,
+    timeout: float,
+    gemini: GeminiDocumentService | None = None,
+    language: str = "en",
+    form_text: str = "",
+) -> str:
     content_type = (file.content_type or "").split(";")[0].strip().lower()
     filename = file.filename or "form"
     if content_type and content_type not in _ALLOWED_FORM_TYPES:
@@ -356,6 +364,23 @@ async def _extract_text_from_upload(file: UploadFile, ocr_url: str, timeout: flo
 
     if content_type == "text/plain" or filename.lower().endswith(".txt"):
         return raw.decode("utf-8", errors="ignore")[:20000]
+
+    if gemini and gemini.available:
+        try:
+            analyzed = await gemini.analyze_form(raw, content_type, form_text, language)
+            if analyzed.get("text"):
+                return str(analyzed["text"])[:20000]
+        except AIServiceError as exc:
+            # Keep the established OCR route as a fallback when Gemini is temporarily unavailable.
+            logger.warning("Gemini form analysis fallback (%s)", exc.error_code)
+
+    if content_type == DOCX_MIME:
+        try:
+            import asyncio
+
+            return await asyncio.to_thread(GeminiDocumentService._docx_text, raw)
+        except Exception as exc:
+            raise BadRequestError("Unable to read this Word document.", "invalid_docx") from exc
 
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
@@ -431,7 +456,8 @@ def _discover_dynamic_form_fields(raw_text: str) -> list[dict[str, Any]]:
         lowered = normalized_label.lower()
         if any(word in lowered for word in ("government of", "application form", "instructions", "signature")):
             continue
-        field_key = re.sub(r"[^a-z0-9]+", "_", lowered).strip("_")[:64]
+        # Preserve Hindi/Telugu letters so dynamic non-English form fields remain distinct keys.
+        field_key = re.sub(r"[^\w]+", "_", lowered, flags=re.UNICODE).strip("_")[:64]
         if not field_key or field_key in seen_keys:
             continue
         seen_keys.add(field_key)
@@ -491,10 +517,25 @@ async def extract_and_map_form(
     lang = language if language in {"en", "hi", "te"} else "en"
     raw_text = form_text.strip()
     if file is not None:
-        ocr_text = await _extract_text_from_upload(file, settings.ocr_service_url, settings.ocr_timeout_seconds)
+        ocr_text = await _extract_text_from_upload(
+            file,
+            settings.ocr_service_url,
+            settings.ocr_timeout_seconds,
+            GeminiDocumentService(settings),
+            lang,
+            raw_text,
+        )
         raw_text = f"{raw_text}\n{ocr_text}".strip() if raw_text else ocr_text
         if (not form_name or form_name == "Government Application Form") and file.filename:
             form_name = file.filename
+    elif raw_text and settings.gemini_api_key:
+        try:
+            analyzed = await GeminiDocumentService(settings).analyze_form(None, None, raw_text, lang)
+            raw_text = str(analyzed.get("text") or raw_text)
+            if analyzed.get("form_title") and (not form_name or form_name == "Government Application Form"):
+                form_name = str(analyzed["form_title"])
+        except AIServiceError as exc:
+            logger.warning("Gemini pasted-form fallback (%s)", exc.error_code)
 
     docs = await db["documents"].find({"user_id": current_user["id"]}).to_list(length=50)
     if source_document_id and not raw_text:

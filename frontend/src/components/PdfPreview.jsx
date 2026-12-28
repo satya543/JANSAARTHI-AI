@@ -10,12 +10,13 @@ export default function PdfPreview({ document }) {
   }
 
   const isImage = /\.(jpg|jpeg|png)$/i.test(document.fileName || '');
+  const isWord = /\.docx$/i.test(document.fileName || '');
   const extracted =
     document.extractedData || document.extracted_data || document.ai_metadata?.extracted_data || null;
   const hasExtracted = extracted && typeof extracted === 'object' && Object.keys(extracted).length > 0;
   const statusLabel =
     document.status === 'processed' || document.status === 'verified'
-      ? 'OCR Verified'
+      ? 'AI Extracted'
       : document.status === 'processing'
         ? 'OCR Processing'
         : document.status === 'failed'
@@ -36,7 +37,16 @@ export default function PdfPreview({ document }) {
       </div>
 
       <div className="p-5">
-        {document.fileUrl && isImage ? (
+        {document.fileUrl && isWord ? (
+          <div className="rounded-xl border border-[#10243A]/10 bg-[#F5F9FC] p-5 text-center">
+            <FileText className="mx-auto h-9 w-9 text-[#245B9B]" />
+            <p className="mt-2 text-sm font-semibold text-[#10243A]">Word document</p>
+            <p className="mt-1 text-xs text-[#607184]">The original file is available from your private vault.</p>
+            <a href={document.fileUrl} download={document.fileName} className="mt-3 inline-flex rounded-full bg-[#245B9B] px-4 py-2 text-xs font-semibold text-white">
+              Download Word file
+            </a>
+          </div>
+        ) : document.fileUrl && isImage ? (
           <img
             src={document.fileUrl}
             alt={document.fileName}

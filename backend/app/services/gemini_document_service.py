@@ -1,0 +1,134 @@
+"""Server-side Gemini extraction for private citizen documents and blank forms."""
+
+from __future__ import annotations
+
+import asyncio
+import io
+import json
+import logging
+from typing import Any
+
+from app.core.config import Settings
+from app.core.exceptions import AIServiceError
+
+logger = logging.getLogger(__name__)
+
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+class GeminiDocumentService:
+    """Extract grounded fields without exposing document bytes or the API key to the browser."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+        self._client: Any = None
+
+    @property
+    def available(self) -> bool:
+        return bool(self.settings.gemini_api_key)
+
+    def _get_client(self) -> Any:
+        if not self.available:
+            raise AIServiceError("Gemini document analysis is not configured.", "gemini_not_configured", status_code=503)
+        if self._client is None:
+            from google import genai
+
+            self._client = genai.Client(api_key=self.settings.gemini_api_key)
+        return self._client
+
+    @staticmethod
+    def _docx_text(raw: bytes) -> str:
+        from docx import Document
+
+        doc = Document(io.BytesIO(raw))
+        parts = [paragraph.text.strip() for paragraph in doc.paragraphs if paragraph.text.strip()]
+        for table in doc.tables:
+            for row in table.rows:
+                values = [cell.text.strip() for cell in row.cells if cell.text.strip()]
+                if values:
+                    parts.append(" | ".join(values))
+        return "\n".join(parts)[:50000]
+
+    def _generate_json(self, prompt: str, raw: bytes | None = None, mime_type: str | None = None) -> dict[str, Any]:
+        from google.genai import types
+
+        contents: list[Any] = [prompt]
+        if raw is not None and mime_type:
+            if mime_type == DOCX_MIME:
+                contents.insert(0, self._docx_text(raw))
+            else:
+                contents.insert(0, types.Part.from_bytes(data=raw, mime_type=mime_type))
+        response = self._get_client().models.generate_content(
+            model=self.settings.gemini_document_model,
+            contents=contents,
+            config={"response_mime_type": "application/json", "temperature": 0.1},
+        )
+        try:
+            value = json.loads(str(getattr(response, "text", "") or ""))
+        except (TypeError, ValueError) as exc:
+            raise AIServiceError("Gemini returned an unreadable extraction response.", "gemini_invalid_response", status_code=502) from exc
+        if not isinstance(value, dict):
+            raise AIServiceError("Gemini returned an invalid extraction response.", "gemini_invalid_response", status_code=502)
+        return value
+
+    async def analyze_document(self, raw: bytes, filename: str, content_type: str) -> dict[str, Any]:
+        prompt = f"""Analyze the attached citizen document ({filename!r}) and return JSON only.
+Extract only values visibly present in the document. Never infer, complete, or guess a personal value.
+Return this shape: {{"document_type":"aadhaar|pan|income_certificate|caste_certificate|ration_card|domicile|other","extracted_data":{{}},"important_terms":[],"summary":""}}.
+For Aadhaar, allowed useful fields are full_name, Name, aadhaar_number, address, date_of_birth, gender.
+For PAN, allowed useful fields are full_name, Name, pan_number, date_of_birth.
+For other certificates, return only clearly printed identity/certificate number, holder name, income, district/state, issue date, or validity fields relevant to that document.
+Use null/omit a field if unreadable or absent. Do not return unrelated text, guesses, or a full document transcription. Preserve the original script for names and addresses."""
+        try:
+            result = await asyncio.to_thread(self._generate_json, prompt, raw, content_type)
+        except AIServiceError:
+            raise
+        except Exception as exc:  # do not log contents, filenames, or credentials
+            logger.warning("Gemini document analysis failed (%s)", type(exc).__name__)
+            raise AIServiceError("Gemini could not analyze this document. Please retry or use a clearer file.", "gemini_document_failed", status_code=502) from exc
+
+        extracted = result.get("extracted_data")
+        if not isinstance(extracted, dict):
+            extracted = {}
+        safe_data = {str(k)[:80]: v for k, v in extracted.items() if isinstance(v, (str, int, float, bool)) and str(v).strip()}
+        terms = result.get("important_terms")
+        if isinstance(terms, list):
+            safe_data["Important Terms"] = [str(x)[:120] for x in terms[:20] if str(x).strip()]
+        return {
+            "document_type": str(result.get("document_type") or "other")[:40],
+            "extracted_data": safe_data,
+            "summary": str(result.get("summary") or f"Gemini extracted {len(safe_data)} relevant field(s).")[:500],
+            "confidence": 0.0,
+            "provider": "gemini-document-analysis",
+        }
+
+    async def analyze_form(self, raw: bytes | None, content_type: str | None, form_text: str, language: str) -> dict[str, Any]:
+        prompt = f"""Read this government application form and return JSON only. Requested output language: {language}.
+Find the form title, issuing authority, and the labels of fields that the applicant must fill in. Include fields even when their value is blank. Identify required fields only when the form marks them required (asterisk, mandatory, or equivalent).
+Do not invent labels or values. Return {{"form_title":"","issuing_authority":"","form_text":"","fields":[{{"label":"","required":false,"value":null}}]}}.
+Keep the form text and field labels in their original language. If a value is printed on the uploaded form, return it only when clearly legible. Never treat sample/example data as the applicant's data."""
+        if form_text.strip():
+            prompt += "\n\nForm text supplied by the user:\n" + form_text[:20000]
+        try:
+            result = await asyncio.to_thread(self._generate_json, prompt, raw, content_type) if raw else await asyncio.to_thread(self._generate_json, prompt)
+        except AIServiceError:
+            raise
+        except Exception as exc:
+            logger.warning("Gemini form analysis failed (%s)", type(exc).__name__)
+            raise AIServiceError("Gemini could not analyze this form. Please retry or paste its field labels.", "gemini_form_failed", status_code=502) from exc
+        fields = result.get("fields") if isinstance(result.get("fields"), list) else []
+        lines: list[str] = []
+        for field in fields[:50]:
+            if not isinstance(field, dict) or not str(field.get("label") or "").strip():
+                continue
+            label = str(field["label"]).strip()[:100]
+            if field.get("required") and "*" not in label:
+                label += " *"
+            value = field.get("value")
+            lines.append(f"{label}: {str(value)[:300] if value is not None else ''}")
+        extracted_text = str(result.get("form_text") or "").strip()[:20000]
+        return {
+            "form_title": str(result.get("form_title") or "")[:200],
+            "issuing_authority": str(result.get("issuing_authority") or "")[:140],
+            "text": "\n".join(part for part in (extracted_text, "\n".join(lines)) if part),
+        }

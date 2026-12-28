@@ -36,14 +36,14 @@ router = APIRouter(prefix="/documents", tags=["Documents"])
     "/upload",
     response_model=DocumentOut,
     status_code=status.HTTP_201_CREATED,
-    summary="Upload a private document (PDF, JPEG, or PNG)",
+    summary="Upload a private document (PDF, JPEG, PNG, or DOCX)",
 )
 async def upload_document(
     current_user: CurrentUser,
     db: DbDep,
     settings: SettingsDep,
     storage: StorageDep,
-    file: Annotated[UploadFile, File(..., description="Document file (PDF, JPEG, or PNG)")],
+    file: Annotated[UploadFile, File(..., description="Document file (PDF, JPEG, PNG, or DOCX)")],
     document_type: Annotated[DocumentType, Form()] = DocumentType.other,
 ) -> dict:
     service = DocumentService(db, settings, storage)

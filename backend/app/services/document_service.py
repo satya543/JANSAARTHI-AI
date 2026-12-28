@@ -32,6 +32,7 @@ from app.schemas.ai import (
     AIExplainRequest,
     AIExtractRequest,
     AIProcessRequest,
+    AIProcessResult,
     AIQuestionRequest,
     AISummarizeRequest,
     AskDocumentRequest,
@@ -44,6 +45,7 @@ from app.schemas.ai import (
     SummarizeDocumentRequest,
 )
 from app.services.ai_client import AIServiceProtocol
+from app.services.gemini_document_service import GeminiDocumentService
 from app.utils.files import (
     extension_for_content_type,
     sanitize_filename,
@@ -374,7 +376,15 @@ class DocumentService:
                 language=language,
             )
             try:
-                result = await ai_service.process_document(payload)
+                if self.settings.gemini_api_key:
+                    raw_bytes = base64.b64decode(content_base64, validate=True)
+                    result = AIProcessResult(
+                        **await GeminiDocumentService(self.settings).analyze_document(
+                            raw_bytes, payload.filename, payload.content_type
+                        )
+                    )
+                else:
+                    result = await ai_service.process_document(payload)
             except (AIServiceError, AIServiceTimeoutError) as exc:
                 OCR_FAILURES.labels(reason=exc.error_code).inc()
                 await self.documents.update(

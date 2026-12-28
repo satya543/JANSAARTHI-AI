@@ -43,7 +43,7 @@ class AIConfig:
         default_factory=lambda: os.getenv("GEMINI_CHAT_API_KEY", "")
     )
     gemini_chat_model: str = field(
-        default_factory=lambda: os.getenv("GEMINI_CHAT_MODEL", "gemini-flash-lite-latest")
+        default_factory=lambda: os.getenv("GEMINI_CHAT_MODEL", "gemini-3.5-flash-lite")
     )
     groq_api_key: str = field(default_factory=lambda: os.getenv("GROQ_API_KEY", ""))
     groq_chat_model: str = field(

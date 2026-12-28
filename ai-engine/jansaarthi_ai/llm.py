@@ -60,6 +60,7 @@ class LLMRouter:
             config={
                 "system_instruction": system_prompt,
                 "temperature": temperature,
+                "max_output_tokens": 4096,
             },
         )
         latency_ms = int((time.perf_counter() - started) * 1000)
@@ -96,6 +97,7 @@ class LLMRouter:
                 {"role": "user", "content": user_prompt},
             ],
             temperature=temperature,
+            max_tokens=4096,
         )
         latency_ms = int((time.perf_counter() - started) * 1000)
         content = (completion.choices[0].message.content or "").strip()
