@@ -69,3 +69,22 @@ uploads/
 tmp/
 temp/
 
+
+# Local planning notes and Windows convenience scripts
+/AGENTS.md
+/TASK.md
+/INFRASTRUCTURE_SETUP.md
+*.bat
+*.cmd
+*.ps1
+
+# Keep project documentation local, with README files tracked
+/docs/*
+!/docs/**/
+!/docs/**/README.md
+
+# Local pipeline probes
+pipeline/scripts/_probe-formats.mjs
+pipeline/scripts/_probe-regions.mjs
+pipeline/scripts/_test-gemini.mjs
+docs/**/*.md
