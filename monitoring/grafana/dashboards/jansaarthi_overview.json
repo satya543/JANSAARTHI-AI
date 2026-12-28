@@ -2,7 +2,7 @@
   "title": "JANSAARTHI-AI Local Operations",
   "uid": "jansaarthi-local-ops",
   "schemaVersion": 39,
-  "version": 4,
+  "version": 5,
   "refresh": "15s",
   "tags": [
     "jansaarthi-ai",
@@ -10,14 +10,14 @@
     "operations"
   ],
   "time": {
-    "from": "now-1h",
+    "from": "now-2h",
     "to": "now"
   },
   "panels": [
     {
       "id": 1,
       "type": "stat",
-      "title": "Student questions submitted (last 5m)",
+      "title": "Student questions submitted (last 2h)",
       "gridPos": {
         "h": 5,
         "w": 8,
@@ -26,15 +26,16 @@
       },
       "targets": [
         {
-          "expr": "sum(increase(jansaarthi_http_requests_total{route=~\".*/chat/query\"}[5m]))",
+          "expr": "round(sum(increase(jansaarthi_http_requests_total{route=~\".*/chat/query\"}[2h])))",
           "legendFormat": "Questions"
         }
-      ]
+      ],
+      "fieldConfig": {"defaults": {"unit": "none", "decimals": 0}, "overrides": []}
     },
     {
       "id": 2,
       "type": "stat",
-      "title": "All API requests (last 5m)",
+      "title": "All API requests (last 2h)",
       "gridPos": {
         "h": 5,
         "w": 8,
@@ -43,7 +44,7 @@
       },
       "targets": [
         {
-          "expr": "round(sum(increase(jansaarthi_http_requests_total[5m])))",
+          "expr": "round(sum(increase(jansaarthi_http_requests_total[2h])))",
           "legendFormat": "Requests"
         }
       ],
@@ -55,7 +56,7 @@
     {
       "id": 3,
       "type": "stat",
-      "title": "API error rate (%)",
+      "title": "API error rate (last 2h, %)",
       "gridPos": {
         "h": 5,
         "w": 8,
@@ -64,7 +65,7 @@
       },
       "targets": [
         {
-          "expr": "100 * sum(rate(jansaarthi_http_errors_total[5m])) / clamp_min(sum(rate(jansaarthi_http_requests_total[5m])), 0.000001)",
+          "expr": "100 * sum(increase(jansaarthi_http_errors_total[2h])) / clamp_min(sum(increase(jansaarthi_http_requests_total[2h])), 1)",
           "legendFormat": "Error %"
         }
       ]
@@ -169,7 +170,7 @@
     {
       "id": 9,
       "type": "timeseries",
-      "title": "Estimated Gemini API cost (USD / hour)",
+      "title": "Estimated Gemini API cost (last 2h)",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -178,7 +179,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (model) (increase(jansaarthi_gemini_estimated_cost_usd_total[1h]))",
+          "expr": "sum by (model) (increase(jansaarthi_gemini_estimated_cost_usd_total[2h]))",
           "legendFormat": "{{model}}"
         }
       ]
@@ -186,7 +187,7 @@
     {
       "id": 10,
       "type": "stat",
-      "title": "Authenticated users active (last 5m)",
+      "title": "Authenticated users active now (last 5m)",
       "gridPos": {"h": 5, "w": 12, "x": 0, "y": 29},
       "targets": [
         {"expr": "jansaarthi_active_users", "legendFormat": "Active users"}
@@ -206,22 +207,22 @@
     {
       "id": 12,
       "type": "timeseries",
-      "title": "New registrations (last 24h)",
+      "title": "New registrations (last 2h)",
       "gridPos": {"h": 8, "w": 24, "x": 0, "y": 34},
       "targets": [
-        {"expr": "sum(increase(jansaarthi_user_registrations_total[24h]))", "legendFormat": "New accounts"}
+        {"expr": "round(sum(increase(jansaarthi_user_registrations_total[2h])))", "legendFormat": "New accounts"}
       ],
       "fieldConfig": {"defaults": {"unit": "none", "decimals": 0}, "overrides": []}
     },
     {
       "id": 13,
       "type": "table",
-      "title": "HTTP(S) requests by endpoint (last 5m)",
+      "title": "HTTP(S) requests by endpoint (last 2h)",
       "description": "Live FastAPI request counts grouped by method, route, and status from the configured Prometheus target. Local Compose currently scrapes the local backend; Render requests are not included in this local panel.",
       "gridPos": {"h": 9, "w": 24, "x": 0, "y": 42},
       "targets": [
         {
-          "expr": "round(sum by (method, route, status) (increase(jansaarthi_http_requests_total[5m])))",
+          "expr": "round(sum by (method, route, status) (increase(jansaarthi_http_requests_total[2h])))",
           "legendFormat": "{{method}} {{route}} {{status}}",
           "format": "table",
           "instant": true,
