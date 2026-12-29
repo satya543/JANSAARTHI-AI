@@ -5,6 +5,7 @@ import AppLayout from '../components/AppLayout';
 import { FormAssistantLoading } from '../components/Skeleton';
 import { useLanguage } from '../context/LanguageContext';
 import { formService } from '../services/domainServices';
+import { buildFormDraftPdf } from '../utils/formDraftPdf';
 
 export default function FormAssistantPage() {
   const { language } = useLanguage();
@@ -57,23 +58,19 @@ export default function FormAssistantPage() {
     }
   };
 
-  const handleDownloadDraft = () => {
+  const handleDownloadDraft = async () => {
     if (!draft) return;
-    const payload = {
-      notice: 'JANSAARTHI-AI Draft Application Summary — Never auto-submitted. Review before official portal entry.',
-      form_name: draft.form_name,
-      user_approved: approved,
-      fields: editedValues,
-      source_mappings: draft.mapped_fields,
-      missing_fields: draft.missing_fields,
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `jansaarthi-form-draft-${draft.id}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    try {
+      const blob = await buildFormDraftPdf(draft, editedValues, approved);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `jansaarthi-form-draft-${draft.id}.pdf`;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      toast.error(err?.message || 'Unable to create the PDF draft.');
+    }
   };
 
   return (
