@@ -68,14 +68,16 @@ export default function DashboardPage() {
 
   return (
     <AppLayout>
-      <div className="space-y-7">
+      <div className="dashboard-stage space-y-7">
         {/* Welcome Banner */}
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#10243A]/15 bg-gradient-to-r from-[#10243A] via-[#183C5A] to-[#176B52] p-6 sm:p-8 text-white shadow-md">
+        <section className="dashboard-hero relative isolate flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-[2rem] border border-white/10 bg-[#10243A] p-7 sm:p-10 text-white shadow-[0_28px_70px_-35px_rgba(16,36,58,.75)]">
+          <div className="dashboard-orbit pointer-events-none absolute -right-12 -top-28 -z-10 h-96 w-96 rounded-full border border-emerald-100/15" />
+          <div className="pointer-events-none absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_78%_20%,rgba(79,190,157,.34),transparent_40%),linear-gradient(115deg,#10243A_15%,#153B4A_100%)]" />
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#A9DCC7]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-emerald-200">
               {t.nav.workspace}
             </p>
-            <h1 className="font-display mt-1 text-3xl sm:text-4xl text-white">
+            <h1 className="font-display mt-2 text-4xl sm:text-5xl text-white">
               {t.dashboard.welcome}
             </h1>
             <p className="mt-1.5 text-sm text-[#E8F1FA]">
@@ -120,7 +122,7 @@ export default function DashboardPage() {
                 <Link
                   key={card.label}
                   to={card.to}
-                  className="group rounded-2xl border border-[#10243A]/12 bg-white p-5 hover:border-[#10243A]/35 transition-colors"
+                  className="dashboard-card group rounded-3xl border border-[#10243A]/[0.08] bg-white p-5 shadow-[0_12px_30px_-24px_rgba(16,36,58,.5)] hover:-translate-y-1 hover:border-emerald-700/30 hover:shadow-[0_20px_38px_-24px_rgba(16,36,58,.42)] transition-all duration-500"
                 >
                   <div className="flex items-center justify-between text-xs font-medium text-[#607184]">
                     <span>{card.label}</span>
@@ -160,7 +162,7 @@ export default function DashboardPage() {
 
         {/* Live Schemes & Applications */}
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-3xl border border-[#10243A]/12 bg-white p-6 space-y-4">
+          <section className="dashboard-panel rounded-3xl border border-[#10243A]/[0.08] bg-white p-6 space-y-4 shadow-[0_16px_45px_-38px_rgba(16,36,58,.48)]">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-2xl text-[#10243A]">Verified Schemes</h2>
               <Link to="/schemes" className="text-xs font-semibold text-[#10243A] hover:underline inline-flex items-center gap-1">
@@ -187,7 +189,7 @@ export default function DashboardPage() {
             )}
           </section>
 
-          <section className="rounded-3xl border border-[#10243A]/12 bg-white p-6 space-y-4">
+          <section className="dashboard-panel rounded-3xl border border-[#10243A]/[0.08] bg-white p-6 space-y-4 shadow-[0_16px_45px_-38px_rgba(16,36,58,.48)]">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-2xl text-[#10243A]">Application Drafts</h2>
               <Link to="/tracker" className="text-xs font-semibold text-[#10243A] hover:underline inline-flex items-center gap-1">

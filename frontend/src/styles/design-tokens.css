@@ -1,38 +1,38 @@
 :root {
-  /* V6.0 Civic Intelligence Palette: Deep Navy / Forest Green / Ice White */
-  --color-navy: #10243A;
-  --color-royal: #245B9B;
-  --color-forest: #176B52;
-  --color-forest-deep: #104B39;
-  --color-mint: #A9DCC7;
-  --color-ivory: #F5F9FC;
-  --color-sage: #4B7D6C;
-  --color-sage-soft: #E6F4EF;
-  --color-gold: #C29848;
-  --color-stone: #E8F1FA;
-  --color-charcoal: #1E293B;
+  /* Editorial civic palette: ink, jade, warm paper, and muted brass */
+  --color-navy: #14242B;
+  --color-royal: #326D76;
+  --color-forest: #176B57;
+  --color-forest-deep: #104B3D;
+  --color-mint: #B9E0CF;
+  --color-ivory: #F6F4EE;
+  --color-sage: #57766C;
+  --color-sage-soft: #E6F0EB;
+  --color-gold: #C39A5B;
+  --color-stone: #E8E8E0;
+  --color-charcoal: #243238;
   --color-white: #FFFFFF;
 
   /* Semantic tokens */
-  --color-bg: #F5F9FC;
+  --color-bg: #F6F4EE;
   --color-bg-elevated: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-surface-hover: #E8F1FA;
-  --color-surface-light: #F5F9FC;
+  --color-surface-hover: #E9EAE4;
+  --color-surface-light: #F6F4EE;
 
-  --color-primary: #10243A;
-  --color-primary-hover: #1A3656;
-  --color-secondary: #176B52;
-  --color-accent: #245B9B;
+  --color-primary: #14242B;
+  --color-primary-hover: #203A42;
+  --color-secondary: #176B57;
+  --color-accent: #326D76;
 
-  --color-text: #1E293B;
-  --color-text-muted: #607184;
-  --color-text-dark: #10243A;
+  --color-text: #243238;
+  --color-text-muted: #65736F;
+  --color-text-dark: #14242B;
 
-  --color-border: rgba(16, 36, 58, 0.12);
-  --color-border-glow: rgba(36, 91, 155, 0.3);
+  --color-border: rgba(20, 36, 43, 0.12);
+  --color-border-glow: rgba(50, 109, 118, 0.3);
 
-  --color-success: #176B52;
+  --color-success: #176B57;
   --color-warning: #B45309;
   --color-error: #B91C1C;
 

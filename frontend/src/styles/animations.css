@@ -25,6 +25,93 @@
   }
 }
 
+@keyframes cinematic-arrive {
+  from { opacity: 0; transform: translate3d(0, 22px, 0) scale(.985); filter: blur(5px); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+}
+
+@keyframes glow-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(-10px, 12px, 0) rotate(5deg); }
+}
+
+.cinema-hero {
+  isolation: isolate;
+  min-height: min(740px, calc(100svh - 4.5rem));
+  background: #14242b;
+}
+
+.hero-copy, .hero-visual {
+  animation: cinematic-arrive 900ms var(--ease-cinematic) both;
+}
+
+.hero-visual {
+  animation-delay: 120ms;
+  transform: translate3d(0, var(--hero-parallax, 0px), 0);
+  transition: transform 180ms linear;
+}
+
+.hero-image {
+  opacity: .52;
+  filter: saturate(.78) contrast(1.08) brightness(.78);
+  transform: translate3d(0, calc(var(--hero-parallax, 0px) * -.45), 0) scale(1.09);
+  transition: filter 900ms ease, transform 180ms linear;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0) scale(.99);
+  filter: blur(3px);
+  transition: opacity 760ms var(--ease-cinematic), transform 760ms var(--ease-cinematic), filter 760ms ease;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0);
+}
+
+.dashboard-hero::after {
+  position: absolute;
+  z-index: -1;
+  inset: auto -10% -70% 34%;
+  height: 22rem;
+  content: '';
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(102, 204, 168, .14), transparent 66%);
+}
+
+.dashboard-orbit {
+  animation: glow-drift 12s ease-in-out infinite;
+}
+
+.dashboard-stage > * {
+  animation: cinematic-arrive 720ms var(--ease-cinematic) both;
+}
+
+.dashboard-stage > *:nth-child(2) { animation-delay: 80ms; }
+.dashboard-stage > *:nth-child(3) { animation-delay: 140ms; }
+.dashboard-stage > *:nth-child(4) { animation-delay: 200ms; }
+.dashboard-stage > *:nth-child(5) { animation-delay: 260ms; }
+
+.dashboard-panel {
+  transition: border-color 350ms ease, box-shadow 500ms var(--ease-cinematic), transform 500ms var(--ease-cinematic);
+}
+
+.dashboard-panel:hover {
+  transform: translateY(-2px);
+  border-color: rgba(23, 107, 87, .22);
+  box-shadow: 0 24px 52px -40px rgba(20, 36, 43, .5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-copy, .hero-visual, .dashboard-stage > *, .dashboard-orbit {
+    animation: none !important;
+  }
+  .reveal { opacity: 1; transform: none; filter: none; }
+  .hero-visual, .hero-image { transform: none; }
+}
+
 .animate-marquee {
   display: flex;
   width: max-content;

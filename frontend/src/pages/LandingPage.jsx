@@ -1,6 +1,5 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useScroll, useTransform } from 'framer-motion';
 import {
   ArrowRight,
   Bot,
@@ -22,6 +21,7 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
+import heroCitizen from '../assets/hero-citizen.jpg';
 
 const MARQUEE_FEATURES = [
   { icon: ScanText, label: 'Tesseract OCR (EN / HI / TE)', badge: 'Document AI' },
@@ -107,11 +107,43 @@ export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState(0);
   const [previewLang, setPreviewLang] = useState('en');
   const heroRef = useRef(null);
-  const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ['start start', 'end start'],
-  });
-  const cardParallaxY = useTransform(scrollYProgress, [0, 1], [0, -32]);
+  useEffect(() => {
+    const nodes = document.querySelectorAll('[data-reveal]');
+    if (!('IntersectionObserver' in window)) {
+      nodes.forEach((node) => node.classList.add('is-visible'));
+      return undefined;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.14, rootMargin: '0px 0px -40px 0px' });
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    let frame = 0;
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const bounds = hero.getBoundingClientRect();
+        const progress = Math.max(0, Math.min(1, -bounds.top / Math.max(bounds.height, 1)));
+        hero.style.setProperty('--hero-parallax', `${progress * -28}px`);
+      });
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+    return () => {
+      window.removeEventListener('scroll', update);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F9FC] text-[#10243A]">
@@ -121,17 +153,18 @@ export default function LandingPage() {
         {/* 1. Hero Section: Deep Navy + Royal Blue + Mint Civic AI Visual */}
         <section
           ref={heroRef}
-          className="relative border-b border-[#10243A]/10 bg-gradient-to-b from-[#10243A] via-[#132E4B] to-[#1A436E] text-[#F5F9FC]"
+          className="cinema-hero relative border-b border-white/10 text-[#F5F9FC]"
         >
+          <div className="hero-image-wrap pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+            <img src={heroCitizen} alt="" className="hero-image h-full w-full object-cover" />
+          </div>
+          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(100deg,rgba(10,25,31,.96)_0%,rgba(13,35,40,.89)_48%,rgba(15,46,45,.68)_100%)]" />
           <div className="pointer-events-none absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_20%_20%,#A9DCC7_0%,transparent_42%),radial-gradient(circle_at_85%_30%,#245B9B_0%,transparent_45%)]" />
 
           <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-22">
             <div className="grid items-center gap-12 lg:grid-cols-12">
-              <motion.div
-                initial={{ opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55 }}
-                className="lg:col-span-6 space-y-6"
+              <div
+                className="hero-copy lg:col-span-6 space-y-6"
               >
                 <div className="inline-flex items-center gap-2 rounded-full border border-[#A9DCC7]/40 bg-[#176B52]/30 px-4 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A9DCC7]">
                   <span className="h-2 w-2 rounded-full bg-[#A9DCC7] animate-pulse" />
@@ -189,15 +222,11 @@ export default function LandingPage() {
                     <p className="text-xs text-[#A9DCC7]">Password Sign In</p>
                   </div>
                 </div>
-              </motion.div>
+              </div>
 
               {/* Distinctive AI Pipeline Visual with Subtle Parallax */}
-              <motion.div
-                style={{ y: cardParallaxY }}
-                initial={{ opacity: 0, scale: 0.97 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.6, delay: 0.1 }}
-                className="lg:col-span-6"
+              <div
+                className="hero-visual lg:col-span-6"
               >
                 <div className="rounded-3xl border border-[#A9DCC7]/25 bg-[#0B1929]/85 p-6 shadow-2xl backdrop-blur-md">
                   <div className="flex items-center justify-between border-b border-white/10 pb-4">
@@ -261,7 +290,7 @@ export default function LandingPage() {
                     </div>
                   </div>
                 </div>
-              </motion.div>
+              </div>
             </div>
           </div>
         </section>
@@ -290,11 +319,9 @@ export default function LandingPage() {
         {/* 3. How It Works (Scroll Reveal) */}
         <section className="py-16 sm:py-20 bg-[#F5F9FC]">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              className="max-w-2xl"
+            <div
+              data-reveal
+              className="reveal max-w-2xl"
             >
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#245B9B]">
                 Citizen Workflow
@@ -305,24 +332,22 @@ export default function LandingPage() {
               <p className="mt-2 text-sm text-[#4B5E73]">
                 Four structured steps from verified sign-in to official portal readiness.
               </p>
-            </motion.div>
+            </div>
 
             <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {HOW_IT_WORKS_STEPS.map((item, idx) => (
-                <motion.div
+                <div
+                  data-reveal
                   key={item.step}
-                  initial={{ opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ delay: idx * 0.08 }}
-                  className="rounded-3xl border border-[#10243A]/10 bg-white p-6 shadow-xs hover:border-[#245B9B]/40 transition-colors"
+                  style={{ transitionDelay: `${idx * 75}ms` }}
+                  className="reveal rounded-3xl border border-[#10243A]/10 bg-white p-6 shadow-xs hover:border-[#245B9B]/40 transition-colors"
                 >
                   <span className={`inline-flex rounded-full px-3 py-1 font-mono text-xs font-bold ${item.accent}`}>
                     STEP {item.step}
                   </span>
                   <h3 className="mt-4 text-base font-bold text-[#10243A]">{item.title}</h3>
                   <p className="mt-2 text-xs leading-relaxed text-[#4B5E73]">{item.desc}</p>
-                </motion.div>
+                </div>
               ))}
             </div>
           </div>
@@ -331,11 +356,9 @@ export default function LandingPage() {
         {/* 4. Document Intelligence & Scheme Discovery Split Showcase */}
         <section className="border-y border-[#10243A]/10 bg-white py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid gap-10 lg:grid-cols-12 items-start">
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="lg:col-span-6 space-y-6"
+            <div
+              data-reveal
+              className="reveal lg:col-span-6 space-y-6"
             >
               <div className="rounded-3xl border border-[#10243A]/12 bg-[#F5F9FC] p-6 sm:p-8">
                 <div className="inline-flex items-center gap-2 rounded-full bg-[#176B52]/12 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#176B52]">
@@ -374,14 +397,12 @@ export default function LandingPage() {
                   certificate fields into a downloadable application draft.
                 </p>
               </div>
-            </motion.div>
+            </div>
 
             {/* Interactive Multilingual Scheme Discovery Preview */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="lg:col-span-6 rounded-3xl border border-[#10243A]/12 bg-[#F5F9FC] p-6 sm:p-8"
+            <div
+              data-reveal
+              className="reveal lg:col-span-6 rounded-3xl border border-[#10243A]/12 bg-[#F5F9FC] p-6 sm:p-8"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -441,7 +462,7 @@ export default function LandingPage() {
                   Explore 10,494+ Schemes <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
-            </motion.div>
+            </div>
           </div>
         </section>
 
