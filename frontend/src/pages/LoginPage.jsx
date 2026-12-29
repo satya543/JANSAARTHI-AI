@@ -68,7 +68,7 @@ export default function LoginPage() {
       <PageTransition className="flex-1 grid lg:grid-cols-12">
         <div className="relative hidden lg:flex lg:col-span-6 flex-col justify-between bg-[#10243A] p-12 text-[#F5F9FC]">
           <div className="space-y-4">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#A9DCC7]/40 bg-[#245B9B] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#A9DCC7]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#B8CDEC]/40 bg-[#245B9B] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#B8CDEC]">
               <ShieldCheck className="h-3.5 w-3.5" /> {t.nav.workspace}
             </span>
             <h2 className="font-display text-5xl leading-[1.06] text-[#F5F9FC]">
@@ -86,7 +86,7 @@ export default function LoginPage() {
             <HeroCivicIllustration />
           </div>
 
-          <p className="font-editorial italic text-lg text-[#A9DCC7]">{t.footer.quote}</p>
+          <p className="font-editorial italic text-lg text-[#B8CDEC]">{t.footer.quote}</p>
         </div>
 
         <div className="lg:col-span-6 flex items-center justify-center p-6 sm:p-12 bg-[#F5F9FC]">

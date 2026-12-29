@@ -1,38 +1,38 @@
 :root {
-  /* Editorial civic palette: ink, jade, warm paper, and muted brass */
-  --color-navy: #14242B;
-  --color-royal: #326D76;
-  --color-forest: #176B57;
-  --color-forest-deep: #104B3D;
-  --color-mint: #B9E0CF;
-  --color-ivory: #F6F4EE;
-  --color-sage: #57766C;
-  --color-sage-soft: #E6F0EB;
-  --color-gold: #C39A5B;
-  --color-stone: #E8E8E0;
-  --color-charcoal: #243238;
+  /* Consistent civic blue palette with bright, readable surfaces */
+  --color-navy: #172B4D;
+  --color-royal: #315995;
+  --color-forest: #315995;
+  --color-forest-deep: #203A66;
+  --color-mint: #DCE9FC;
+  --color-ivory: #F5F8FE;
+  --color-sage: #59759B;
+  --color-sage-soft: #E8F1FC;
+  --color-gold: #D17842;
+  --color-stone: #DFE8F4;
+  --color-charcoal: #223450;
   --color-white: #FFFFFF;
 
   /* Semantic tokens */
-  --color-bg: #F6F4EE;
+  --color-bg: #F4F8FF;
   --color-bg-elevated: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-surface-hover: #E9EAE4;
-  --color-surface-light: #F6F4EE;
+  --color-surface-hover: #E8F1FC;
+  --color-surface-light: #F5F8FE;
 
-  --color-primary: #14242B;
-  --color-primary-hover: #203A42;
-  --color-secondary: #176B57;
-  --color-accent: #326D76;
+  --color-primary: #172B4D;
+  --color-primary-hover: #203A66;
+  --color-secondary: #315995;
+  --color-accent: #4777B5;
 
-  --color-text: #243238;
-  --color-text-muted: #65736F;
-  --color-text-dark: #14242B;
+  --color-text: #223450;
+  --color-text-muted: #5C7091;
+  --color-text-dark: #172B4D;
 
-  --color-border: rgba(20, 36, 43, 0.12);
-  --color-border-glow: rgba(50, 109, 118, 0.3);
+  --color-border: rgba(35, 62, 103, 0.14);
+  --color-border-glow: rgba(70, 119, 181, 0.28);
 
-  --color-success: #176B57;
+  --color-success: #315995;
   --color-warning: #B45309;
   --color-error: #B91C1C;
 

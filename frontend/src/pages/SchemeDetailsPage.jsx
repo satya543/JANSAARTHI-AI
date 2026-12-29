@@ -85,7 +85,7 @@ export default function SchemeDetailsPage() {
                     {(scheme.level || 'Central').toUpperCase()} • {scheme.state || 'All India'}
                   </span>
                   {scheme.source_name && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F4EF] px-3 py-1 text-[11px] font-semibold text-[#176B52]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F1FC] px-3 py-1 text-[11px] font-semibold text-[#315995]">
                       <ShieldCheck className="h-3.5 w-3.5" /> Source: {scheme.source_name}
                     </span>
                   )}
@@ -104,7 +104,7 @@ export default function SchemeDetailsPage() {
                     href={officialUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#176B52] px-4 py-2 text-xs font-bold text-white hover:bg-[#125541]"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#315995] px-4 py-2 text-xs font-bold text-white hover:bg-[#254A81]"
                   >
                     Official Portal <ExternalLink className="h-3.5 w-3.5" />
                   </a>
@@ -113,7 +113,7 @@ export default function SchemeDetailsPage() {
                   to={`/schemes/${scheme.id}/prepare`}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[#10243A] px-4 py-2 text-xs font-bold text-white hover:bg-[#245B9B]"
                 >
-                  <ClipboardList className="h-3.5 w-3.5 text-[#A9DCC7]" /> Application Preparation Workspace
+                  <ClipboardList className="h-3.5 w-3.5 text-[#B8CDEC]" /> Application Preparation Workspace
                 </Link>
                 {sourceUrl && (
                   <a
@@ -176,7 +176,7 @@ export default function SchemeDetailsPage() {
                       const label = typeof doc === 'string' ? doc : doc?.name || doc?.code;
                       return (
                         <li key={`${label}-${idx}`} className="flex items-center gap-2 text-xs text-[#334155]">
-                          <CheckCircle2 className="h-4 w-4 text-[#176B52] shrink-0" />
+                          <CheckCircle2 className="h-4 w-4 text-[#315995] shrink-0" />
                           <span>{label}</span>
                         </li>
                       );
@@ -205,7 +205,7 @@ export default function SchemeDetailsPage() {
               </Link>
               <Link
                 to="/forms"
-                className="inline-flex items-center gap-2 rounded-full bg-[#176B52] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#125541]"
+                className="inline-flex items-center gap-2 rounded-full bg-[#315995] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#254A81]"
               >
                 <FileEdit className="h-4 w-4" /> Form Assistant
               </Link>

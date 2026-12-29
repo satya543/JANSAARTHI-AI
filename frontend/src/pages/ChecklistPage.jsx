@@ -63,7 +63,7 @@ export default function ChecklistPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#176B52]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#315995]">
               Preparation
             </p>
             <h1 className="font-heading mt-1 text-3xl font-extrabold uppercase text-[#10243A] sm:text-4xl">
@@ -77,7 +77,7 @@ export default function ChecklistPage() {
             value={schemeId}
             onChange={(e) => handleSchemeChange(e.target.value)}
             aria-label="Select scheme for checklist"
-            className="rounded-full border border-[#CBD5E1] bg-[#F5F9FC] px-4 py-2 text-sm font-semibold text-[#10243A] focus:border-[#176B52] focus:outline-none"
+            className="rounded-full border border-[#CBD5E1] bg-[#F5F9FC] px-4 py-2 text-sm font-semibold text-[#10243A] focus:border-[#315995] focus:outline-none"
           >
             {schemes.map((s) => (
               <option key={s.id} value={s.id}>
@@ -98,7 +98,7 @@ export default function ChecklistPage() {
                 </h2>
                 <Link
                   to={`/apply?scheme=${schemeId}`}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#176B52] px-5 py-2 text-xs font-semibold text-[#F5F9FC] hover:bg-[#10243A]"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#315995] px-5 py-2 text-xs font-semibold text-[#F5F9FC] hover:bg-[#10243A]"
                 >
                   Proceed to Smart Apply <ArrowRight className="h-3.5 w-3.5" />
                 </Link>

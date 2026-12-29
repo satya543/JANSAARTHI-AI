@@ -108,7 +108,7 @@ export default function RegisterPage() {
                 'Smart application drafts & document checklists',
               ].map((item) => (
                 <li key={item} className="flex items-center gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#278567] shrink-0" />
+                  <CheckCircle2 className="h-4 w-4 text-[#315995] shrink-0" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -210,11 +210,11 @@ export default function RegisterPage() {
                           className={`h-1 flex-1 rounded-full ${
                             strength >= lvl
                               ? strength === 3
-                                ? 'bg-[#278567]'
+                                ? 'bg-[#315995]'
                                 : strength === 2
-                                  ? 'bg-[#A9DCC7]'
+                                  ? 'bg-[#B8CDEC]'
                                   : 'bg-red-400'
-                              : 'bg-[#EEECE3]'
+                              : 'bg-[#E8F1FC]'
                           }`}
                         />
                       ))}

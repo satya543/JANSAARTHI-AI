@@ -156,24 +156,24 @@ export default function EligibilityWizardPage() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="eligibility-hero relative isolate overflow-hidden rounded-[2rem] border border-emerald-100/10 bg-[#0A363B] p-7 text-white shadow-[0_28px_80px_-54px_rgba(0,0,0,.85)] sm:p-9">
+        <div className="eligibility-hero relative isolate overflow-hidden rounded-[2rem] border border-blue-100/10 bg-[#203A66] p-7 text-white shadow-[0_28px_80px_-54px_rgba(0,0,0,.85)] sm:p-9">
           <div className="eligibility-art pointer-events-none absolute inset-0 -z-10" />
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-200">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-200">
             Deterministic Rule-Based Matching
           </p>
           <h1 className="font-display mt-1 text-3xl text-white sm:text-4xl">
             {t.pages.eligibilityTitle}
           </h1>
-          <p className="mt-1 text-sm text-emerald-50/70">{t.pages.eligibilityDesc}</p>
+          <p className="mt-1 text-sm text-blue-50/70">{t.pages.eligibilityDesc}</p>
         </div>
 
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="eligibility-form rounded-[2rem] border border-emerald-100/10 bg-[#0D4144] p-6 text-white shadow-[0_24px_70px_-52px_rgba(0,0,0,.9)] sm:p-8 space-y-6"
+          className="eligibility-form rounded-[2rem] border border-blue-100/10 bg-[#203A66] p-6 text-white shadow-[0_24px_70px_-52px_rgba(0,0,0,.9)] sm:p-8 space-y-6"
         >
           {/* Dynamic Beneficiary Tabs */}
           <div className="space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-200">
+            <p className="text-xs font-bold uppercase tracking-wider text-blue-200">
               1. Select Beneficiary Profile
             </p>
             <div className="flex flex-wrap gap-2">
@@ -182,8 +182,8 @@ export default function EligibilityWizardPage() {
                   key={key}
                   className={`cursor-pointer rounded-full px-4 py-2 text-xs font-semibold border transition-colors ${
                     beneficiary === key
-                      ? 'bg-emerald-100 text-[#0A363B] border-emerald-100'
-                      : 'bg-white/[0.06] text-emerald-50 border-white/15 hover:bg-white/10'
+                      ? 'bg-blue-100 text-[#203A66] border-blue-100'
+                      : 'bg-white/[0.06] text-blue-50 border-white/15 hover:bg-white/10'
                   }`}
                 >
                   <input type="radio" value={key} {...register('beneficiary')} className="sr-only" />
@@ -271,7 +271,7 @@ export default function EligibilityWizardPage() {
 
           {/* Dynamic Contextual Fields */}
           {beneficiary === 'student' && (
-            <div className="grid gap-4 sm:grid-cols-2 rounded-2xl border border-emerald-100/20 bg-[#0A363B] p-4">
+            <div className="grid gap-4 sm:grid-cols-2 rounded-2xl border border-blue-100/20 bg-[#203A66] p-4">
               <FormField label="Education Level">
                 <select
                   {...register('educationLevel')}
@@ -294,7 +294,7 @@ export default function EligibilityWizardPage() {
           )}
 
           {beneficiary === 'farmer' && (
-            <div className="grid gap-4 sm:grid-cols-3 items-center rounded-2xl border border-emerald-100/20 bg-[#0A363B] p-4">
+            <div className="grid gap-4 sm:grid-cols-3 items-center rounded-2xl border border-blue-100/20 bg-[#203A66] p-4">
               <label className="inline-flex items-center gap-2 text-sm font-medium text-[#10243A] cursor-pointer">
                 <input type="checkbox" {...register('landOwnership')} className="accent-[#10243A]" />
                 <span>Owns agricultural land</span>
@@ -319,7 +319,7 @@ export default function EligibilityWizardPage() {
             </div>
           )}
 
-          <div className="flex flex-wrap gap-6 text-xs text-emerald-50/85">
+          <div className="flex flex-wrap gap-6 text-xs text-blue-50/85">
             <label className="inline-flex items-center gap-2 cursor-pointer">
               <input type="checkbox" {...register('ownsHouse')} className="accent-[#10243A]" />
               <span>Owns a permanent house</span>
@@ -340,7 +340,7 @@ export default function EligibilityWizardPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-7 py-3 text-sm font-bold text-[#0A363B] hover:bg-white disabled:opacity-60 transition-colors"
+            className="inline-flex items-center gap-2 rounded-full bg-blue-100 px-7 py-3 text-sm font-bold text-[#203A66] hover:bg-white disabled:opacity-60 transition-colors"
           >
             <CheckCircle2 className="h-4 w-4" />
             {isSubmitting ? 'Evaluating...' : t.pages.evaluateBtn}

@@ -27,22 +27,23 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid var(--color-forest);
+    outline: 2px solid var(--color-royal);
     outline-offset: 2px;
   }
 }
 
 .bg-civic-grid {
   background-image:
-    linear-gradient(to right, rgba(23, 58, 50, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(23, 58, 50, 0.05) 1px, transparent 1px);
+    linear-gradient(to right, rgba(49, 89, 149, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(49, 89, 149, 0.055) 1px, transparent 1px);
   background-size: 48px 48px;
 }
 
 .bg-editorial-glow {
   background:
-    radial-gradient(ellipse 65% 45% at 15% 10%, rgba(220, 232, 216, 0.75), transparent 70%),
-    radial-gradient(ellipse 45% 40% at 88% 20%, rgba(199, 169, 107, 0.18), transparent 70%);
+    radial-gradient(ellipse 65% 45% at 15% 10%, rgba(211, 228, 252, 0.85), transparent 70%),
+    radial-gradient(ellipse 48% 42% at 88% 15%, rgba(145, 184, 242, 0.2), transparent 72%),
+    linear-gradient(135deg, #F8FBFF 0%, #EDF4FF 54%, #F7FAFF 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {

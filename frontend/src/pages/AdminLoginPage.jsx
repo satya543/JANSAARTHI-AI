@@ -34,7 +34,7 @@ export default function AdminLoginPage() {
       <main className="flex-1 flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md rounded-3xl border border-[#10243A]/20 bg-white p-8 shadow-lg">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#10243A] text-[#A9DCC7]">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#10243A] text-[#B8CDEC]">
               <ShieldAlert className="h-5 w-5" />
             </span>
             <div>

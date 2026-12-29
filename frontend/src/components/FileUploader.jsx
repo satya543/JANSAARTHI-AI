@@ -43,8 +43,8 @@ export default function FileUploader({ selectedFile, onFileSelect }) {
       onDrop={handleDrop}
       className={`rounded-2xl border-2 border-dashed p-8 text-center transition-all duration-300 ${
         dragging
-          ? 'border-[#176B52] bg-[#E6F4EF]/70'
-          : 'border-[#CBD5E1] bg-[#E8F1FA]/60 hover:border-[#176B52]'
+          ? 'border-[#315995] bg-[#E8F1FC]/70'
+          : 'border-[#CBD5E1] bg-[#E8F1FA]/60 hover:border-[#315995]'
       }`}
     >
       <input
@@ -59,7 +59,7 @@ export default function FileUploader({ selectedFile, onFileSelect }) {
       {selectedFile ? (
         <div className="mx-auto flex max-w-md items-center justify-between rounded-xl border border-[#CBD5E1] bg-[#F5F9FC] p-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E6F4EF] text-[#10243A]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E8F1FC] text-[#10243A]">
               <FileText className="h-5 w-5" />
             </div>
             <div className="text-left min-w-0">
@@ -78,7 +78,7 @@ export default function FileUploader({ selectedFile, onFileSelect }) {
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#E6F4EF] text-[#10243A]">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#E8F1FC] text-[#10243A]">
             <UploadCloud className="h-5 w-5" />
           </div>
           <div>
@@ -92,7 +92,7 @@ export default function FileUploader({ selectedFile, onFileSelect }) {
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="inline-flex items-center gap-2 rounded-full bg-[#176B52] px-5 py-2 text-xs font-semibold text-[#F5F9FC] hover:bg-[#10243A] transition-colors"
+            className="inline-flex items-center gap-2 rounded-full bg-[#315995] px-5 py-2 text-xs font-semibold text-[#F5F9FC] hover:bg-[#10243A] transition-colors"
           >
             Browse Files
           </button>

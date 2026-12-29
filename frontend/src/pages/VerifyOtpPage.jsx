@@ -140,10 +140,10 @@ export default function VerifyOtpPage() {
           className="w-full max-w-md rounded-3xl border border-[#10243A]/15 bg-white p-8 shadow-lg"
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#A9DCC7] text-[#10243A]">
+            <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#B8CDEC] text-[#10243A]">
               {verified ? <CheckCircle2 className="h-6 w-6 text-[#245B9B]" /> : <MailCheck className="h-6 w-6" />}
             </span>
-            <span className="rounded-full bg-[#F5F9FC] border border-[#A9DCC7]/50 px-3 py-1 text-xs font-semibold text-[#10243A]">
+            <span className="rounded-full bg-[#F5F9FC] border border-[#B8CDEC]/50 px-3 py-1 text-xs font-semibold text-[#10243A]">
               Expires in {mins}:{secs}
             </span>
           </div>

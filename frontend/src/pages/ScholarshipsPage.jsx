@@ -150,7 +150,7 @@ export default function ScholarshipsPage() {
               <article key={item.id} className="rounded-2xl border border-[#10243A]/12 bg-white p-6 flex flex-col justify-between gap-4">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-[#A9DCC7] px-3 py-1 text-[11px] font-semibold text-[#10243A]">
+                    <span className="rounded-full bg-[#B8CDEC] px-3 py-1 text-[11px] font-semibold text-[#10243A]">
                       {item.level || 'Central'} • {item.category || 'Scholarship'}
                     </span>
                     <button

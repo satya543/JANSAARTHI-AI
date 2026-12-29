@@ -5,14 +5,14 @@ export default function EligibilityResultCard({ result }) {
   const { scheme, matchScore, eligible, reasons = [], missingCriteria = [], detailStatus } = result;
 
   return (
-    <div className="rounded-2xl border border-[#CBD5E1] bg-[#F5F9FC] p-5 transition-all duration-300 hover:border-[#176B52]">
+    <div className="rounded-2xl border border-[#CBD5E1] bg-[#F5F9FC] p-5 transition-all duration-300 hover:border-[#315995]">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-[#E6F4EF] px-2.5 py-0.5 text-[11px] font-bold text-[#10243A]">
+            <span className="rounded-full bg-[#E8F1FC] px-2.5 py-0.5 text-[11px] font-bold text-[#10243A]">
               {scheme.code}
             </span>
-            <span className="text-xs font-medium text-[#176B52]">{scheme.category}</span>
+            <span className="text-xs font-medium text-[#315995]">{scheme.category}</span>
           </div>
           <h3 className="font-heading mt-2 text-xl font-bold text-[#10243A]">{scheme.name}</h3>
           <p className="text-xs text-[#1E293B]/70">{scheme.ministry}</p>
@@ -21,7 +21,7 @@ export default function EligibilityResultCard({ result }) {
         <span
           className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
             eligible
-              ? 'bg-[#176B52] text-[#F5F9FC]'
+              ? 'bg-[#315995] text-[#F5F9FC]'
               : 'border border-[#CBD5E1] bg-[#E8F1FA] text-[#1E293B]'
           }`}
         >
@@ -36,7 +36,7 @@ export default function EligibilityResultCard({ result }) {
         <ul className="mt-3 space-y-1">
           {reasons.map((r, i) => (
             <li key={i} className="flex items-start gap-2 text-xs text-[#10243A]">
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#176B52]" />
+              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#315995]" />
               <span>{r}</span>
             </li>
           ))}
@@ -63,7 +63,7 @@ export default function EligibilityResultCard({ result }) {
         </Link>
         <Link
           to={`/schemes/${scheme.id}/prepare`}
-          className="ml-auto inline-flex items-center gap-1 rounded-full bg-[#176B52] px-3.5 py-1.5 text-xs font-semibold text-[#F5F9FC] hover:bg-[#10243A]"
+          className="ml-auto inline-flex items-center gap-1 rounded-full bg-[#315995] px-3.5 py-1.5 text-xs font-semibold text-[#F5F9FC] hover:bg-[#10243A]"
         >
           Application Workspace <ArrowRight className="h-3.5 w-3.5" />
         </Link>

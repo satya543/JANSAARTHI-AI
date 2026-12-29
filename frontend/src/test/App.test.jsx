@@ -7,6 +7,7 @@ import { AppRoutes } from '../App';
 import FileUploader from '../components/FileUploader';
 import SchemeComparisonTable from '../components/SchemeComparisonTable';
 import { formatForSpeech, selectPreferredVoice } from '../utils/speechFormatter';
+import { aiService } from '../services/domainServices';
 
 function renderWithProviders(initialEntries = ['/']) {
   return render(
@@ -206,13 +207,45 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
     expect(screen.getByRole('option', { name: /B\.Tech \/ Engineering/i })).toBeInTheDocument();
   });
 
-  it('lets the user switch between system, dark, and light theme states', () => {
+  it('keeps the fixed blue-white theme even when an old dark preference is stored', () => {
+    localStorage.setItem('jansaarthi_theme', 'dark');
     renderWithProviders(['/']);
-    fireEvent.click(screen.getByRole('button', { name: /Switch to dark mode/i }));
-    expect(document.documentElement.dataset.theme).toBe('dark');
-
-    fireEvent.click(screen.getByRole('button', { name: /Switch to light mode/i }));
+    expect(screen.queryByRole('button', { name: /Switch to dark mode/i })).not.toBeInTheDocument();
     expect(document.documentElement.dataset.theme).toBe('light');
+    expect(localStorage.getItem('jansaarthi_theme')).toBeNull();
+  });
+
+  it('keeps a new chat independent and uses its new session for follow-up messages', async () => {
+    localStorage.setItem('jansaarthi_token', 'mock-token');
+    localStorage.setItem('jansaarthi_user', JSON.stringify({ id: 'citizen-1', email: 'citizen@example.in', fullName: 'Satya' }));
+    const history = vi.spyOn(aiService, 'getHistory').mockResolvedValue({ sessions: [], conversations: [], messages: [] });
+    let replyNumber = 0;
+    const send = vi.spyOn(aiService, 'sendMessage').mockImplementation(async () => {
+      replyNumber += 1;
+      return {
+        session_id: 'fresh-session',
+        assistant_message_id: `assistant-${replyNumber}`,
+        reply: replyNumber === 1 ? 'Fresh answer from the assistant.' : 'Follow-up answer from the assistant.',
+        citations: [],
+      };
+    });
+
+    renderWithProviders(['/assistant']);
+    const composer = screen.getByLabelText('Message the AI assistant');
+    fireEvent.change(composer, { target: { value: 'My new question' } });
+    fireEvent.click(screen.getByRole('button', { name: /Send/i }));
+
+    expect(await screen.findByText('Fresh answer from the assistant.')).toBeInTheDocument();
+    expect(history).not.toHaveBeenCalled();
+    expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'My new question', session_id: undefined }));
+
+    fireEvent.change(composer, { target: { value: 'A follow-up question' } });
+    fireEvent.click(screen.getByRole('button', { name: /Send/i }));
+    await waitFor(() => expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'A follow-up question', session_id: 'fresh-session' })));
+    expect(history).not.toHaveBeenCalled();
+
+    send.mockRestore();
+    history.mockRestore();
   });
 
   it('renders SchemeComparisonTable safely when required_documents or official_url are missing', () => {

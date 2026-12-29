@@ -4,14 +4,14 @@
 @import "./styles/globals.css";
 
 @theme {
-  --color-sage-pale: #DCE3C8;
-  --color-sage-light: #E8EDDC;
-  --color-sage-soft: #B7C5A5;
-  --color-ivory: #F5F2E8;
-  --color-beige: #D8D0BD;
-  --color-forest-muted: #405B43;
-  --color-forest-deep: #293F30;
-  --color-charcoal: #30352F;
+  --color-sage-pale: #DCE9FC;
+  --color-sage-light: #E8F1FC;
+  --color-sage-soft: #C7D7EC;
+  --color-ivory: #F5F8FE;
+  --color-beige: #D4E0F0;
+  --color-forest-muted: #59759B;
+  --color-forest-deep: #203A66;
+  --color-charcoal: #223450;
   --font-heading: "Barlow Condensed", system-ui, sans-serif;
   --font-sans: "DM Sans", system-ui, sans-serif;
   --font-editorial: "Cormorant Garamond", Georgia, serif;

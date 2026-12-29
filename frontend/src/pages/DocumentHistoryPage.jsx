@@ -123,7 +123,7 @@ export default function DocumentHistoryPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#10243A]/12 bg-white p-6">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#176B52]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#315995]">
               Private Citizen Vault
             </p>
             <h1 className="font-display mt-1 text-3xl text-[#10243A] sm:text-4xl">
@@ -210,7 +210,7 @@ export default function DocumentHistoryPage() {
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E6F4EF] text-[#176B52]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E8F1FC] text-[#315995]">
                       <FileText className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
@@ -233,7 +233,7 @@ export default function DocumentHistoryPage() {
                     <button
                       type="button"
                       onClick={() => handleDownload(doc.id)}
-                      className="rounded-full p-2 text-[#176B52] hover:bg-white"
+                      className="rounded-full p-2 text-[#315995] hover:bg-white"
                       aria-label={`Download original file ${doc.fileName}`}
                       title="Download original file"
                     >

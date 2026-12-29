@@ -184,8 +184,8 @@ export default function App() {
                 position="top-right"
                 toastOptions={{
                   style: {
-                    background: '#0D4144',
-                    color: '#EAF5F0',
+                    background: '#203A66',
+                    color: '#EAF2FF',
                     borderRadius: '9999px',
                     fontSize: '13px',
                   },

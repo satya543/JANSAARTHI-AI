@@ -91,7 +91,7 @@ export default function SchemesPage() {
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#10243A]/20 px-4 py-2 text-xs font-semibold text-[#10243A] hover:bg-[#E8E6DC]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#10243A]/20 px-4 py-2 text-xs font-semibold text-[#10243A] hover:bg-[#E8EEF6]"
             >
               <RotateCcw className="h-3.5 w-3.5" /> Reset
             </button>

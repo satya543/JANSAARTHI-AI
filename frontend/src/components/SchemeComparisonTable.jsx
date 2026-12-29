@@ -3,7 +3,7 @@ import { ExternalLink, CheckCircle2, AlertTriangle, HelpCircle, X } from 'lucide
 function StatusPill({ status }) {
   if (status === 'confirmed') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F4EF] px-2 py-0.5 text-[10px] font-semibold text-[#176B52]">
+      <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F1FC] px-2 py-0.5 text-[10px] font-semibold text-[#315995]">
         <CheckCircle2 className="h-3 w-3" /> Confirmed
       </span>
     );
@@ -149,7 +149,7 @@ export default function SchemeComparisonTable({ schemes = [], onRemove }) {
                     <button
                       type="button"
                       onClick={() => onRemove(s.slug || s.id)}
-                      className="rounded-full p-1 text-[#A9DCC7] hover:bg-white/10"
+                      className="rounded-full p-1 text-[#B8CDEC] hover:bg-white/10"
                       aria-label={`Remove ${s.name}`}
                     >
                       <X className="h-3.5 w-3.5" />
@@ -163,7 +163,7 @@ export default function SchemeComparisonTable({ schemes = [], onRemove }) {
         <tbody className="divide-y divide-[#CBD5E1]">
           {rows.map((row) => (
             <tr key={row.label} className="group transition-colors">
-              <td className="px-4 py-3 text-xs font-bold uppercase tracking-wide text-[#176B52] bg-[#E8F1FA]/40 align-top">
+              <td className="px-4 py-3 text-xs font-bold uppercase tracking-wide text-[#315995] bg-[#E8F1FA]/40 align-top">
                 {row.label}
               </td>
               {schemes.map((s) => {
