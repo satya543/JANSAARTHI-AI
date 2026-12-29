@@ -58,7 +58,7 @@ export default function Sidebar({ open, onClose }) {
 
   const navContent = (
     <div className="flex h-full min-h-0 flex-col py-5 px-3.5 bg-[#182843] text-[#F5F1E9]">
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pb-4">
+      <div className="sidebar-nav-scroll min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pb-4">
         <div className="flex items-center justify-between px-3 lg:hidden">
           <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-100">
             {t.nav.workspace}

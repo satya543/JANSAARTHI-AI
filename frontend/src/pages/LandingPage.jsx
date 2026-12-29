@@ -3,17 +3,18 @@ import { Link } from 'react-router-dom';
 import {
   ArrowDownRight, ArrowRight, BadgeCheck, BookOpenCheck, ChevronDown,
   FileCheck2, FileLock2, GitCompareArrows, Languages, Search, ShieldCheck,
-  Sparkles, Waypoints,
+  Waypoints,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import schemesHero from '../assets/government-schemes-hero.webp';
 
 const HERO_COPY = {
-  en: { first: 'Find your next step.', second: 'Know what comes with it.', description: 'Government support can be hard to navigate. Search schemes, understand the paperwork, and prepare a draft in one thoughtful workspace.' },
-  hi: { first: 'अगला कदम खोजें।', second: 'उसकी तैयारी समझें।', description: 'सरकारी सहायता की जानकारी पाना कठिन हो सकता है। योजनाएँ खोजें, ज़रूरी कागज़ात समझें और आवेदन का मसौदा तैयार करें।' },
-  te: { first: 'తదుపరి అడుగు కనుగొనండి.', second: 'కావాల్సిన వివరాలు తెలుసుకోండి.', description: 'ప్రభుత్వ సహాయాన్ని అర్థం చేసుకోవడం కష్టంగా ఉండవచ్చు. పథకాలను వెతకండి, పత్రాలను తెలుసుకోండి, దరఖాస్తు ముసాయిదాను సిద్ధం చేయండి.' },
+  en: { first: 'Government schemes,', second: 'made easier.', description: 'Find Central and State support, understand eligibility, and make sense of the paperwork—all in one clear place.' },
+  hi: { first: 'सरकारी योजनाएँ,', second: 'अब आसान।', description: 'केंद्र और राज्य की सहायता योजनाएँ खोजें, पात्रता समझें और आवेदन के कागज़ात एक ही जगह व्यवस्थित करें।' },
+  te: { first: 'ప్రభుత్వ పథకాలు,', second: 'ఇప్పుడు సులభం.', description: 'కేంద్ర, రాష్ట్ర పథకాలను కనుగొనండి, అర్హతను అర్థం చేసుకోండి, దరఖాస్తు పత్రాలను ఒకే చోట సిద్ధం చేసుకోండి.' },
 };
 
 const FAQS = [
@@ -48,22 +49,6 @@ const TOOLS = [
   { icon: ShieldCheck, label: 'Your review comes first', text: 'Check extracted details and every draft before using it.' },
 ];
 
-function CivicOrbit() {
-  return (
-    <svg className="civic-orbit absolute inset-0 h-full w-full" viewBox="0 0 640 480" fill="none" aria-hidden="true">
-      <path d="M51 330 169 246 270 294 363 160 566 96M116 430l136-88 106 36 108-88 124 22M221 68l48 100 94-8 78 90 111 10" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 9" />
-      {[['51','330'],['169','246'],['270','294'],['363','160'],['566','96'],['116','430'],['252','342'],['358','378'],['466','290'],['590','312'],['221','68'],['269','168'],['363','160'],['441','250'],['552','260']].map(([cx, cy], index) => (
-        <g key={`${cx}-${cy}-${index}`}>
-          <circle cx={cx} cy={cy} r={index % 4 === 0 ? 8 : 4} fill={index % 4 === 0 ? '#D17842' : '#5277B3'} />
-          <circle cx={cx} cy={cy} r={index % 4 === 0 ? 14 : 9} stroke="currentColor" strokeOpacity=".32" />
-        </g>
-      ))}
-      <path d="M490 350h88m-44-44v88" stroke="currentColor" strokeOpacity=".28" />
-      <circle cx="534" cy="350" r="28" stroke="currentColor" strokeOpacity=".32" />
-    </svg>
-  );
-}
-
 export default function LandingPage() {
   const { isAuthenticated } = useAuth();
   const { language } = useLanguage();
@@ -89,62 +74,41 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#F4F0E8] text-[#17243A]">
+    <div className="min-h-screen bg-[#F1E9DC] text-[#17243A]">
       <Navbar />
       <main className="overflow-hidden">
-        <section className="relative border-b border-[#DFD7C9] bg-[#F4F0E8]">
-          <div className="mx-auto grid max-w-7xl items-center gap-9 px-5 pb-16 pt-12 sm:px-8 sm:pt-16 lg:min-h-[650px] lg:grid-cols-[1.04fr_.96fr] lg:gap-12 lg:px-10 lg:py-20">
-            <div className="relative z-10 max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#D8CEBD] bg-white/75 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[.15em] text-[#526684]">
-                <span className="h-2 w-2 rounded-full bg-[#D17842]" /> Civic help, made clearer
+        <section className="relative overflow-hidden bg-[#14233D] text-[#FFF9EF]">
+          <div className="mx-auto grid max-w-7xl items-center lg:min-h-[650px] lg:grid-cols-[.94fr_1.06fr]">
+            <div className="relative z-10 px-5 py-14 sm:px-8 sm:py-20 lg:px-10 lg:py-24">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#E6A354]/40 bg-[#E6A354]/10 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[.15em] text-[#F2BE7D]">
+                <span className="h-2 w-2 rounded-full bg-[#E8874B]" /> Central &amp; State schemes · scholarships · welfare
               </div>
-              <h1 className="mt-6 max-w-[12ch] font-display text-[2.8rem] font-semibold leading-[1.02] tracking-[-.045em] text-[#17243A] sm:text-6xl lg:text-[4.25rem]">
-                {heroCopy.first} <span className="text-[#315995]">{heroCopy.second}</span>
+              <h1 className="mt-7 max-w-[12ch] font-display text-[2.9rem] font-semibold leading-[1.02] tracking-[-.045em] sm:text-6xl lg:text-[4.4rem]">
+                {heroCopy.first} <span className="text-[#F0B56C]">{heroCopy.second}</span>
               </h1>
-              <p className="mt-5 max-w-xl text-base leading-7 text-[#586579] sm:text-lg">
-                {heroCopy.description}
-              </p>
+              <p className="mt-5 max-w-xl text-base leading-7 text-[#D6DCE6] sm:text-lg">{heroCopy.description}</p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link to={isAuthenticated ? '/dashboard' : '/register'} className="inline-flex items-center gap-2 rounded-full bg-[#203A66] px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#203A66]/15 transition hover:-translate-y-0.5 hover:bg-[#315995]">
-                  {isAuthenticated ? 'Open your workspace' : 'Create your workspace'} <ArrowRight className="h-4 w-4" />
+                <Link to={isAuthenticated ? '/dashboard' : '/register'} className="inline-flex items-center gap-2 rounded-full bg-[#E8874B] px-6 py-3.5 text-sm font-bold text-[#17243A] shadow-lg shadow-black/20 transition hover:-translate-y-0.5 hover:bg-[#F3B56D]">
+                  {isAuthenticated ? 'Open your workspace' : 'Find a scheme'} <ArrowRight className="h-4 w-4" />
                 </Link>
-                <Link to="/schemes" className="inline-flex items-center gap-2 rounded-full border border-[#CFC6B8] bg-white/60 px-6 py-3.5 text-sm font-semibold text-[#263956] transition hover:border-[#203A66] hover:bg-white">
-                  Explore schemes <ArrowDownRight className="h-4 w-4" />
+                <Link to="/eligibility" className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/[.06] px-6 py-3.5 text-sm font-semibold text-white transition hover:border-[#F0B56C] hover:bg-white/10">
+                  Check eligibility <ArrowDownRight className="h-4 w-4" />
                 </Link>
               </div>
-              <div className="mt-9 flex flex-wrap gap-x-6 gap-y-2 border-t border-[#D9D1C3] pt-5 text-xs font-medium text-[#6B7481]">
-                <span className="inline-flex items-center gap-1.5"><BadgeCheck className="h-4 w-4 text-[#315995]" /> Review every detail</span>
-                <span className="inline-flex items-center gap-1.5"><Languages className="h-4 w-4 text-[#315995]" /> English · हिन्दी · తెలుగు</span>
+              <div className="mt-9 flex flex-wrap gap-x-6 gap-y-2 border-t border-white/15 pt-5 text-xs font-medium text-[#D6DCE6]">
+                <span className="inline-flex items-center gap-1.5"><BadgeCheck className="h-4 w-4 text-[#F0B56C]" /> Review before you submit</span>
+                <span className="inline-flex items-center gap-1.5"><Languages className="h-4 w-4 text-[#F0B56C]" /> English · हिन्दी · తెలుగు</span>
               </div>
             </div>
-
-            <div className="relative min-h-[390px] overflow-hidden rounded-[2rem] bg-[#203A66] p-5 text-white shadow-2xl shadow-[#203A66]/15 sm:min-h-[450px] sm:p-8 lg:min-h-[500px]">
-              <CivicOrbit />
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_60%_42%,rgba(82,119,179,.28),transparent_54%)]" />
-              <div className="relative z-10 flex h-full min-h-[350px] flex-col justify-between sm:min-h-[390px]">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#CAD7EF]">A calmer route through the details</p>
-                    <p className="mt-2 font-display text-2xl sm:text-3xl">One question at a time.</p>
-                  </div>
-                  <span className="rounded-2xl border border-white/15 bg-white/10 p-3"><Sparkles className="h-5 w-5 text-[#F0BB7B]" /></span>
+            <div className="hero-visual relative min-h-[390px] overflow-hidden sm:min-h-[500px] lg:min-h-[650px]">
+              <img src={schemesHero} alt="Navy government application folder with an embossed map of India and blank scheme paperwork" className="hero-image absolute inset-0 h-full w-full object-cover object-center" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#14233D] via-[#14233D]/10 to-transparent lg:from-[#14233D]/50 lg:via-transparent" />
+              <div className="absolute bottom-6 left-5 right-5 flex flex-wrap items-end justify-between gap-3 sm:bottom-9 sm:left-8 sm:right-8">
+                <div className="rounded-2xl border border-white/20 bg-[#14233D]/75 px-4 py-3 text-white shadow-xl backdrop-blur-md">
+                  <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#F0B56C]">One guided journey</p>
+                  <p className="mt-1 font-display text-lg">Discover · Understand · Prepare</p>
                 </div>
-                <div className="ml-auto w-full max-w-sm space-y-3">
-                  <div className="rounded-2xl rounded-br-md border border-white/10 bg-[#172943]/90 p-4 shadow-xl backdrop-blur">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#F0BB7B]">Your question</p>
-                    <p className="mt-2 text-sm leading-6 text-white">What documents should I prepare before applying?</p>
-                  </div>
-                  <div className="rounded-2xl rounded-bl-md border border-[#B9CBE9]/20 bg-[#E6ECF5] p-4 text-[#17243A] shadow-xl">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#315995]">A useful starting point</p>
-                    <p className="mt-2 text-sm leading-6">Open a scheme to see its recorded documents and source. Requirements can differ by programme and state.</p>
-                    <div className="mt-3 flex items-center gap-2 border-t border-[#CBD5E3] pt-3 text-[11px] font-semibold text-[#526684]"><FileCheck2 className="h-4 w-4" /> Confirm details on the official portal</div>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-[#C8D3E6]">
-                  <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5">Discover</span><ArrowRight className="h-3 w-3" />
-                  <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5">Understand</span><ArrowRight className="h-3 w-3" />
-                  <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5">Prepare</span>
-                </div>
+                <span className="rounded-full bg-[#E8874B] px-3.5 py-2 text-[10px] font-bold uppercase tracking-[.14em] text-[#17243A]">Your next step, made clear</span>
               </div>
             </div>
           </div>
@@ -174,7 +138,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="bg-white py-16 sm:py-20">
+        <section className="bg-[#F8F3E9] py-16 sm:py-20">
           <div className="mx-auto grid max-w-7xl gap-9 px-5 sm:px-8 lg:grid-cols-[.85fr_1.15fr] lg:items-start lg:px-10">
             <div data-reveal className="reveal lg:sticky lg:top-28">
               <p className="text-[11px] font-bold uppercase tracking-[.18em] text-[#315995]">Made for real-life paperwork</p>
@@ -183,17 +147,17 @@ export default function LandingPage() {
               <Link to="/how-it-works" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#315995] hover:text-[#D17842]">See how it works <ArrowRight className="h-4 w-4" /></Link>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {TOOLS.map(({ icon: Icon, label, text }, index) => <article data-reveal key={label} style={{ transitionDelay: `${index * 60}ms` }} className="reveal rounded-[1.4rem] border border-[#E1DDD5] bg-[#F8F6F1] p-5 transition hover:border-[#C4D1E4] hover:bg-white">
+              {TOOLS.map(({ icon: Icon, label, text }, index) => <article data-reveal key={label} style={{ transitionDelay: `${index * 60}ms` }} className="reveal rounded-[1.4rem] border border-[#DED2BF] bg-[#FFFCF5] p-5 transition hover:border-[#C96F42] hover:bg-white">
                 <span className="inline-flex rounded-xl bg-white p-2.5 text-[#315995] shadow-sm">{createElement(Icon, { className: 'h-5 w-5' })}</span><h3 className="mt-5 text-sm font-bold text-[#17243A]">{label}</h3><p className="mt-2 text-xs leading-5 text-[#6B7481]">{text}</p>
               </article>)}
             </div>
           </div>
         </section>
 
-        <section className="bg-[#E9EDF4] py-16 sm:py-20">
+        <section className="bg-[#E6E1E8] py-16 sm:py-20">
           <div className="mx-auto max-w-4xl px-5 sm:px-8">
             <div className="mb-8 text-center"><p className="text-[11px] font-bold uppercase tracking-[.18em] text-[#315995]">Straight answers</p><h2 className="mt-3 font-display text-3xl text-[#17243A]">A few things you might be wondering.</h2></div>
-            <div className="space-y-3">{FAQS.map((item, index) => { const open = openFaq === index; return <div key={item.q} className="overflow-hidden rounded-2xl border border-[#D5DCE7] bg-white">
+            <div className="space-y-3">{FAQS.map((item, index) => { const open = openFaq === index; return <div key={item.q} className="overflow-hidden rounded-2xl border border-[#D7D0DD] bg-[#FAF7F0]">
               <button type="button" onClick={() => setOpenFaq(open ? -1 : index)} aria-expanded={open} className="flex w-full items-center justify-between gap-5 px-5 py-4 text-left text-sm font-semibold text-[#17243A] hover:bg-[#FBFAF7]"><span>{item.q}</span><ChevronDown className={`h-4 w-4 shrink-0 text-[#315995] transition-transform ${open ? 'rotate-180' : ''}`} /></button>
               {open && <p className="border-t border-[#E4E7EC] px-5 py-4 text-sm leading-6 text-[#657184]">{item.a}</p>}
             </div>; })}</div>

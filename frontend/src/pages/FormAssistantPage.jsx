@@ -7,6 +7,22 @@ import { useLanguage } from '../context/LanguageContext';
 import { formService } from '../services/domainServices';
 import { buildFormDraftPdf } from '../utils/formDraftPdf';
 
+const FIELD_GROUPS = [
+  { title: 'Identity & family', keys: ['full_name', 'father_or_spouse_name', 'date_of_birth', 'gender', 'aadhaar_last4', 'pan_number'] },
+  { title: 'Residence & category', keys: ['state', 'district', 'address', 'category', 'certificate_no'] },
+  { title: 'Income & bank details', keys: ['annual_income', 'bank_account'] },
+];
+
+function groupFields(fields = []) {
+  const remaining = new Map(fields.map((field) => [field.field_key, field]));
+  const groups = FIELD_GROUPS.map(({ title, keys }) => ({
+    title,
+    fields: keys.map((key) => remaining.get(key)).filter(Boolean),
+  })).filter((group) => group.fields.length > 0);
+  if (remaining.size) groups.push({ title: 'Other details on this form', fields: [...remaining.values()] });
+  return groups;
+}
+
 export default function FormAssistantPage() {
   const { language } = useLanguage();
   const [formName, setFormName] = useState('Post-Matric Scholarship Application Form');
@@ -16,9 +32,14 @@ export default function FormAssistantPage() {
   const [editedValues, setEditedValues] = useState({});
   const [approved, setApproved] = useState(false);
   const [loading, setLoading] = useState(false);
+  const missingGroups = groupFields(draft?.missing_fields || []);
 
   const handleExtract = async (e) => {
     e.preventDefault();
+    if (!file && !formText.trim()) {
+      toast.error('Upload a government form or paste its field labels first.');
+      return;
+    }
     setLoading(true);
     try {
       const fd = new FormData();
@@ -26,8 +47,6 @@ export default function FormAssistantPage() {
       fd.append('language', language || 'en');
       if (formText.trim()) {
         fd.append('form_text', formText.trim());
-      } else if (!file) {
-        fd.append('form_text', 'Applicant full_name, date_of_birth, annual_income, state, district, bank_account');
       }
       if (file) fd.append('file', file);
       const res = await formService.extractForm(fd);
@@ -75,8 +94,8 @@ export default function FormAssistantPage() {
 
   return (
     <AppLayout>
-      <div className="mx-auto max-w-5xl space-y-6">
-        <div className="rounded-3xl border border-[#10243A]/12 bg-white p-6 sm:p-8">
+      <div className="form-assistant-page mx-auto max-w-5xl space-y-6">
+        <div className="form-assistant-surface rounded-3xl border p-6 sm:p-8">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-[#245B9B]">
             <FileSpreadsheet className="h-4 w-4" /> Intelligent Form-Filling Assistant
           </span>
@@ -88,7 +107,7 @@ export default function FormAssistantPage() {
           </p>
         </div>
 
-        <form onSubmit={handleExtract} className="rounded-3xl border border-[#10243A]/12 bg-white p-6 space-y-4">
+        <form onSubmit={handleExtract} className="form-assistant-surface rounded-3xl border p-6 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="form-name" className="block text-xs font-semibold text-[#10243A] mb-1">
@@ -125,7 +144,7 @@ export default function FormAssistantPage() {
               rows={3}
               value={formText}
               onChange={(e) => setFormText(e.target.value)}
-              placeholder="e.g., Applicant Full Name, Annual Family Income, State, Bank Account IFSC..."
+              placeholder="Paste the exact labels from the application form, one per line. For example: Applicant name, family income, district."
               className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] p-3 text-sm"
             />
           </div>
@@ -143,9 +162,9 @@ export default function FormAssistantPage() {
         {loading && <FormAssistantLoading />}
 
         {!loading && draft && (
-          <div className="space-y-6 rounded-3xl border border-[#10243A]/12 bg-white p-6">
+          <div className="form-assistant-surface space-y-6 rounded-3xl border p-6">
             {draft.form_structure && (
-              <div className="rounded-2xl border border-[#245B9B]/15 bg-[#E8F1FA]/50 p-4 text-xs text-[#1E293B] space-y-1">
+              <div className="form-assistant-subsection rounded-2xl border p-4 text-xs space-y-1">
                 <p className="font-bold text-[#10243A]">
                   {draft.form_structure.form_title} • {draft.form_structure.issuing_authority}
                 </p>
@@ -187,11 +206,19 @@ export default function FormAssistantPage() {
             </div>
 
             <div className="space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#245B9B]">
-                Mapped Fields (With Source Document Provenance)
-              </h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#245B9B]">
+                  Details found in your documents
+                </h3>
+                <span className="text-xs text-[#607184]">{(draft.mapped_fields || []).length} mapped · {(draft.missing_fields || []).length} need your input</span>
+              </div>
+              {(draft.mapped_fields || []).length === 0 && (
+                <p className="rounded-xl border border-[#DED5C8] bg-[#F3EBDD] px-4 py-3 text-sm text-[#536177]">
+                  No values were matched yet. Use the guided fields below to enter details from your original certificates or official records.
+                </p>
+              )}
               {(draft.mapped_fields || []).map((field) => (
-                <div key={field.field_key} className="rounded-2xl border border-[#A9DCC7] bg-[#F5F9FC] p-4 space-y-2">
+                <div key={field.field_key} className="form-assistant-field-card rounded-2xl border p-4 space-y-2">
                   <div className="grid gap-3 sm:grid-cols-12 items-center">
                     <div className="sm:col-span-4">
                       <p className="text-sm font-semibold text-[#10243A]">{field.label}</p>
@@ -217,7 +244,7 @@ export default function FormAssistantPage() {
                   {field.explanation && (
                     <p className="flex items-start gap-1.5 text-[11px] text-[#4B5E73]">
                       <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#245B9B]" />
-                      <span><strong>Guide:</strong> {field.explanation} ({field.why_required})</span>
+                      <span><strong>What this means:</strong> {field.explanation} <strong className="ml-1">What to enter:</strong> {field.what_to_enter}</span>
                     </p>
                   )}
                 </div>
@@ -225,22 +252,40 @@ export default function FormAssistantPage() {
             </div>
 
             {(draft.missing_fields || []).length > 0 && (
-              <div className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-                <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-900">
-                  <AlertTriangle className="h-4 w-4" /> Missing Information (Enter Manually)
-                </h3>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {draft.missing_fields.map((mf) => (
-                    <div key={mf.field_key}>
-                      <label className="block text-xs font-semibold text-amber-950 mb-1">{mf.label}</label>
+              <div className="form-assistant-subsection space-y-4 rounded-2xl border p-4">
+                <div>
+                  <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#17243A]">
+                    <AlertTriangle className="h-4 w-4 text-[#C96F42]" /> Details to complete
+                  </h3>
+                  <p className="mt-1 text-xs text-[#607184]">These labels were not matched to a value in your vault. Check each note and enter only what the official form asks for.</p>
+                </div>
+                <div className="space-y-5">
+                  {missingGroups.map((group) => (
+                    <section key={group.title}>
+                      <h4 className="mb-2 text-[11px] font-bold uppercase tracking-[.14em] text-[#536177]">{group.title}</h4>
+                      <div className="grid gap-3 lg:grid-cols-2">
+                      {group.fields.map((mf) => (
+                    <div key={mf.field_key} className="form-assistant-field-card rounded-xl border p-4">
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <label htmlFor={`missing-${mf.field_key}`} className="text-sm font-semibold text-[#17243A]">{mf.label}</label>
+                        <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${mf.required ? 'bg-[#F4DDD3] text-[#8B3F2C]' : 'bg-[#E7EAF0] text-[#5A6475]'}`}>
+                          {mf.required ? 'Required' : 'If requested'}
+                        </span>
+                      </div>
                       <input
+                        id={`missing-${mf.field_key}`}
                         type="text"
-                        value={editedValues[mf.field_key] || ''}
+                        value={editedValues[mf.field_key] ?? ''}
                         onChange={(e) => setEditedValues((prev) => ({ ...prev, [mf.field_key]: e.target.value }))}
-                        placeholder={mf.reason}
-                        className="w-full rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-sm"
+                        placeholder={`Enter ${mf.label.toLowerCase()}${mf.supporting_document ? ` from ${mf.supporting_document}` : ''}`}
+                        className="w-full rounded-xl border border-[#D9D0C1] bg-white px-3 py-2.5 text-sm text-[#17243A] placeholder:text-[#8790A0]"
                       />
+                      <p className="mt-2 text-xs leading-5 text-[#536177]"><strong>What to enter:</strong> {mf.what_to_enter || mf.explanation || 'Use the value requested by the official form.'}</p>
+                      <p className="mt-1 text-[11px] text-[#7A6C5F]">Check against: {mf.supporting_document || 'the original official document'}</p>
                     </div>
+                  ))}
+                      </div>
+                    </section>
                   ))}
                 </div>
               </div>

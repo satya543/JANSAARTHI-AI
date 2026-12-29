@@ -7,7 +7,7 @@ export const LANGUAGES = [
 export const TRANSLATIONS = {
   en: {
     brand: 'JANSAARTHI-AI',
-    tagline: 'Civic Intelligence Platform',
+    tagline: 'Government Scheme Assistant',
     publicNav: {
       home: 'Home',
       schemes: 'Explore Schemes',
@@ -142,7 +142,7 @@ export const TRANSLATIONS = {
   },
   hi: {
     brand: 'जनसारथी-AI',
-    tagline: 'नागरिक सेवा बुद्धिमत्ता मंच',
+    tagline: 'सरकारी योजना सहायक',
     publicNav: {
       home: 'होम',
       schemes: 'योजनाएं देखें',
@@ -277,7 +277,7 @@ export const TRANSLATIONS = {
   },
   te: {
     brand: 'జనసారథి-AI',
-    tagline: 'పౌర సేవా మేధస్సు వేదిక',
+    tagline: 'ప్రభుత్వ పథకాల సహాయకుడు',
     publicNav: {
       home: 'హోమ్',
       schemes: 'పథకాలు చూడండి',

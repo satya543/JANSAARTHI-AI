@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
 from typing import Annotated, Any
-from uuid import uuid4
+from uuid import NAMESPACE_URL, uuid5
 
 import httpx
 from app.core.deps import CurrentUser, DbDep, SettingsDep, StorageDep
@@ -375,7 +376,7 @@ _FORM_FIELD_ALIASES: dict[str, tuple[str, ...]] = {
 
 
 def _normalize_field_label(value: str) -> str:
-    return re.sub(r"[^\w]+", " ", value.casefold(), flags=re.UNICODE).strip()
+    return re.sub(r"[\W_]+", " ", value.casefold(), flags=re.UNICODE).strip()
 
 
 def _match_field_definition(label: str) -> dict[str, Any] | None:
@@ -420,15 +421,6 @@ async def _extract_text_from_upload(
     if content_type == "text/plain" or filename.lower().endswith(".txt"):
         return raw.decode("utf-8", errors="ignore")[:20000]
 
-    if gemini and gemini.available:
-        try:
-            analyzed = await gemini.analyze_form(raw, content_type, form_text, language)
-            if analyzed.get("text"):
-                return str(analyzed["text"])[:20000]
-        except AIServiceError as exc:
-            # Keep the established OCR route as a fallback when Gemini is temporarily unavailable.
-            logger.warning("Gemini form analysis fallback (%s)", exc.error_code)
-
     if content_type == DOCX_MIME:
         try:
             import asyncio
@@ -437,6 +429,7 @@ async def _extract_text_from_upload(
         except Exception as exc:
             raise BadRequestError("Unable to read this Word document.", "invalid_docx") from exc
 
+    ocr_error: Exception | None = None
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
             resp = await client.post(
@@ -445,14 +438,30 @@ async def _extract_text_from_upload(
                 data={"languages": "eng+hin+tel"},
             )
         resp.raise_for_status()
-        return str(resp.json().get("text") or "")[:20000]
+        ocr_text = str(resp.json().get("text") or "")[:20000]
+        if ocr_text.strip():
+            return ocr_text
     except (httpx.HTTPError, ValueError) as exc:
         logger.warning("Form OCR extraction fallback (%s)", type(exc).__name__)
-        raise AIServiceError(
-            "Document OCR is unavailable. Please retry after the OCR service is healthy.",
-            "ocr_unavailable",
-            status_code=503,
-        ) from exc
+        ocr_error = exc
+
+    # OCR is the primary path so identical scans are parsed by a repeatable
+    # text extractor. Use the vision model only when OCR cannot read the file.
+    if gemini and gemini.available:
+        try:
+            analyzed = await gemini.analyze_form(raw, content_type, form_text, language)
+            if analyzed.get("text"):
+                return str(analyzed["text"])[:20000]
+        except AIServiceError as exc:
+            logger.warning("Gemini form analysis fallback (%s)", exc.error_code)
+
+    if ocr_error is None:
+        raise BadRequestError("No readable text was found in this form. Upload a clearer scan or paste the field labels.", "form_text_not_found")
+    raise AIServiceError(
+        "Document OCR is unavailable. Please retry after the OCR service is healthy.",
+        "ocr_unavailable",
+        status_code=503,
+    ) from ocr_error
 
 
 def _analyze_form_structure(raw_text: str, form_name: str) -> dict[str, Any]:
@@ -557,6 +566,44 @@ def _discover_dynamic_form_fields(raw_text: str) -> list[dict[str, Any]]:
     return discovered[:50]
 
 
+def _identify_form_fields(raw_text: str) -> list[dict[str, Any]]:
+    """Return a stable, deduplicated field inventory from extracted form text."""
+    normalized_text = _normalize_field_label(raw_text)
+    identified: dict[str, dict[str, Any]] = {}
+    for definition in _FIELD_DEFINITIONS:
+        key = str(definition["field_key"])
+        candidates = (
+            key.replace("_", " "),
+            str(definition["label"]),
+            *definition.get("hints", ()),
+            *_FORM_FIELD_ALIASES.get(key, ()),
+        )
+        for candidate in candidates:
+            normalized_candidate = _normalize_field_label(str(candidate))
+            if normalized_candidate and re.search(
+                rf"(?<!\w){re.escape(normalized_candidate)}(?!\w)", normalized_text
+            ):
+                identified[key] = {**definition, "required": False}
+                break
+
+    custom_fields: list[dict[str, Any]] = []
+    custom_keys: set[str] = set()
+    for field in _discover_dynamic_form_fields(raw_text):
+        definition = _match_field_definition(field["label"])
+        if definition is not None:
+            key = str(definition["field_key"])
+            entry = identified.setdefault(key, {**definition, "required": False})
+            identified[key] = {
+                **entry,
+                "required": bool(entry.get("required") or field.get("required")),
+                **({"extracted_value": field["extracted_value"]} if field.get("extracted_value") else {}),
+            }
+        elif field["field_key"] not in custom_keys:
+            custom_keys.add(field["field_key"])
+            custom_fields.append(field)
+    return [*identified.values(), *custom_fields][:50]
+
+
 @router.post("/extract", status_code=status.HTTP_201_CREATED, summary="Analyze form and map fields from Document Vault")
 async def extract_and_map_form(
     current_user: CurrentUser,
@@ -571,6 +618,34 @@ async def extract_and_map_form(
 ) -> dict:
     lang = language if language in {"en", "hi", "te"} else "en"
     raw_text = form_text.strip()
+    uploaded_bytes = b""
+    if file is not None:
+        uploaded_bytes = await file.read(_MAX_FORM_BYTES + 1)
+        await file.seek(0)
+        if len(uploaded_bytes) > _MAX_FORM_BYTES:
+            raise PayloadTooLargeError("Form file exceeds maximum size of 10 MB", "file_too_large")
+    fingerprint = hashlib.sha256(
+        b"\0".join(
+            (
+                uploaded_bytes,
+                raw_text.encode("utf-8"),
+                re.sub(r"\s+", " ", form_name).strip().casefold().encode("utf-8"),
+                lang.encode("ascii"),
+                (source_document_id or "").encode("utf-8"),
+            )
+        )
+    ).hexdigest()
+    stable_form_id = str(uuid5(NAMESPACE_URL, f"jansaarthi-form:{current_user['id']}:{fingerprint}"))
+    previous_draft = await db["form_extractions"].find_one(
+        {"id": stable_form_id, "user_id": current_user["id"]}
+    )
+    if previous_draft:
+        previous_draft.setdefault(
+            "form_structure",
+            _analyze_form_structure(previous_draft.get("form_name") or form_name, previous_draft.get("form_name") or form_name),
+        )
+        return previous_draft
+
     if file is not None:
         ocr_text = await _extract_text_from_upload(
             file,
@@ -583,15 +658,6 @@ async def extract_and_map_form(
         raw_text = f"{raw_text}\n{ocr_text}".strip() if raw_text else ocr_text
         if (not form_name or form_name == "Government Application Form") and file.filename:
             form_name = file.filename
-    elif raw_text and settings.gemini_api_key:
-        try:
-            analyzed = await GeminiDocumentService(settings).analyze_form(None, None, raw_text, lang)
-            raw_text = str(analyzed.get("text") or raw_text)
-            if analyzed.get("form_title") and (not form_name or form_name == "Government Application Form"):
-                form_name = str(analyzed["form_title"])
-        except AIServiceError as exc:
-            logger.warning("Gemini pasted-form fallback (%s)", exc.error_code)
-
     docs = await db["documents"].find({"user_id": current_user["id"]}).to_list(length=50)
     if source_document_id and not raw_text:
         src_doc = next((d for d in docs if str(d.get("id")) == str(source_document_id)), None)
@@ -599,30 +665,7 @@ async def extract_and_map_form(
             ext = src_doc.get("extracted_data") or {}
             raw_text = str(ext.get("OCR Text Preview") or json.dumps(ext))
 
-    lowered = raw_text.lower()
-    dynamic_fields = _discover_dynamic_form_fields(raw_text)
-    identified: list[dict[str, Any]] = []
-    unmatched_dynamic: list[dict[str, Any]] = []
-    if dynamic_fields:
-        for field in dynamic_fields:
-            matched_definition = _match_field_definition(field["label"])
-            if matched_definition is not None:
-                if matched_definition not in identified:
-                    identified.append(
-                        {
-                            **matched_definition,
-                            "extracted_value": field.get("extracted_value"),
-                            "detected_label": field.get("label"),
-                        }
-                    )
-            else:
-                unmatched_dynamic.append(field)
-    else:
-        identified = [
-            defn for defn in _FIELD_DEFINITIONS
-            if lowered and any(h in lowered for h in defn["hints"])
-        ]
-    identified.extend(unmatched_dynamic)
+    identified = _identify_form_fields(raw_text)
     if not identified:
         # If the provider and OCR cannot read the uploaded form, offer only values
         # already present in this user's vault. The client must review them; do not
@@ -755,7 +798,7 @@ async def extract_and_map_form(
 
     saved = await _FormRepo(db)._insert(
         {
-            "id": str(uuid4()),
+            "id": stable_form_id,
             "user_id": current_user["id"],
             "form_name": re.sub(r"\s+", " ", form_name).strip()[:200],
             "source_document_id": source_document_id,

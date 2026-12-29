@@ -51,7 +51,7 @@ export default function Navbar({ onToggleSidebar, showSidebarToggle = false }) {
                 <span className="font-display block text-xl font-bold tracking-tight text-[#17243A]">
                 {t.brand}
               </span>
-              <span className="hidden sm:block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#66758D]">
+                <span className="hidden sm:block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#66758D]">
                 {t.tagline}
               </span>
             </div>

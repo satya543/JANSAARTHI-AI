@@ -30,7 +30,7 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
   it('renders V3 Landing Page with minimal 4-link nav and switches languages (EN -> HI -> TE)', () => {
     renderWithProviders(['/']);
     const heroHeading = screen.getByRole('heading', { level: 1 });
-    expect(heroHeading).toHaveTextContent(/Find your next step\..*Know what comes with it\./i);
+    expect(heroHeading).toHaveTextContent(/Government schemes,.*made easier\./i);
 
     // Minimal 4-link public navbar (no public AI Assistant / Explore Schemes shortcuts)
     const nav = screen.getByLabelText('Primary navigation');
@@ -41,10 +41,10 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
 
     const langSelect = screen.getByLabelText('Select Language');
     fireEvent.change(langSelect, { target: { value: 'hi' } });
-    expect(heroHeading).toHaveTextContent(/अगला कदम खोजें।.*उसकी तैयारी समझें।/);
+    expect(heroHeading).toHaveTextContent(/सरकारी योजनाएँ,.*अब आसान।/);
 
     fireEvent.change(langSelect, { target: { value: 'te' } });
-    expect(heroHeading).toHaveTextContent(/తదుపరి అడుగు కనుగొనండి\..*కావాల్సిన వివరాలు తెలుసుకోండి\./);
+    expect(heroHeading).toHaveTextContent(/ప్రభుత్వ పథకాలు,.*ఇప్పుడు సులభం\./);
   });
 
   it('renders the password recovery code page and Admin login page', () => {
@@ -84,7 +84,7 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
     // A valid mock session opens the dashboard without an email OTP step.
     await waitFor(
       () => {
-        expect(screen.getByText(/Citizen Service Hub/i)).toBeInTheDocument();
+        expect(screen.getByText(/Government schemes\. One clear next step\./i)).toBeInTheDocument();
       },
       { timeout: 5000 },
     );

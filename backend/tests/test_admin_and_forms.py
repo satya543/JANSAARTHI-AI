@@ -88,6 +88,19 @@ async def test_form_assistant_extract_review_approve_download(client, db):
     assert r_ext.json()["draft_payload"]["annual_income"] == 120000
     assert any(m["field_key"] == "bank_account" for m in r_ext.json()["missing_fields"])
 
+    repeated = await client.post(
+        "/api/v1/forms/extract",
+        headers=headers,
+        data={"form_name": "Post-Matric Scholarship Form", "form_text": "Applicant full_name, annual_income, state, bank_account"},
+    )
+    assert repeated.status_code == 201, repeated.text
+    assert [f["field_key"] for f in repeated.json()["identified_fields"]] == [
+        f["field_key"] for f in r_ext.json()["identified_fields"]
+    ]
+    assert [f["field_key"] for f in repeated.json()["missing_fields"]] == [
+        f["field_key"] for f in r_ext.json()["missing_fields"]
+    ]
+
     r_patch = await client.patch(
         f"/api/v1/forms/{form_id}",
         headers=headers,
@@ -111,6 +124,56 @@ def test_form_assistant_discovers_unknown_fields_from_form_text():
     assert by_key["farm_survey_number"]["extracted_value"] == "8241"
     assert by_key["crop_insurance_id"]["extracted_value"] is None
     assert by_key["farm_survey_number"]["required"] is False
+
+
+def test_form_assistant_field_inventory_is_stable_and_keeps_all_known_fields():
+    from app.api.v1.forms import _identify_form_fields
+
+    form_text = (
+        "Applicant Full Name*: ______\n"
+        "Annual Family Income (INR): ______\n"
+        "State / Union Territory: ______\n"
+        "Bank Account / IFSC Code: ______\n"
+        "Farm Survey Number: ______"
+    )
+    first = _identify_form_fields(form_text)
+    second = _identify_form_fields(form_text)
+    first_keys = [field["field_key"] for field in first]
+    assert first_keys == [field["field_key"] for field in second]
+    assert first_keys[:4] == ["full_name", "annual_income", "state", "bank_account"]
+    assert first_keys[-1] == "farm_survey_number"
+    assert first[0]["required"] is True
+    assert first[1]["required"] is False
+
+
+async def test_repeated_identical_form_upload_reuses_the_same_extraction(client, monkeypatch):
+    from app.api.v1 import forms
+
+    user = await register_user(client, email="repeatform@example.com")
+    headers = auth_headers(user["access_token"])
+    calls = 0
+
+    async def changeable_extractor(*_args, **_kwargs):
+        nonlocal calls
+        calls += 1
+        return "Applicant Full Name*: ____\nAnnual Family Income: ____\nDistrict: ____"
+
+    monkeypatch.setattr(forms, "_extract_text_from_upload", changeable_extractor)
+
+    async def upload():
+        return await client.post(
+            "/api/v1/forms/extract",
+            headers=headers,
+            data={"form_name": "Scholarship application form"},
+            files={"file": ("same-form.pdf", b"identical form bytes", "application/pdf")},
+        )
+
+    first = await upload()
+    second = await upload()
+    assert first.status_code == second.status_code == 201
+    assert first.json()["id"] == second.json()["id"]
+    assert first.json()["identified_fields"] == second.json()["identified_fields"]
+    assert calls == 1
 
 
 def test_form_assistant_matches_multilingual_labels_to_vault_fields():
