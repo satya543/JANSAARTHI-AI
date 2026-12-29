@@ -236,3 +236,10 @@ def test_gemini_response_parser_reads_candidate_parts_and_json_fences():
         })()],
     })()
     assert GeminiDocumentService._response_json(response) == {"fields": [{"label": "Applicant Name"}]}
+
+
+def test_gemini_response_parser_unwraps_json_encoded_as_a_string():
+    from app.services.gemini_document_service import GeminiDocumentService
+
+    response = type("Response", (), {"text": '"{\\"form_title\\":\\"Test Form\\",\\"fields\\":[]}"', "parsed": None, "candidates": []})()
+    assert GeminiDocumentService._response_json(response) == {"form_title": "Test Form", "fields": []}

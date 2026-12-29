@@ -89,6 +89,15 @@ class GeminiDocumentService:
             dumped = parsed.model_dump()
             if isinstance(dumped, dict):
                 return dumped
+        if isinstance(parsed, str):
+            try:
+                decoded = json.loads(parsed)
+                if isinstance(decoded, dict):
+                    return decoded
+                if isinstance(decoded, str):
+                    parsed = decoded
+            except ValueError:
+                pass
 
         text_parts: list[str] = []
         try:
@@ -97,24 +106,63 @@ class GeminiDocumentService:
             direct_text = None
         if isinstance(direct_text, str) and direct_text.strip():
             text_parts.append(direct_text.strip())
+        candidates = getattr(response, "candidates", None) or []
         if not text_parts:
-            for candidate in getattr(response, "candidates", None) or []:
+            for candidate in candidates:
                 content = getattr(candidate, "content", None)
                 for part in getattr(content, "parts", None) or []:
                     part_text = getattr(part, "text", None)
-                    if isinstance(part_text, str) and part_text.strip():
+                    if isinstance(part_text, str) and part_text.strip() and not getattr(part, "thought", False):
                         text_parts.append(part_text.strip())
+        if not text_parts:
+            # Some SDK response versions expose a wire-compatible dump while
+            # their convenience text property is empty. Collect only text leaf
+            # values; never log or persist this raw provider response.
+            try:
+                dumped_response = response.model_dump() if hasattr(response, "model_dump") else {}
+            except Exception:
+                dumped_response = {}
+
+            def collect_text(node: Any) -> None:
+                if isinstance(node, dict):
+                    for key, value in node.items():
+                        if key == "text" and isinstance(value, str) and value.strip():
+                            text_parts.append(value.strip())
+                        elif isinstance(value, (dict, list)):
+                            collect_text(value)
+                elif isinstance(node, list):
+                    for value in node:
+                        collect_text(value)
+
+            collect_text(dumped_response)
         raw_text = "\n".join(text_parts).strip()
+        if not raw_text and isinstance(parsed, str):
+            raw_text = parsed.strip()
         if raw_text.startswith("```"):
             raw_text = raw_text.strip("`").strip()
             if raw_text[:4].lower() == "json":
                 raw_text = raw_text[4:].strip()
-        try:
-            value = json.loads(raw_text)
-        except (TypeError, ValueError):
+        value: Any = None
+        for _ in range(2):
+            try:
+                value = json.loads(raw_text)
+                if isinstance(value, dict):
+                    return value
+                if isinstance(value, str):
+                    raw_text = value.strip()
+                    continue
+                break
+            except (TypeError, ValueError):
+                break
+        if not isinstance(value, dict):
             # Some model responses include a short preamble despite JSON mode.
             start = raw_text.find("{")
             if start < 0:
+                finish_reasons = [str(getattr(candidate, "finish_reason", "unknown")) for candidate in candidates]
+                logger.warning(
+                    "Gemini returned no parseable JSON (candidates=%s finish_reasons=%s parsed_type=%s text_parts=%s text_length=%s)",
+                    len(candidates), finish_reasons, type(parsed).__name__, len(text_parts), len(raw_text),
+                )
                 raise AIServiceError(
                     "Gemini returned no readable form analysis. Please retry or provide form labels.",
                     "gemini_invalid_response",
@@ -123,6 +171,10 @@ class GeminiDocumentService:
             try:
                 value, _ = json.JSONDecoder().raw_decode(raw_text[start:])
             except (TypeError, ValueError) as exc:
+                logger.warning(
+                    "Gemini returned malformed JSON (candidates=%s parsed_type=%s text_parts=%s text_length=%s)",
+                    len(candidates), type(parsed).__name__, len(text_parts), len(raw_text),
+                )
                 raise AIServiceError(
                     "Gemini returned an unreadable extraction response.",
                     "gemini_invalid_response",
