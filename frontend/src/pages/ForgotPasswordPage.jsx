@@ -44,10 +44,10 @@ export default function ForgotPasswordPage() {
       <PageTransition className="flex-1 grid lg:grid-cols-12">
         <div className="hidden lg:flex lg:col-span-5 flex-col justify-between bg-[#10243A] p-12 text-[#F5F9FC]">
           <div className="space-y-4">
-            <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#245B9B] text-[#A9DCC7]">
+            <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#245B9B] text-[#B8CDEC]">
               <KeyRound className="h-5 w-5" />
             </span>
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#A9DCC7]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#B8CDEC]">
               Account Recovery
             </p>
             <h2 className="font-display text-4xl leading-[1.06]">
@@ -58,7 +58,7 @@ export default function ForgotPasswordPage() {
               access to your private document vault.
             </p>
           </div>
-          <p className="font-editorial italic text-xl text-[#A9DCC7]">
+          <p className="font-editorial italic text-xl text-[#B8CDEC]">
             “Your documents remain encrypted and untouched during account recovery.”
           </p>
         </div>
@@ -73,7 +73,7 @@ export default function ForgotPasswordPage() {
             </Link>
 
             {sentEmail ? (
-              <div className="rounded-2xl border border-[#278567]/30 bg-[#E8F1FA]/50 p-6 space-y-4">
+              <div className="rounded-2xl border border-[#315995]/30 bg-[#E8F1FA]/50 p-6 space-y-4">
                 <CheckCircle2 className="h-10 w-10 text-[#245B9B]" />
                 <h1 className="font-display text-2xl text-[#10243A]">Check Your Inbox</h1>
                 <p className="text-sm leading-relaxed text-[#607184]">

@@ -74,7 +74,7 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#F1E9DC] text-[#17243A]">
+    <div className="min-h-screen bg-[#F4F8FF] text-[#17243A]">
       <Navbar />
       <main className="overflow-hidden">
         <section className="relative overflow-hidden bg-[#14233D] text-[#FFF9EF]">
@@ -114,23 +114,23 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="border-b border-[#DFD7C9] bg-white py-5">
+        <section className="border-b border-[#DFE8F4] bg-white py-5">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
             <p className="max-w-xs text-xs leading-5 text-[#667184]">A practical toolkit for the moments between finding a programme and filling in its application.</p>
             <div className="flex flex-wrap gap-2 text-[11px] font-semibold text-[#33435D]">
-              {['Scheme search', 'Eligibility guidance', 'Private document vault', 'Form preparation'].map((label) => <span key={label} className="rounded-full border border-[#E1DDD5] bg-[#F8F6F1] px-3.5 py-2">{label}</span>)}
+              {['Scheme search', 'Eligibility guidance', 'Private document vault', 'Form preparation'].map((label) => <span key={label} className="rounded-full border border-[#E8EEF6] bg-[#F7FAFF] px-3.5 py-2">{label}</span>)}
             </div>
           </div>
         </section>
 
-        <section className="bg-[#F4F0E8] py-16 sm:py-20">
+        <section className="bg-[#F4F8FF] py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
             <div data-reveal className="reveal flex flex-col justify-between gap-4 md:flex-row md:items-end">
               <div><p className="text-[11px] font-bold uppercase tracking-[.18em] text-[#D17842]">From question to next step</p><h2 className="mt-3 max-w-xl font-display text-3xl leading-tight text-[#17243A] sm:text-4xl">A clear path through a complicated process.</h2></div>
               <p className="max-w-sm text-sm leading-6 text-[#687385]">Keep the moving parts together, and take each decision at your own pace.</p>
             </div>
             <div className="mt-9 grid gap-4 lg:grid-cols-3">
-              {JOURNEY.map(({ number, icon: Icon, title, text }, index) => <article data-reveal key={number} style={{ transitionDelay: `${index * 90}ms` }} className="reveal group rounded-[1.6rem] border border-[#DED7CA] bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-[#B8C7DE] hover:shadow-xl hover:shadow-[#203A66]/[.06] sm:p-7">
+              {JOURNEY.map(({ number, icon: Icon, title, text }, index) => <article data-reveal key={number} style={{ transitionDelay: `${index * 90}ms` }} className="reveal group rounded-[1.6rem] border border-[#DFE8F4] bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-[#B8C7DE] hover:shadow-xl hover:shadow-[#203A66]/[.06] sm:p-7">
                 <div className="flex items-center justify-between"><span className="font-mono text-xs font-bold tracking-widest text-[#D17842]">{number}</span><span className="rounded-xl bg-[#E8EDF5] p-2.5 text-[#315995] transition group-hover:bg-[#203A66] group-hover:text-white">{createElement(Icon, { className: 'h-5 w-5' })}</span></div>
                 <h3 className="mt-8 font-display text-xl text-[#17243A]">{title}</h3><p className="mt-2 text-sm leading-6 text-[#687385]">{text}</p>
               </article>)}
@@ -138,7 +138,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="bg-[#F8F3E9] py-16 sm:py-20">
+        <section className="bg-[#EEF4FC] py-16 sm:py-20">
           <div className="mx-auto grid max-w-7xl gap-9 px-5 sm:px-8 lg:grid-cols-[.85fr_1.15fr] lg:items-start lg:px-10">
             <div data-reveal className="reveal lg:sticky lg:top-28">
               <p className="text-[11px] font-bold uppercase tracking-[.18em] text-[#315995]">Made for real-life paperwork</p>
@@ -147,7 +147,7 @@ export default function LandingPage() {
               <Link to="/how-it-works" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#315995] hover:text-[#D17842]">See how it works <ArrowRight className="h-4 w-4" /></Link>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {TOOLS.map(({ icon: Icon, label, text }, index) => <article data-reveal key={label} style={{ transitionDelay: `${index * 60}ms` }} className="reveal rounded-[1.4rem] border border-[#DED2BF] bg-[#FFFCF5] p-5 transition hover:border-[#C96F42] hover:bg-white">
+              {TOOLS.map(({ icon: Icon, label, text }, index) => <article data-reveal key={label} style={{ transitionDelay: `${index * 60}ms` }} className="reveal rounded-[1.4rem] border border-[#DFE8F4] bg-[#FBFDFF] p-5 transition hover:border-[#C96F42] hover:bg-white">
                 <span className="inline-flex rounded-xl bg-white p-2.5 text-[#315995] shadow-sm">{createElement(Icon, { className: 'h-5 w-5' })}</span><h3 className="mt-5 text-sm font-bold text-[#17243A]">{label}</h3><p className="mt-2 text-xs leading-5 text-[#6B7481]">{text}</p>
               </article>)}
             </div>
@@ -157,8 +157,8 @@ export default function LandingPage() {
         <section className="bg-[#E6E1E8] py-16 sm:py-20">
           <div className="mx-auto max-w-4xl px-5 sm:px-8">
             <div className="mb-8 text-center"><p className="text-[11px] font-bold uppercase tracking-[.18em] text-[#315995]">Straight answers</p><h2 className="mt-3 font-display text-3xl text-[#17243A]">A few things you might be wondering.</h2></div>
-            <div className="space-y-3">{FAQS.map((item, index) => { const open = openFaq === index; return <div key={item.q} className="overflow-hidden rounded-2xl border border-[#D7D0DD] bg-[#FAF7F0]">
-              <button type="button" onClick={() => setOpenFaq(open ? -1 : index)} aria-expanded={open} className="flex w-full items-center justify-between gap-5 px-5 py-4 text-left text-sm font-semibold text-[#17243A] hover:bg-[#FBFAF7]"><span>{item.q}</span><ChevronDown className={`h-4 w-4 shrink-0 text-[#315995] transition-transform ${open ? 'rotate-180' : ''}`} /></button>
+            <div className="space-y-3">{FAQS.map((item, index) => { const open = openFaq === index; return <div key={item.q} className="overflow-hidden rounded-2xl border border-[#D7D0DD] bg-[#F8FBFF]">
+              <button type="button" onClick={() => setOpenFaq(open ? -1 : index)} aria-expanded={open} className="flex w-full items-center justify-between gap-5 px-5 py-4 text-left text-sm font-semibold text-[#17243A] hover:bg-[#FFFFFF]"><span>{item.q}</span><ChevronDown className={`h-4 w-4 shrink-0 text-[#315995] transition-transform ${open ? 'rotate-180' : ''}`} /></button>
               {open && <p className="border-t border-[#E4E7EC] px-5 py-4 text-sm leading-6 text-[#657184]">{item.a}</p>}
             </div>; })}</div>
           </div>

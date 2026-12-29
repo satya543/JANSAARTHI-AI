@@ -11,7 +11,7 @@ export default function DocumentChecklist({ items = [], checkedIds = [], onToggl
             key={item.id}
             className={`flex items-center justify-between gap-4 rounded-xl border p-4 transition-colors ${
               isChecked
-                ? 'border-[#176B52]/50 bg-[#E6F4EF]/55'
+                ? 'border-[#315995]/50 bg-[#E8F1FC]/55'
                 : 'border-[#CBD5E1] bg-[#F5F9FC]'
             }`}
           >
@@ -21,7 +21,7 @@ export default function DocumentChecklist({ items = [], checkedIds = [], onToggl
               className="flex items-start gap-3 text-left"
             >
               {isChecked ? (
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#176B52]" />
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#315995]" />
               ) : (
                 <Circle className="mt-0.5 h-5 w-5 shrink-0 text-[#CBD5E1]" />
               )}
@@ -34,7 +34,7 @@ export default function DocumentChecklist({ items = [], checkedIds = [], onToggl
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                   item.status === 'uploaded'
-                    ? 'bg-[#176B52] text-[#F5F9FC]'
+                    ? 'bg-[#315995] text-[#F5F9FC]'
                     : 'bg-[#E8F1FA] text-[#10243A]'
                 }`}
               >
@@ -43,7 +43,7 @@ export default function DocumentChecklist({ items = [], checkedIds = [], onToggl
               {item.status !== 'uploaded' && (
                 <Link
                   to="/documents/upload"
-                  className="inline-flex items-center gap-1 rounded-full border border-[#CBD5E1] bg-white px-3 py-1 text-xs font-semibold text-[#10243A] hover:bg-[#E6F4EF]"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#CBD5E1] bg-white px-3 py-1 text-xs font-semibold text-[#10243A] hover:bg-[#E8F1FC]"
                 >
                   <Upload className="h-3 w-3" /> Upload
                 </Link>

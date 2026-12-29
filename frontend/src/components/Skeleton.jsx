@@ -1,12 +1,12 @@
 import { Loader2, CheckCircle2 } from 'lucide-react';
 
 const SHIMMER =
-  'animate-pulse bg-gradient-to-r from-[#E8F1FA] via-[#F5F9FC] to-[#E6F4EF] motion-reduce:animate-none';
+  'animate-pulse bg-gradient-to-r from-[#E8F1FA] via-[#F5F9FC] to-[#E8F1FC] motion-reduce:animate-none';
 
 export function PageLoading({ label = 'Loading workspace...' }) {
   return (
     <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-3xl border border-[#10243A]/10 bg-white p-8">
-      <Loader2 className="h-7 w-7 animate-spin text-[#176B52] motion-reduce:animate-none" />
+      <Loader2 className="h-7 w-7 animate-spin text-[#315995] motion-reduce:animate-none" />
       <p className="text-sm font-medium text-[#607184]">{label}</p>
     </div>
   );
@@ -117,7 +117,7 @@ export function OCRProcessingIndicator({ stage = 'uploading' }) {
         return (
           <div key={s.id} className="flex items-center gap-2 text-xs">
             {done ? (
-              <CheckCircle2 className="h-4 w-4 text-[#176B52]" />
+              <CheckCircle2 className="h-4 w-4 text-[#315995]" />
             ) : active ? (
               <Loader2 className="h-4 w-4 animate-spin text-[#245B9B] motion-reduce:animate-none" />
             ) : (

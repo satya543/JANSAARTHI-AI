@@ -36,7 +36,7 @@ function matchDocumentToVault(reqDoc, vaultDocs) {
 
 function StatusBadge({ status }) {
   const styles = {
-    VERIFIED: 'bg-[#E6F4EF] text-[#176B52]',
+    VERIFIED: 'bg-[#E8F1FC] text-[#315995]',
     UPLOADED_NOT_VERIFIED: 'bg-[#E8F1FA] text-[#245B9B]',
     MISSING: 'bg-amber-50 text-amber-800',
     NOT_REQUIRED: 'bg-slate-100 text-slate-600',
@@ -102,8 +102,8 @@ export default function ApplicationPrepWorkspacePage() {
           </div>
         ) : (
           <>
-            <div className="rounded-3xl border border-[#10243A]/15 bg-gradient-to-r from-[#10243A] via-[#1B4268] to-[#176B52] p-6 sm:p-8 text-white shadow-md">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#A9DCC7]">
+            <div className="rounded-3xl border border-[#10243A]/15 bg-gradient-to-r from-[#10243A] via-[#1B4268] to-[#315995] p-6 sm:p-8 text-white shadow-md">
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#B8CDEC]">
                 Application Preparation Workspace
               </p>
               <h1 className="font-display mt-1 text-2xl sm:text-3xl text-white">{scheme.name}</h1>
@@ -117,7 +117,7 @@ export default function ApplicationPrepWorkspacePage() {
                     href={officialUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#A9DCC7] px-4 py-2 text-xs font-bold text-[#10243A] hover:bg-white transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#B8CDEC] px-4 py-2 text-xs font-bold text-[#10243A] hover:bg-white transition-colors"
                   >
                     Open Official Portal <ExternalLink className="h-3.5 w-3.5" />
                   </a>
@@ -130,7 +130,7 @@ export default function ApplicationPrepWorkspacePage() {
                   to="/forms"
                   className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20"
                 >
-                  <FileSpreadsheet className="h-3.5 w-3.5 text-[#A9DCC7]" /> Open Form Assistant
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-[#B8CDEC]" /> Open Form Assistant
                 </Link>
               </div>
             </div>
@@ -193,7 +193,7 @@ export default function ApplicationPrepWorkspacePage() {
             {/* User's Current Private Vault Documents */}
             <section className="rounded-3xl border border-[#10243A]/12 bg-white p-6 space-y-3">
               <h2 className="font-display text-lg text-[#10243A] flex items-center gap-2">
-                <FileCheck2 className="h-5 w-5 text-[#176B52]" /> Your Private Document Vault ({vaultDocs.length})
+                <FileCheck2 className="h-5 w-5 text-[#315995]" /> Your Private Document Vault ({vaultDocs.length})
               </h2>
               {vaultDocs.length === 0 ? (
                 <p className="text-xs text-[#607184]">
@@ -208,7 +208,7 @@ export default function ApplicationPrepWorkspacePage() {
                         <p className="text-[11px] text-[#607184]">{vd.documentType} • {vd.status}</p>
                       </div>
                       {vd.status === 'processed' || vd.status === 'verified' ? (
-                        <CheckCircle2 className="h-4 w-4 text-[#176B52]" />
+                        <CheckCircle2 className="h-4 w-4 text-[#315995]" />
                       ) : (
                         <HelpCircle className="h-4 w-4 text-[#245B9B]" />
                       )}
@@ -217,7 +217,7 @@ export default function ApplicationPrepWorkspacePage() {
                 </div>
               )}
               <p className="flex items-center gap-1.5 text-[11px] text-[#607184] pt-2 border-t border-[#10243A]/10">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#176B52]" />
+                <ShieldCheck className="h-3.5 w-3.5 text-[#315995]" />
                 JANSAARTHI-AI never auto-submits government applications. Always review and submit on the official .gov.in portal.
               </p>
             </section>

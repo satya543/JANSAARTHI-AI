@@ -154,7 +154,7 @@ export default function DashboardPage() {
               <Link
                 key={qa.to}
                 to={qa.to}
-              className="flex items-start justify-between rounded-2xl border border-[#D9D0C1] bg-[#FBF8F1] p-4 text-[#17243A] shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-[#D8A36B] hover:bg-white"
+              className="flex items-start justify-between rounded-2xl border border-[#D4E0F0] bg-[#FBFDFF] p-4 text-[#17243A] shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-[#D8A36B] hover:bg-white"
               >
                 <div>
                   <p className="text-sm font-semibold text-white">{qa.title}</p>
@@ -168,7 +168,7 @@ export default function DashboardPage() {
 
         {/* Live Schemes & Applications */}
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="dashboard-panel rounded-3xl border border-[#DDD3C4] bg-[#FBF8F1] p-6 text-[#17243A] space-y-4 shadow-[0_20px_55px_-40px_rgba(23,36,58,.3)]">
+          <section className="dashboard-panel rounded-3xl border border-[#D4E0F0] bg-[#FBFDFF] p-6 text-[#17243A] space-y-4 shadow-[0_20px_55px_-40px_rgba(23,36,58,.3)]">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-2xl text-white">Verified Schemes</h2>
               <Link to="/schemes" className="text-xs font-semibold text-[#315995] hover:text-[#C96F42] inline-flex items-center gap-1">
@@ -183,7 +183,7 @@ export default function DashboardPage() {
                   <Link
                     key={s.id}
                     to={`/schemes/${s.slug || s.id}`}
-                    className="block rounded-2xl border border-[#E2DACE] bg-[#F3EBDD] p-3.5 hover:border-[#D8A36B] transition-colors"
+                    className="block rounded-2xl border border-[#E8EEF6] bg-[#EAF1FC] p-3.5 hover:border-[#D8A36B] transition-colors"
                   >
                     <p className="text-sm font-semibold text-[#17243A]">{s.name}</p>
                     <p className="mt-0.5 text-xs text-[#687385] line-clamp-1">
@@ -195,7 +195,7 @@ export default function DashboardPage() {
             )}
           </section>
 
-          <section className="dashboard-panel rounded-3xl border border-[#DDD3C4] bg-[#FBF8F1] p-6 text-[#17243A] space-y-4 shadow-[0_20px_55px_-40px_rgba(23,36,58,.3)]">
+          <section className="dashboard-panel rounded-3xl border border-[#D4E0F0] bg-[#FBFDFF] p-6 text-[#17243A] space-y-4 shadow-[0_20px_55px_-40px_rgba(23,36,58,.3)]">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-2xl text-white">Application Drafts</h2>
               <Link to="/tracker" className="text-xs font-semibold text-[#315995] hover:text-[#C96F42] inline-flex items-center gap-1">
@@ -203,7 +203,7 @@ export default function DashboardPage() {
               </Link>
             </div>
             {recentApps.length === 0 ? (
-              <div className="rounded-2xl border border-[#E2DACE] bg-[#F3EBDD] p-5 text-sm text-[#687385]">
+              <div className="rounded-2xl border border-[#E8EEF6] bg-[#EAF1FC] p-5 text-sm text-[#687385]">
                 No saved application drafts yet. Open <Link to="/schemes" className="font-semibold text-[#315995] underline">Schemes</Link> or <Link to="/apply" className="font-semibold text-[#315995] underline">Smart Apply</Link> to start preparing.
               </div>
             ) : (

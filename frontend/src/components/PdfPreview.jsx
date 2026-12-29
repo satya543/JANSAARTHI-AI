@@ -30,8 +30,8 @@ export default function PdfPreview({ document }) {
           <FileText className="h-4 w-4 text-[#245B9B] shrink-0" />
           <span className="truncate text-sm font-semibold text-[#10243A]">{document.fileName}</span>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F4EF] px-3 py-0.5 text-[11px] font-semibold text-[#176B52]">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#176B52]" />
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F1FC] px-3 py-0.5 text-[11px] font-semibold text-[#315995]">
+          <ShieldCheck className="h-3.5 w-3.5 text-[#315995]" />
           {statusLabel}
         </span>
       </div>
@@ -69,7 +69,7 @@ export default function PdfPreview({ document }) {
 
         {hasExtracted && (
           <div className="mt-4">
-            <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#176B52]">
+            <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#315995]">
               AI-Extracted Fields
             </h4>
             <dl className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">

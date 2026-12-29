@@ -23,13 +23,13 @@ export function HeroCivicIllustration() {
           <stop offset="100%" stopColor="#245B9B" />
         </linearGradient>
         <linearGradient id="goldAccent" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#A9DCC7" />
+          <stop offset="0%" stopColor="#B8CDEC" />
           <stop offset="100%" stopColor="#DFC48C" />
         </linearGradient>
       </defs>
 
       {/* Warm sage backdrop */}
-      <circle cx="260" cy="210" r="185" fill="#A9DCC7" opacity="0.65" />
+      <circle cx="260" cy="210" r="185" fill="#B8CDEC" opacity="0.65" />
       <circle cx="340" cy="120" r="85" fill="#E8F1FA" />
 
       {/* Main Document Dossier Card */}
@@ -38,33 +38,33 @@ export function HeroCivicIllustration() {
       <rect x="85" y="104" width="290" height="22" fill="url(#forestCard)" />
 
       {/* Card header dots */}
-      <circle cx="116" cy="99" r="6" fill="#A9DCC7" />
+      <circle cx="116" cy="99" r="6" fill="#B8CDEC" />
       <rect x="134" y="93" width="120" height="12" rx="6" fill="#F5F9FC" opacity="0.9" />
 
       {/* Verified Document Rows */}
-      <rect x="112" y="150" width="236" height="44" rx="10" fill="#F5F9FC" stroke="#A9DCC7" strokeWidth="1.5" />
-      <circle cx="136" cy="172" r="11" fill="#3A8B6F" />
+      <rect x="112" y="150" width="236" height="44" rx="10" fill="#F5F9FC" stroke="#B8CDEC" strokeWidth="1.5" />
+      <circle cx="136" cy="172" r="11" fill="#4777B5" />
       <path d="M131 172l3.5 3.5 6.5-7" stroke="#FFFFFF" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       <rect x="158" y="162" width="118" height="8" rx="4" fill="#10243A" />
       <rect x="158" y="176" width="84" height="6" rx="3" fill="#607184" opacity="0.6" />
 
-      <rect x="112" y="206" width="236" height="44" rx="10" fill="#F5F9FC" stroke="#A9DCC7" strokeWidth="1.5" />
+      <rect x="112" y="206" width="236" height="44" rx="10" fill="#F5F9FC" stroke="#B8CDEC" strokeWidth="1.5" />
       <circle cx="136" cy="228" r="11" fill="#245B9B" />
       <path d="M131 228l3.5 3.5 6.5-7" stroke="#FFFFFF" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       <rect x="158" y="218" width="142" height="8" rx="4" fill="#10243A" />
       <rect x="158" y="232" width="96" height="6" rx="3" fill="#607184" opacity="0.6" />
 
-      <rect x="112" y="262" width="236" height="44" rx="10" fill="#F5F9FC" stroke="#A9DCC7" strokeWidth="1.5" />
-      <circle cx="136" cy="284" r="11" fill="#A9DCC7" />
+      <rect x="112" y="262" width="236" height="44" rx="10" fill="#F5F9FC" stroke="#B8CDEC" strokeWidth="1.5" />
+      <circle cx="136" cy="284" r="11" fill="#B8CDEC" />
       <rect x="158" y="274" width="105" height="8" rx="4" fill="#10243A" />
       <rect x="158" y="288" width="130" height="6" rx="3" fill="#607184" opacity="0.6" />
 
       {/* Floating Multilingual Badge */}
       <g transform="translate(290, 178)">
-        <rect width="175" height="106" rx="18" fill="#10243A" stroke="#A9DCC7" strokeWidth="1.5" />
-        <text x="20" y="34" fill="#A9DCC7" fontSize="11" fontWeight="700" letterSpacing="1.5">MULTILINGUAL</text>
+        <rect width="175" height="106" rx="18" fill="#10243A" stroke="#B8CDEC" strokeWidth="1.5" />
+        <text x="20" y="34" fill="#B8CDEC" fontSize="11" fontWeight="700" letterSpacing="1.5">MULTILINGUAL</text>
         <text x="20" y="60" fill="#F5F9FC" fontSize="16" fontWeight="600">English • हिन्दी</text>
-        <text x="20" y="84" fill="#A9DCC7" fontSize="16" fontWeight="600">తెలుగు Voice</text>
+        <text x="20" y="84" fill="#B8CDEC" fontSize="16" fontWeight="600">తెలుగు Voice</text>
       </g>
 
       {/* Bottom Gold Accent Pill */}
@@ -84,12 +84,12 @@ export function CitizenInclusionIllustration() {
       role="img"
       aria-label="Illustration of students, farmers, and households supported by JANSAARTHI-AI"
     >
-      <rect x="16" y="20" width="388" height="240" rx="24" fill="#A9DCC7" opacity="0.45" />
+      <rect x="16" y="20" width="388" height="240" rx="24" fill="#B8CDEC" opacity="0.45" />
       {/* Three Citizen Pillars: Farmer, Student, Household */}
       {[
         { x: 38, title: 'Farmers', subtitle: 'Land & Crop Support', color: '#10243A' },
         { x: 156, title: 'Students', subtitle: 'Scholarships', color: '#245B9B' },
-        { x: 274, title: 'Families', subtitle: 'Housing & Health', color: '#3A8B6F' },
+        { x: 274, title: 'Families', subtitle: 'Housing & Health', color: '#4777B5' },
       ].map((card) => (
         <g key={card.title} transform={`translate(${card.x}, 48)`}>
           <rect width="108" height="184" rx="16" fill="#FFFFFF" stroke="#10243A" strokeOpacity="0.14" strokeWidth="1.5" />
@@ -98,8 +98,8 @@ export function CitizenInclusionIllustration() {
           <path d="M36 70c4-10 32-10 36 0" fill={card.color} />
           <text x="54" y="106" textAnchor="middle" fill="#10243A" fontSize="13" fontWeight="700">{card.title}</text>
           <text x="54" y="124" textAnchor="middle" fill="#607184" fontSize="10">{card.subtitle}</text>
-          <rect x="20" y="144" width="68" height="8" rx="4" fill="#A9DCC7" />
-          <rect x="26" y="158" width="56" height="8" rx="4" fill="#A9DCC7" opacity="0.7" />
+          <rect x="20" y="144" width="68" height="8" rx="4" fill="#B8CDEC" />
+          <rect x="26" y="158" width="56" height="8" rx="4" fill="#B8CDEC" opacity="0.7" />
         </g>
       ))}
     </svg>
@@ -118,12 +118,12 @@ export function EditorialPublicInfraIllustration() {
       aria-label="JANSAARTHI-AI Digital Public Infrastructure Architecture Illustration"
     >
       <rect x="16" y="16" width="528" height="408" rx="28" fill="#10243A" />
-      <rect x="34" y="34" width="492" height="372" rx="20" fill="#1A3656" stroke="#A9DCC7" strokeOpacity="0.35" strokeWidth="1.5" />
+      <rect x="34" y="34" width="492" height="372" rx="20" fill="#1A3656" stroke="#B8CDEC" strokeOpacity="0.35" strokeWidth="1.5" />
 
       {/* Top editorial bar */}
-      <circle cx="62" cy="62" r="5" fill="#A9DCC7" />
+      <circle cx="62" cy="62" r="5" fill="#B8CDEC" />
       <circle cx="80" cy="62" r="5" fill="#245B9B" />
-      <text x="104" y="66" fill="#E8E6DC" fontSize="11" fontFamily="monospace" letterSpacing="2">
+      <text x="104" y="66" fill="#E8EEF6" fontSize="11" fontFamily="monospace" letterSpacing="2">
         CIVIC INTELLIGENCE DOSSIER • VERIFIED
       </text>
 
@@ -132,16 +132,16 @@ export function EditorialPublicInfraIllustration() {
       <text x="74" y="120" fill="#10243A" fontSize="12" fontWeight="700">ELIGIBILITY SNAPSHOT</text>
       <rect x="74" y="136" width="184" height="28" rx="8" fill="#E8F1FA" />
       <text x="86" y="154" fill="#10243A" fontSize="11" fontWeight="600">✓ State &amp; Central Match</text>
-      <rect x="74" y="174" width="184" height="28" rx="8" fill="#E8E6DC" />
+      <rect x="74" y="174" width="184" height="28" rx="8" fill="#E8EEF6" />
       <text x="86" y="192" fill="#1E293B" fontSize="11" fontWeight="600">✓ Income &amp; Category Check</text>
       <rect x="74" y="212" width="184" height="34" rx="8" fill="#10243A" />
-      <text x="166" y="233" textAnchor="middle" fill="#A9DCC7" fontSize="11" fontWeight="700">
+      <text x="166" y="233" textAnchor="middle" fill="#B8CDEC" fontSize="11" fontWeight="700">
         10,494+ Schemes Indexed
       </text>
 
       {/* Right: Multilingual RAG + Citations */}
       <rect x="294" y="92" width="210" height="176" rx="16" fill="#245B9B" stroke="#245B9B" strokeOpacity="0.4" />
-      <text x="312" y="120" fill="#A9DCC7" fontSize="11" fontWeight="700">MULTILINGUAL VOICE &amp; AI</text>
+      <text x="312" y="120" fill="#B8CDEC" fontSize="11" fontWeight="700">MULTILINGUAL VOICE &amp; AI</text>
       <text x="312" y="150" fill="#FFFFFF" fontSize="15" fontWeight="600">English • हिन्दी • తెలుగు</text>
       <rect x="312" y="170" width="174" height="8" rx="4" fill="#245B9B" opacity="0.55" />
       <rect x="312" y="188" width="144" height="8" rx="4" fill="#245B9B" opacity="0.4" />
@@ -157,7 +157,7 @@ export function EditorialPublicInfraIllustration() {
         Row Level Security • Encrypted Storage • Tesseract OCR (EN / HI / TE)
       </text>
       <rect x="76" y="350" width="110" height="14" rx="7" fill="#10243A" />
-      <rect x="196" y="350" width="90" height="14" rx="7" fill="#A9DCC7" />
+      <rect x="196" y="350" width="90" height="14" rx="7" fill="#B8CDEC" />
       <rect x="296" y="350" width="130" height="14" rx="7" fill="#245B9B" opacity="0.5" />
     </motion.svg>
   );

@@ -116,7 +116,7 @@ export default function ComparePage() {
   return (
     <AppLayout>
       <div className="compare-page space-y-6">
-        <header className="relative overflow-hidden rounded-[2rem] border border-[#D9D1C3] bg-[#F8F5EE] p-6 text-[#17243A] shadow-[0_24px_65px_-48px_rgba(32,58,102,.25)] sm:p-8">
+        <header className="relative overflow-hidden rounded-[2rem] border border-[#D4E0F0] bg-[#F8FBFF] p-6 text-[#17243A] shadow-[0_24px_65px_-48px_rgba(32,58,102,.25)] sm:p-8">
           <p className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.22em] text-[#315995]"><GitCompare className="h-4 w-4" /> Evidence-led discovery</p>
           <h1 className="mt-2 font-display text-3xl text-[#17243A] sm:text-4xl">Compare government schemes</h1>
           <p className="mt-2 max-w-2xl text-sm text-[#657184]">Search the live catalogue, choose two or three schemes, and review their benefits and eligibility side by side.</p>
@@ -150,7 +150,7 @@ export default function ComparePage() {
                       aria-pressed={active}
                       onClick={() => toggleScheme(id)}
                       disabled={!active && selectedIds.length >= 3}
-                      className={`group flex min-h-20 items-start gap-3 rounded-2xl border p-3 text-left transition duration-300 disabled:cursor-not-allowed disabled:opacity-40 ${active ? 'border-[#5277B3] bg-[#E8EDF5]' : 'border-[#DFD9CE] bg-white hover:border-[#8FA6C8] hover:bg-[#F0F3F8]'}`}
+                      className={`group flex min-h-20 items-start gap-3 rounded-2xl border p-3 text-left transition duration-300 disabled:cursor-not-allowed disabled:opacity-40 ${active ? 'border-[#5277B3] bg-[#E8EDF5]' : 'border-[#DFE8F4] bg-white hover:border-[#8FA6C8] hover:bg-[#F0F3F8]'}`}
                     >
                       <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${active ? 'bg-[#203A66] text-white' : 'bg-[#EEF1F6] text-[#526684]'}`}>{active ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}</span>
                       <span className="min-w-0">
@@ -160,11 +160,11 @@ export default function ComparePage() {
                     </button>
                   );
                 })}
-                {!searching && availableSchemes.length === 0 && !searchError && <p className="col-span-2 rounded-2xl border border-[#DFD9CE] bg-white p-5 text-sm text-[#687385]">No schemes match this search. Try a shorter name or ministry.</p>}
+                {!searching && availableSchemes.length === 0 && !searchError && <p className="col-span-2 rounded-2xl border border-[#DFE8F4] bg-white p-5 text-sm text-[#687385]">No schemes match this search. Try a shorter name or ministry.</p>}
               </div>
             </div>
 
-            <aside className="rounded-[1.5rem] border border-[#D9D1C3] bg-[#203A66] p-4 text-white shadow-lg shadow-[#203A66]/10 sm:p-5">
+            <aside className="rounded-[1.5rem] border border-[#D4E0F0] bg-[#203A66] p-4 text-white shadow-lg shadow-[#203A66]/10 sm:p-5">
               <div className="flex items-center justify-between gap-3">
                 <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#F0BB7B]">Comparison set</p><p className="mt-1 text-sm font-semibold text-white">{selectedIds.length} of 3 selected</p></div>
                 {selectedIds.length > 0 && <button type="button" onClick={() => setSelectedIds([])} className="text-[11px] font-semibold text-[#D6DEEC] hover:text-white">Clear all</button>}
@@ -199,8 +199,8 @@ export default function ComparePage() {
               <div className="rounded-3xl border border-[#10243A]/12 bg-white p-6 space-y-4">
                 <h2 className="font-display text-xl text-[#10243A]">Evidence-Backed Comparison Analysis</h2>
                 <div className="grid gap-4 md:grid-cols-2">
-                  <div className="rounded-2xl bg-[#E6F4EF] p-4 space-y-1.5">
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#176B52]">Similarities</p>
+                  <div className="rounded-2xl bg-[#E8F1FC] p-4 space-y-1.5">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#315995]">Similarities</p>
                     {analysis.similarities?.length ? (
                       <ul className="list-disc pl-4 text-xs text-[#1E293B] space-y-1">
                         {analysis.similarities.map((item, i) => <li key={i}>{item}</li>)}

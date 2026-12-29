@@ -10,7 +10,7 @@ export default function ProgressTracker({ steps = [] }) {
           <li key={idx} className="flex items-start gap-3">
             <div className="mt-0.5 shrink-0">
               {isDone ? (
-                <CheckCircle2 className="h-5 w-5 text-[#176B52]" />
+                <CheckCircle2 className="h-5 w-5 text-[#315995]" />
               ) : isCurrent ? (
                 <CircleDot className="h-5 w-5 text-[#10243A] animate-pulse" />
               ) : (
@@ -21,7 +21,7 @@ export default function ProgressTracker({ steps = [] }) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p
                   className={`text-sm font-semibold ${
-                    isDone ? 'text-[#10243A]' : isCurrent ? 'text-[#176B52]' : 'text-[#1E293B]/50'
+                    isDone ? 'text-[#10243A]' : isCurrent ? 'text-[#315995]' : 'text-[#1E293B]/50'
                   }`}
                 >
                   {step.label}

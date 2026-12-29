@@ -170,7 +170,7 @@ export default function FormAssistantPage() {
                 </p>
                 <p className="text-[#4B5E73]">{draft.form_structure.submission_instructions}</p>
                 {Array.isArray(draft.form_structure.required_attachments) && draft.form_structure.required_attachments.length > 0 && (
-                  <p className="text-[#176B52] font-semibold">
+                  <p className="text-[#315995] font-semibold">
                     Detected Attachments: {draft.form_structure.required_attachments.join(', ')}
                   </p>
                 )}
@@ -213,7 +213,7 @@ export default function FormAssistantPage() {
                 <span className="text-xs text-[#607184]">{(draft.mapped_fields || []).length} mapped · {(draft.missing_fields || []).length} need your input</span>
               </div>
               {(draft.mapped_fields || []).length === 0 && (
-                <p className="rounded-xl border border-[#DED5C8] bg-[#F3EBDD] px-4 py-3 text-sm text-[#536177]">
+                <p className="rounded-xl border border-[#DFE8F4] bg-[#EAF1FC] px-4 py-3 text-sm text-[#536177]">
                   No values were matched yet. Use the guided fields below to enter details from your original certificates or official records.
                 </p>
               )}
@@ -236,7 +236,7 @@ export default function FormAssistantPage() {
                       />
                     </div>
                     <div className="sm:col-span-3 text-right">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F4EF] px-2.5 py-1 text-[11px] font-semibold text-[#176B52]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F1FC] px-2.5 py-1 text-[11px] font-semibold text-[#315995]">
                         <ShieldAlert className="h-3 w-3" /> {field.status === 'EXACT_FIELD_MATCH_FROM_DOCUMENT' ? 'Exact match · review value' : (field.status || 'Review suggested value')}
                       </span>
                     </div>
@@ -278,7 +278,7 @@ export default function FormAssistantPage() {
                         value={editedValues[mf.field_key] ?? ''}
                         onChange={(e) => setEditedValues((prev) => ({ ...prev, [mf.field_key]: e.target.value }))}
                         placeholder={`Enter ${mf.label.toLowerCase()}${mf.supporting_document ? ` from ${mf.supporting_document}` : ''}`}
-                        className="w-full rounded-xl border border-[#D9D0C1] bg-white px-3 py-2.5 text-sm text-[#17243A] placeholder:text-[#8790A0]"
+                        className="w-full rounded-xl border border-[#D4E0F0] bg-white px-3 py-2.5 text-sm text-[#17243A] placeholder:text-[#8790A0]"
                       />
                       <p className="mt-2 text-xs leading-5 text-[#536177]"><strong>What to enter:</strong> {mf.what_to_enter || mf.explanation || 'Use the value requested by the official form.'}</p>
                       <p className="mt-1 text-[11px] text-[#7A6C5F]">Check against: {mf.supporting_document || 'the original official document'}</p>

@@ -74,28 +74,28 @@ export default function AdminMonitoringPage() {
       <aside className="hidden md:flex w-64 flex-col justify-between border-r border-[#10243A]/12 bg-[#10243A] p-5 text-[#F5F9FC]">
         <div className="space-y-6">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#A9DCC7]">
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#B8CDEC]">
               JANSAARTHI-AI Ops
             </span>
             <h2 className="font-display text-2xl">Admin Monitor</h2>
-            <p className="text-xs text-[#A9DCC7] mt-1">{user?.email || 'Administrator'}</p>
+            <p className="text-xs text-[#B8CDEC] mt-1">{user?.email || 'Administrator'}</p>
           </div>
           <nav className="space-y-1.5 text-sm">
             <a href="#overview" className="block rounded-xl bg-[#245B9B] px-3 py-2 font-medium">Overview &amp; KPIs</a>
-            <a href="#tokens" className="block rounded-xl px-3 py-2 text-[#A9DCC7] hover:bg-[#245B9B]/60">Gemini Tokens &amp; Cost</a>
-            <a href="#endpoints" className="block rounded-xl px-3 py-2 text-[#A9DCC7] hover:bg-[#245B9B]/60">API &amp; Request Logs</a>
-            <a href="#services" className="block rounded-xl px-3 py-2 text-[#A9DCC7] hover:bg-[#245B9B]/60">Service Health &amp; Alerts</a>
+            <a href="#tokens" className="block rounded-xl px-3 py-2 text-[#B8CDEC] hover:bg-[#245B9B]/60">Gemini Tokens &amp; Cost</a>
+            <a href="#endpoints" className="block rounded-xl px-3 py-2 text-[#B8CDEC] hover:bg-[#245B9B]/60">API &amp; Request Logs</a>
+            <a href="#services" className="block rounded-xl px-3 py-2 text-[#B8CDEC] hover:bg-[#245B9B]/60">Service Health &amp; Alerts</a>
           </nav>
         </div>
         <div className="space-y-2 border-t border-white/15 pt-4 text-xs">
-          <Link to="/dashboard" className="block text-[#A9DCC7] hover:text-white">Citizen Workspace</Link>
+          <Link to="/dashboard" className="block text-[#B8CDEC] hover:text-white">Citizen Workspace</Link>
           <button
             type="button"
             onClick={() => {
               logout();
               navigate('/admin/login');
             }}
-            className="inline-flex items-center gap-1.5 text-[#A9DCC7] hover:text-white"
+            className="inline-flex items-center gap-1.5 text-[#B8CDEC] hover:text-white"
           >
             <LogOut className="h-3.5 w-3.5" /> Sign Out
           </button>
@@ -180,7 +180,7 @@ export default function AdminMonitoringPage() {
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip />
                   <Bar dataKey="input_tokens" fill="#10243A" name="Input Tokens" />
-                  <Bar dataKey="output_tokens" fill="#A9DCC7" name="Output Tokens" />
+                  <Bar dataKey="output_tokens" fill="#B8CDEC" name="Output Tokens" />
                 </BarChart>
               </ResponsiveContainer>
             </div>

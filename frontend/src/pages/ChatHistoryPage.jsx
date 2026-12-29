@@ -73,10 +73,10 @@ export default function ChatHistoryPage() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="history-hero relative isolate flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-[2rem] border border-emerald-100/10 bg-[#0A363B] p-7 text-white shadow-[0_28px_80px_-54px_rgba(0,0,0,.9)] sm:p-9">
-          <div className="history-orb pointer-events-none absolute -right-20 -top-28 -z-10 h-80 w-80 rounded-full border border-emerald-100/10" />
+        <div className="history-hero relative isolate flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-[2rem] border border-blue-100/10 bg-[#203A66] p-7 text-white shadow-[0_28px_80px_-54px_rgba(0,0,0,.9)] sm:p-9">
+          <div className="history-orb pointer-events-none absolute -right-20 -top-28 -z-10 h-80 w-80 rounded-full border border-blue-100/10" />
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-200">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-200">
               AI Copilot Archive
             </p>
             <h1 className="font-display text-3xl text-white sm:text-4xl">
@@ -85,27 +85,27 @@ export default function ChatHistoryPage() {
           </div>
           <Link
             to="/assistant"
-            className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-5 py-2.5 text-xs font-bold text-[#0A363B] transition hover:bg-white"
+            className="inline-flex items-center gap-2 rounded-full bg-blue-100 px-5 py-2.5 text-xs font-bold text-[#203A66] transition hover:bg-white"
           >
             <Bot className="h-4 w-4" /> {t.pages.newSession}
           </Link>
         </div>
 
         <div className="relative max-w-2xl">
-          <Search className="absolute left-4 top-3.5 h-4 w-4 text-emerald-200" />
+          <Search className="absolute left-4 top-3.5 h-4 w-4 text-blue-200" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search past conversations..."
-            className="w-full rounded-2xl border border-emerald-100/15 bg-[#0D4144] pl-11 pr-4 py-3 text-sm text-white placeholder:text-emerald-50/45 focus:border-emerald-200/50 focus:outline-none"
+            className="w-full rounded-2xl border border-blue-100/15 bg-[#203A66] pl-11 pr-4 py-3 text-sm text-white placeholder:text-blue-50/45 focus:border-blue-200/50 focus:outline-none"
           />
         </div>
 
         {loading ? (
           <div className="grid gap-4 sm:grid-cols-2">
             {[1, 2].map((i) => (
-              <div key={i} className="h-36 animate-pulse rounded-3xl bg-emerald-100/10" />
+              <div key={i} className="h-36 animate-pulse rounded-3xl bg-blue-100/10" />
             ))}
           </div>
         ) : filtered.length === 0 ? (
@@ -127,16 +127,16 @@ export default function ChatHistoryPage() {
             {filtered.map((session) => (
               <div
                 key={session.id}
-                className="history-card flex flex-col justify-between rounded-3xl border border-emerald-100/10 bg-[#0D4144] p-6 text-white shadow-[0_18px_48px_-40px_rgba(0,0,0,.9)] hover:-translate-y-1 hover:border-emerald-100/25 transition-all duration-500"
+                className="history-card flex flex-col justify-between rounded-3xl border border-blue-100/10 bg-[#203A66] p-6 text-white shadow-[0_18px_48px_-40px_rgba(0,0,0,.9)] hover:-translate-y-1 hover:border-blue-100/25 transition-all duration-500"
               >
                 <div>
-                  <div className="flex items-center justify-between text-[11px] font-semibold text-emerald-100/70">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-blue-100/70">
                     <span className="inline-flex items-center gap-1 uppercase tracking-wider">
                       <Clock className="h-3 w-3" />{' '}
                       {session.updatedAt ? new Date(session.updatedAt).toLocaleDateString('en-IN') : 'Recent'}
                     </span>
                     <div className="flex items-center gap-1.5">
-                      <span className="rounded-full bg-emerald-100/10 px-2.5 py-0.5 text-emerald-100">
+                      <span className="rounded-full bg-blue-100/10 px-2.5 py-0.5 text-blue-100">
                         {(session.language || 'en').toUpperCase()}
                       </span>
                       <button
@@ -169,7 +169,7 @@ export default function ChatHistoryPage() {
                       <button
                         type="button"
                         onClick={() => handleSaveRename(session.id)}
-                        className="rounded-lg bg-[#176B52] p-1.5 text-white"
+                        className="rounded-lg bg-[#315995] p-1.5 text-white"
                         aria-label="Save title"
                       >
                         <Check className="h-4 w-4" />
@@ -189,18 +189,18 @@ export default function ChatHistoryPage() {
                     </h2>
                   )}
 
-                  <p className="mt-1.5 text-xs leading-relaxed text-emerald-50/60 line-clamp-2">
+                  <p className="mt-1.5 text-xs leading-relaxed text-blue-50/60 line-clamp-2">
                     {session.lastMessage || session.messages?.at(-1)?.text || 'Click resume to view full conversation.'}
                   </p>
                 </div>
 
                 <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-3">
-                  <span className="text-[11px] text-emerald-50/55">
+                  <span className="text-[11px] text-blue-50/55">
                     {session.messageCount ?? session.messages?.length ?? 0} messages
                   </span>
                   <Link
                     to={`/assistant?session_id=${encodeURIComponent(session.id)}`}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-emerald-200 hover:text-white"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-blue-200 hover:text-white"
                   >
                     Resume <ArrowRight className="h-3.5 w-3.5" />
                   </Link>

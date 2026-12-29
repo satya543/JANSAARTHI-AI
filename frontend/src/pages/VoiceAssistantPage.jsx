@@ -256,7 +256,7 @@ export default function VoiceAssistantPage() {
                 <button
                   type="button"
                   onClick={() => speakResponse(item.answer, item.language)}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#A9DCC7] px-3 py-1 text-xs font-semibold text-[#10243A]"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#B8CDEC] px-3 py-1 text-xs font-semibold text-[#10243A]"
                 >
                   <Volume2 className="h-3.5 w-3.5" /> Play Audio
                 </button>

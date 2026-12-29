@@ -83,7 +83,7 @@ export default function DocumentUploadPage() {
     <AppLayout>
       <div className="space-y-6">
         <div className="rounded-3xl border border-[#10243A]/12 bg-white p-6 sm:p-8">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#176B52]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#315995]">
             Private Citizen Vault
           </p>
           <h1 className="font-display mt-1 text-3xl text-[#10243A] sm:text-4xl">

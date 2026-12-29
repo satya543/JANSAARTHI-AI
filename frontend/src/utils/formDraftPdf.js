@@ -54,7 +54,7 @@ function makeFieldRows(draft, editedValues) {
 function drawPageHeader(ctx, formTitle, approved, firstPage) {
   ctx.fillStyle = "#10243A";
   ctx.fillRect(0, 0, PAGE_WIDTH, firstPage ? 365 : 190);
-  ctx.fillStyle = "#65D6BD";
+  ctx.fillStyle = "#A7C2EE";
   ctx.font = "700 30px Inter, 'Noto Sans Devanagari', 'Noto Sans Telugu', Arial, sans-serif";
   ctx.fillText("JANSAARTHI-AI", 76, 76);
   ctx.fillStyle = "#B7C9D9";
@@ -94,10 +94,10 @@ function drawFieldCard(ctx, field, y) {
 
   ctx.fillStyle = "#FFFFFF";
   ctx.fillRect(x, y, width, height);
-  ctx.strokeStyle = field.missing ? "#E6B85C" : "#B5D9CB";
+  ctx.strokeStyle = field.missing ? "#E6B85C" : "#D6E4F6";
   ctx.lineWidth = 2;
   ctx.strokeRect(x + 1, y + 1, width - 2, height - 2);
-  ctx.fillStyle = field.missing ? "#D18A27" : "#176B52";
+  ctx.fillStyle = field.missing ? "#D18A27" : "#315995";
   ctx.fillRect(x, y, 9, height);
 
   ctx.fillStyle = "#10243A";
@@ -111,7 +111,7 @@ function drawFieldCard(ctx, field, y) {
   const sourceY = y + 43 + labelLines * 30 + 18 + valueLines.length * 31 + 12;
   addText(ctx, sourceText, innerX, sourceY, 23, innerWidth - 12);
   const confidence = Number.isFinite(field.confidence) ? ` • ${Math.round(field.confidence * 100)}% confidence` : "";
-  ctx.fillStyle = field.missing ? "#9A5B0B" : "#176B52";
+  ctx.fillStyle = field.missing ? "#9A5B0B" : "#315995";
   ctx.font = "700 14px Inter, Arial, sans-serif";
   ctx.fillText(`${field.status.replaceAll("_", " ")}${confidence}`, innerX, y + height - 16);
   return height;

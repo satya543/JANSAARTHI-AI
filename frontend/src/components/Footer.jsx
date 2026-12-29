@@ -11,29 +11,29 @@ export default function Footer() {
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-5 space-y-5">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#A9DCC7] text-xs font-bold text-[#10243A]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#B8CDEC] text-xs font-bold text-[#10243A]">
                 JS
               </span>
               <div>
                 <span className="font-display block text-2xl font-bold tracking-tight text-white">
                   {t.brand}
                 </span>
-                <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#A9DCC7]">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#B8CDEC]">
                   {t.tagline}
                 </span>
               </div>
             </div>
             <p className="max-w-sm text-sm leading-relaxed text-[#D7E6F5]">{t.footer.desc}</p>
-            <p className="font-editorial italic text-xl text-[#A9DCC7]">{t.footer.quote}</p>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#A9DCC7]/35 bg-[#176B52]/40 px-3.5 py-1.5 text-[11px] font-medium text-[#F5F9FC]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#A9DCC7]" />
+            <p className="font-editorial italic text-xl text-[#B8CDEC]">{t.footer.quote}</p>
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#B8CDEC]/35 bg-[#315995]/40 px-3.5 py-1.5 text-[11px] font-medium text-[#F5F9FC]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#B8CDEC]" />
               {t.footer.piiBadge}
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7">
             <div className="space-y-3.5">
-              <h3 className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-[#A9DCC7]">
+              <h3 className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-[#B8CDEC]">
                 Navigation
               </h3>
               <ul className="space-y-2.5 text-xs text-[#D7E6F5]">
@@ -45,7 +45,7 @@ export default function Footer() {
             </div>
 
             <div className="space-y-3.5">
-              <h3 className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-[#A9DCC7]">
+              <h3 className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-[#B8CDEC]">
                 Citizen Access
               </h3>
               <ul className="space-y-2.5 text-xs text-[#D7E6F5]">
@@ -57,22 +57,22 @@ export default function Footer() {
             </div>
 
             <div className="space-y-3.5 col-span-2 sm:col-span-1">
-              <h3 className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-[#A9DCC7]">
+              <h3 className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-[#B8CDEC]">
                 {t.footer.portals}
               </h3>
               <ul className="space-y-2.5 text-xs text-[#D7E6F5]">
                 <li>
-                  <a href="https://www.myscheme.gov.in/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-[#A9DCC7]">
+                  <a href="https://www.myscheme.gov.in/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-[#B8CDEC]">
                     myScheme.gov.in <ArrowUpRight className="h-3 w-3" />
                   </a>
                 </li>
                 <li>
-                  <a href="https://www.india.gov.in/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-[#A9DCC7]">
+                  <a href="https://www.india.gov.in/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-[#B8CDEC]">
                     India.gov.in <ArrowUpRight className="h-3 w-3" />
                   </a>
                 </li>
                 <li>
-                  <a href="https://www.digilocker.gov.in/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-[#A9DCC7]">
+                  <a href="https://www.digilocker.gov.in/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-[#B8CDEC]">
                     DigiLocker <ArrowUpRight className="h-3 w-3" />
                   </a>
                 </li>
