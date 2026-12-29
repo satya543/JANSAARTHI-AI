@@ -14,7 +14,10 @@ import { useLanguage } from '../context/LanguageContext';
 
 const eligibilitySchema = z.object({
   beneficiary: z.enum(['general', 'student', 'farmer', 'woman', 'senior_citizen']),
-  age: z.coerce.number().min(1, 'Enter a valid age').max(120, 'Enter a valid age'),
+  age: z.preprocess(
+    (value) => (value === '' || value == null ? undefined : Number(value)),
+    z.number().min(1, 'Enter a valid age').max(120, 'Enter a valid age').optional(),
+  ),
   annualIncome: z.preprocess(
     (value) => (value === '' || value == null ? undefined : value),
     z.coerce.number({ required_error: 'Enter annual family income' }).min(0, 'Income cannot be negative'),
@@ -30,6 +33,10 @@ const eligibilitySchema = z.object({
   landHoldingAcres: z.coerce.number().min(0).optional(),
   ownsHouse: z.boolean().optional(),
   disabilityStatus: z.boolean().optional(),
+}).superRefine((data, ctx) => {
+  if (data.beneficiary !== 'student' && data.age == null) {
+    ctx.addIssue({ code: 'custom', path: ['age'], message: 'Enter a valid age' });
+  }
 });
 
 const BENEFICIARY_LABELS = {
@@ -93,7 +100,7 @@ export default function EligibilityWizardPage() {
       const catMap = { General: 'general', OBC: 'obc', SC: 'sc', ST: 'st', EWS: 'ews' };
       const payload = {
         profile_override: {
-          age: Number(data.age),
+          ...(data.beneficiary === 'student' ? {} : { age: Number(data.age) }),
           annual_income: Number(data.annualIncome),
           annual_family_income: Number(data.annualIncome),
           state: data.state,
@@ -149,23 +156,24 @@ export default function EligibilityWizardPage() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="rounded-3xl border border-[#10243A]/12 bg-white p-6 sm:p-8">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#245B9B]">
+        <div className="eligibility-hero relative isolate overflow-hidden rounded-[2rem] border border-emerald-100/10 bg-[#0A363B] p-7 text-white shadow-[0_28px_80px_-54px_rgba(0,0,0,.85)] sm:p-9">
+          <div className="eligibility-art pointer-events-none absolute inset-0 -z-10" />
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-200">
             Deterministic Rule-Based Matching
           </p>
-          <h1 className="font-display mt-1 text-3xl text-[#10243A] sm:text-4xl">
+          <h1 className="font-display mt-1 text-3xl text-white sm:text-4xl">
             {t.pages.eligibilityTitle}
           </h1>
-          <p className="mt-1 text-sm text-[#727B73]">{t.pages.eligibilityDesc}</p>
+          <p className="mt-1 text-sm text-emerald-50/70">{t.pages.eligibilityDesc}</p>
         </div>
 
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="rounded-3xl border border-[#10243A]/12 bg-white p-6 sm:p-8 space-y-6"
+          className="eligibility-form rounded-[2rem] border border-emerald-100/10 bg-[#0D4144] p-6 text-white shadow-[0_24px_70px_-52px_rgba(0,0,0,.9)] sm:p-8 space-y-6"
         >
           {/* Dynamic Beneficiary Tabs */}
           <div className="space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#245B9B]">
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-200">
               1. Select Beneficiary Profile
             </p>
             <div className="flex flex-wrap gap-2">
@@ -174,8 +182,8 @@ export default function EligibilityWizardPage() {
                   key={key}
                   className={`cursor-pointer rounded-full px-4 py-2 text-xs font-semibold border transition-colors ${
                     beneficiary === key
-                      ? 'bg-[#10243A] text-[#F5F9FC] border-[#10243A]'
-                      : 'bg-[#F5F9FC] text-[#222C28] border-[#10243A]/20 hover:bg-[#E1EBDD]'
+                      ? 'bg-emerald-100 text-[#0A363B] border-emerald-100'
+                      : 'bg-white/[0.06] text-emerald-50 border-white/15 hover:bg-white/10'
                   }`}
                 >
                   <input type="radio" value={key} {...register('beneficiary')} className="sr-only" />
@@ -187,14 +195,16 @@ export default function EligibilityWizardPage() {
 
           {/* Core Citizen Fields */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <FormField label="Age (Years)" error={errors.age?.message} required>
-              <input
-                type="number"
-                aria-label="Age (Years)"
-                {...register('age')}
-                className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#10243A] focus:bg-white focus:outline-none"
-              />
-            </FormField>
+            {beneficiary !== 'student' && (
+              <FormField label="Age (Years)" error={errors.age?.message} required>
+                <input
+                  type="number"
+                  aria-label="Age (Years)"
+                  {...register('age')}
+                  className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] px-3.5 py-2.5 text-sm text-[#222C28] focus:border-[#10243A] focus:bg-white focus:outline-none"
+                />
+              </FormField>
+            )}
 
             <FormField label="Annual Family Income (INR)" error={errors.annualIncome?.message} required>
               <input
@@ -261,13 +271,13 @@ export default function EligibilityWizardPage() {
 
           {/* Dynamic Contextual Fields */}
           {beneficiary === 'student' && (
-            <div className="grid gap-4 sm:grid-cols-2 rounded-2xl border border-[#278567]/25 bg-[#E1EBDD]/40 p-4">
+            <div className="grid gap-4 sm:grid-cols-2 rounded-2xl border border-emerald-100/20 bg-[#0A363B] p-4">
               <FormField label="Education Level">
                 <select
                   {...register('educationLevel')}
                   className="w-full rounded-xl border border-[#10243A]/20 bg-white px-3.5 py-2.5 text-sm"
                 >
-                  {['School', 'Intermediate', 'Diploma', 'Undergraduate', 'Postgraduate', 'PhD'].map((lvl) => (
+                  {['School', 'Intermediate', 'Diploma', 'B.Tech / Engineering', 'Undergraduate', 'Postgraduate', 'PhD'].map((lvl) => (
                     <option key={lvl} value={lvl.toLowerCase()}>{lvl}</option>
                   ))}
                 </select>
@@ -284,7 +294,7 @@ export default function EligibilityWizardPage() {
           )}
 
           {beneficiary === 'farmer' && (
-            <div className="grid gap-4 sm:grid-cols-3 items-center rounded-2xl border border-[#278567]/25 bg-[#E1EBDD]/40 p-4">
+            <div className="grid gap-4 sm:grid-cols-3 items-center rounded-2xl border border-emerald-100/20 bg-[#0A363B] p-4">
               <label className="inline-flex items-center gap-2 text-sm font-medium text-[#10243A] cursor-pointer">
                 <input type="checkbox" {...register('landOwnership')} className="accent-[#10243A]" />
                 <span>Owns agricultural land</span>
@@ -309,7 +319,7 @@ export default function EligibilityWizardPage() {
             </div>
           )}
 
-          <div className="flex flex-wrap gap-6 text-xs text-[#222C28]">
+          <div className="flex flex-wrap gap-6 text-xs text-emerald-50/85">
             <label className="inline-flex items-center gap-2 cursor-pointer">
               <input type="checkbox" {...register('ownsHouse')} className="accent-[#10243A]" />
               <span>Owns a permanent house</span>
@@ -330,7 +340,7 @@ export default function EligibilityWizardPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex items-center gap-2 rounded-full bg-[#10243A] px-7 py-3 text-sm font-semibold text-[#F5F9FC] hover:bg-[#245B9B] disabled:opacity-60 transition-colors"
+            className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-7 py-3 text-sm font-bold text-[#0A363B] hover:bg-white disabled:opacity-60 transition-colors"
           >
             <CheckCircle2 className="h-4 w-4" />
             {isSubmitting ? 'Evaluating...' : t.pages.evaluateBtn}
@@ -339,7 +349,7 @@ export default function EligibilityWizardPage() {
 
         {results && (
           <div className="space-y-4">
-            <h2 className="font-display text-2xl text-[#10243A]">
+            <h2 className="font-display text-2xl text-white">
               Assessment Results ({results.length} Schemes Evaluated)
             </h2>
             {dataCompleteness && (

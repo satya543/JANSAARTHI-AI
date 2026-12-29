@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, GitCompare, AlertCircle } from 'lucide-react';
+import { Search, GitCompare, AlertCircle, Check, Plus, X } from 'lucide-react';
 import AppLayout from '../components/AppLayout';
 import SchemeComparisonTable from '../components/SchemeComparisonTable';
 import { TableLoading } from '../components/Skeleton';
@@ -9,10 +9,13 @@ import { schemeService } from '../services/domainServices';
 export default function ComparePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [availableSchemes, setAvailableSchemes] = useState([]);
+  const [schemeCache, setSchemeCache] = useState({});
   const [search, setSearch] = useState('');
+  const [searching, setSearching] = useState(true);
+  const [searchError, setSearchError] = useState('');
   const [selectedIds, setSelectedIds] = useState(() => {
     const raw = searchParams.get('ids');
-    return raw ? raw.split(',').filter(Boolean).slice(0, 4) : [];
+    return raw ? raw.split(',').filter(Boolean).slice(0, 3) : [];
   });
   const [compared, setCompared] = useState([]);
   const [analysis, setAnalysis] = useState(null);
@@ -21,28 +24,43 @@ export default function ComparePage() {
 
   useEffect(() => {
     let active = true;
-    schemeService
-      .getSchemes({ search: search || undefined, page_size: 15 })
-      .then((res) => {
-        if (!active) return;
-        const list = res.items || res.schemes || [];
-        setAvailableSchemes(list);
-        if (selectedIds.length === 0 && list.length >= 2) {
-          setSelectedIds(list.slice(0, 2).map((s) => s.slug || s.id));
-        }
-      })
-      .catch(() => {
-        if (active) setAvailableSchemes([]);
-      });
+    const timer = window.setTimeout(() => {
+      setSearching(true);
+      setSearchError('');
+      schemeService
+        .getSchemes({ search: search.trim() || undefined, page_size: 18 })
+        .then((res) => {
+          if (!active) return;
+          const list = res.items || res.schemes || [];
+          setAvailableSchemes(list);
+          setSchemeCache((prev) => ({
+            ...prev,
+            ...Object.fromEntries(list.map((scheme) => [String(scheme.slug || scheme.id), scheme])),
+          }));
+        })
+        .catch((err) => {
+          if (!active) return;
+          setAvailableSchemes([]);
+          setSearchError(err.message || 'Unable to search the live scheme catalogue.');
+        })
+        .finally(() => { if (active) setSearching(false); });
+    }, search.trim() ? 220 : 0);
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
-  }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [search]);
 
   useEffect(() => {
-    if (selectedIds.length > 0) {
-      setSearchParams({ ids: selectedIds.join(',') }, { replace: true });
-    }
+    setSearchParams((current) => {
+      const existing = current.get('ids') || '';
+      const nextIds = selectedIds.join(',');
+      if (existing === nextIds) return current;
+      const next = new URLSearchParams(current);
+      if (nextIds) next.set('ids', nextIds);
+      else next.delete('ids');
+      return next;
+    }, { replace: true });
   }, [selectedIds, setSearchParams]);
 
   useEffect(() => {
@@ -59,6 +77,10 @@ export default function ComparePage() {
       .then((res) => {
         if (!active) return;
         setCompared(res.schemes || res.comparison || []);
+        setSchemeCache((prev) => ({
+          ...prev,
+          ...Object.fromEntries((res.schemes || res.comparison || []).map((scheme) => [String(scheme.slug || scheme.id), scheme])),
+        }));
         setAnalysis(res.analysis || null);
       })
       .catch((err) => {
@@ -76,61 +98,88 @@ export default function ComparePage() {
   }, [selectedIds]);
 
   const toggleScheme = (identifier) => {
+    const normalizedId = String(identifier);
     setSelectedIds((prev) => {
-      if (prev.includes(identifier)) return prev.filter((item) => item !== identifier);
-      if (prev.length >= 4) return [...prev.slice(1), identifier];
-      return [...prev, identifier];
+      if (prev.some((item) => String(item) === normalizedId)) return prev.filter((item) => String(item) !== normalizedId);
+      if (prev.length >= 3) return prev;
+      return [...prev, normalizedId];
     });
   };
 
+  const selectedSchemes = selectedIds.map((id) =>
+    schemeCache[String(id)]
+      || availableSchemes.find((scheme) => String(scheme.slug || scheme.id) === String(id))
+      || compared.find((scheme) => String(scheme.slug || scheme.id) === String(id))
+      || { id, slug: id, name: id }
+  );
+
   return (
     <AppLayout>
-      <div className="space-y-6">
-        <div className="rounded-3xl border border-[#10243A]/12 bg-white p-6 sm:p-8 space-y-4">
-          <div>
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#245B9B]">
-              <GitCompare className="h-3.5 w-3.5" /> Side-by-Side Comparison
-            </p>
-            <h1 className="font-display mt-1 text-3xl text-[#10243A] sm:text-4xl">
-              Compare Government Schemes
-            </h1>
-            <p className="text-sm text-[#727B73]">
-              Select 2 or 3 Central or State schemes from the live database to compare benefits, eligibility, and official portals.
-            </p>
-          </div>
+      <div className="compare-page space-y-6">
+        <header className="relative isolate overflow-hidden rounded-[2rem] border border-emerald-100/10 bg-[#0A363B] p-7 text-white shadow-[0_28px_80px_-54px_rgba(0,0,0,.85)] sm:p-9">
+          <div className="compare-art pointer-events-none absolute inset-0 -z-10" />
+          <p className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.22em] text-emerald-200"><GitCompare className="h-4 w-4" /> Evidence led discovery</p>
+          <h1 className="mt-2 font-display text-3xl text-white sm:text-4xl">Compare government schemes</h1>
+          <p className="mt-2 max-w-2xl text-sm text-emerald-50/70">Search the live catalogue, choose two or three schemes, and review their benefits and eligibility side by side.</p>
 
-          <div className="relative max-w-md">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#727B73]" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search schemes to compare..."
-              className="w-full rounded-xl border border-[#10243A]/20 bg-[#F5F9FC] pl-9 pr-3 py-2 text-sm"
-            />
-          </div>
+          <div className="mt-6 grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(280px,.55fr)]">
+            <div>
+              <label className="relative block">
+                <span className="sr-only">Search live schemes</span>
+                <Search className="absolute left-4 top-3.5 h-5 w-5 text-emerald-200/75" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search the live scheme catalogue…"
+                  className="w-full rounded-2xl border border-emerald-100/20 bg-[#062D32]/70 py-3.5 pl-12 pr-4 text-sm text-white placeholder:text-emerald-50/45 outline-none transition focus:border-emerald-200/70 focus:ring-4 focus:ring-emerald-200/10"
+                />
+              </label>
+              <div className="mt-3 flex items-center justify-between text-[11px] text-emerald-50/60">
+                <span>{search.trim() ? `Search results for “${search.trim()}”` : 'Browse the current catalogue'}</span>
+                <span>{searching ? 'Searching…' : `${availableSchemes.length} results`}</span>
+              </div>
+              {searchError && <p className="mt-3 text-xs text-rose-200" role="alert">{searchError}</p>}
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {availableSchemes.map((scheme) => {
+                  const id = scheme.slug || scheme.id;
+                  const active = selectedIds.some((selectedId) => String(selectedId) === String(id));
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggleScheme(id)}
+                      disabled={!active && selectedIds.length >= 3}
+                      className={`group flex min-h-20 items-start gap-3 rounded-2xl border p-3 text-left transition duration-300 disabled:cursor-not-allowed disabled:opacity-40 ${active ? 'border-emerald-200/60 bg-emerald-100/15' : 'border-white/10 bg-white/[0.045] hover:border-emerald-100/30 hover:bg-white/[0.08]'}`}
+                    >
+                      <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${active ? 'bg-emerald-100 text-[#0A363B]' : 'bg-white/10 text-emerald-100'}`}>{active ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}</span>
+                      <span className="min-w-0">
+                        <span className="block line-clamp-2 text-xs font-semibold leading-relaxed text-white">{scheme.name || scheme.code || id}</span>
+                        <span className="mt-1 block text-[10px] text-emerald-50/55">{scheme.state || scheme.level || 'Central / State'}{scheme.category ? ` · ${scheme.category}` : ''}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+                {!searching && availableSchemes.length === 0 && !searchError && <p className="col-span-2 rounded-2xl border border-white/10 bg-white/[0.04] p-5 text-sm text-emerald-50/65">No schemes match this search. Try a shorter name or ministry.</p>}
+              </div>
+            </div>
 
-          <div className="flex flex-wrap gap-2">
-            {availableSchemes.map((s) => {
-              const id = s.slug || s.id;
-              const active = selectedIds.includes(id);
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => toggleScheme(id)}
-                  className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
-                    active
-                      ? 'bg-[#10243A] text-[#F5F9FC]'
-                      : 'border border-[#10243A]/20 bg-[#F5F9FC] text-[#10243A] hover:bg-[#E1EBDD]'
-                  }`}
-                >
-                  {s.name?.slice(0, 38) || s.code || id}
-                </button>
-              );
-            })}
+            <aside className="rounded-[1.5rem] border border-emerald-100/15 bg-[#062D32]/55 p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-3">
+                <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-emerald-200">Comparison set</p><p className="mt-1 text-sm font-semibold text-white">{selectedIds.length} of 3 selected</p></div>
+                {selectedIds.length > 0 && <button type="button" onClick={() => setSelectedIds([])} className="text-[11px] font-semibold text-emerald-100/65 hover:text-white">Clear all</button>}
+              </div>
+              <div className="mt-4 space-y-2">
+                {selectedSchemes.map((scheme) => {
+                  const id = scheme.slug || scheme.id;
+                  return <div key={id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2.5"><p className="min-w-0 line-clamp-2 text-xs font-medium text-white">{scheme.name || id}</p><button type="button" onClick={() => toggleScheme(id)} aria-label={`Remove ${scheme.name || id}`} className="shrink-0 rounded-lg p-1.5 text-emerald-100/65 hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button></div>;
+                })}
+                {selectedIds.length === 0 && <p className="rounded-xl border border-dashed border-white/15 p-4 text-xs leading-relaxed text-emerald-50/50">Choose schemes from the live search results. Their comparison appears below.</p>}
+              </div>
+            </aside>
           </div>
-        </div>
+        </header>
 
         {error && (
           <div className="flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800" role="alert">
@@ -190,7 +239,7 @@ export default function ComparePage() {
             <SchemeComparisonTable
               schemes={compared}
               onRemove={(idOrSlug) =>
-                setSelectedIds((prev) => prev.filter((item) => item !== idOrSlug))
+                setSelectedIds((prev) => prev.filter((item) => String(item) !== String(idOrSlug)))
               }
             />
           </div>

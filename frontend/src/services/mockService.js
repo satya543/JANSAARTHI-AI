@@ -223,12 +223,16 @@ export const mockService = {
     return { application: newApp };
   },
 
-  async getChatHistory() {
+  async getChatHistory(sessionId) {
     await delay(200);
+    if (sessionId) {
+      const session = conversationsStore.find((item) => String(item.id) === String(sessionId));
+      return { session, messages: session?.messages || [] };
+    }
     return { conversations: conversationsStore };
   },
 
-  async sendChatMessage({ message, language = 'en' }) {
+  async sendChatMessage({ message, language = 'en', session_id: sessionId }) {
     await delay(550);
     const langPrefix =
       language === 'hi'
@@ -270,10 +274,35 @@ export const mockService = {
       ];
     }
 
-    return {
-      reply,
-      citations,
-      conversationId: conversationsStore[0]?.id || 'conv-1',
+    const now = new Date();
+    const timestamp = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    let session = conversationsStore.find((item) => String(item.id) === String(sessionId));
+    if (!session) {
+      session = { id: `conv-${Date.now()}`, title: message.slice(0, 60), messages: [], language };
+    }
+    const userMessage = { id: `u-${Date.now()}`, role: 'user', text: message, timestamp };
+    const assistantMessage = { id: `a-${Date.now()}`, role: 'assistant', text: reply, citations, timestamp };
+    session = {
+      ...session,
+      title: session.title || message.slice(0, 60),
+      language,
+      updatedAt: now.toISOString(),
+      lastMessage: reply.slice(0, 160),
+      messages: [...(session.messages || []), userMessage, assistantMessage],
     };
+    conversationsStore = [session, ...conversationsStore.filter((item) => item.id !== session.id)];
+    return { reply, citations, session_id: session.id, assistant_message_id: assistantMessage.id };
+  },
+
+  async renameChatSession(sessionId, title) {
+    conversationsStore = conversationsStore.map((session) => (
+      String(session.id) === String(sessionId) ? { ...session, title } : session
+    ));
+    return { id: sessionId, title };
+  },
+
+  async deleteChatSession(sessionId) {
+    conversationsStore = conversationsStore.filter((session) => String(session.id) !== String(sessionId));
+    return { message: 'deleted' };
   },
 };

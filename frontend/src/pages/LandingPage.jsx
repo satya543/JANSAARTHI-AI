@@ -21,7 +21,7 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
-import heroCitizen from '../assets/hero-citizen.jpg';
+import civicDataVisual from '../assets/civic-data-visual.webp';
 
 const MARQUEE_FEATURES = [
   { icon: ScanText, label: 'Tesseract OCR (EN / HI / TE)', badge: 'Document AI' },
@@ -146,7 +146,7 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F9FC] text-[#10243A]">
+    <div className="cinema-home min-h-screen flex flex-col bg-[#0A363B] text-[#EAF5F0]">
       <Navbar />
 
       <main className="flex-1 overflow-x-hidden">
@@ -156,7 +156,7 @@ export default function LandingPage() {
           className="cinema-hero relative border-b border-white/10 text-[#F5F9FC]"
         >
           <div className="hero-image-wrap pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-            <img src={heroCitizen} alt="" className="hero-image h-full w-full object-cover" />
+            <img src={civicDataVisual} alt="" className="hero-image h-full w-full object-cover" />
           </div>
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(100deg,rgba(10,25,31,.96)_0%,rgba(13,35,40,.89)_48%,rgba(15,46,45,.68)_100%)]" />
           <div className="pointer-events-none absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_20%_20%,#A9DCC7_0%,transparent_42%),radial-gradient(circle_at_85%_30%,#245B9B_0%,transparent_45%)]" />

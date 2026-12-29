@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Send, Bot, User, Copy, Check } from 'lucide-react';
 import MessageCitations from './MessageCitations';
 import SafeMarkdown from './SafeMarkdown';
-import { useLanguage } from '../context/LanguageContext';
 
 const QUICK_PROMPTS = [
   'Am I eligible for PM-KISAN?',
@@ -13,11 +12,12 @@ const QUICK_PROMPTS = [
 export default function ChatbotInterface({ messages, onSendMessage, sending }) {
   const [input, setInput] = useState('');
   const [copiedId, setCopiedId] = useState(null);
-  const { language } = useLanguage();
   const endRef = useRef(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (typeof endRef.current?.scrollIntoView === 'function') {
+      endRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
   }, [messages, sending]);
 
   const handleSubmit = (e) => {
@@ -38,22 +38,8 @@ export default function ChatbotInterface({ messages, onSendMessage, sending }) {
   };
 
   return (
-    <div className="flex h-[560px] flex-col rounded-2xl border border-[#CBD5E1] bg-[#F5F9FC] overflow-hidden">
-      <div className="flex items-center justify-between border-b border-[#CBD5E1] bg-[#10243A] px-5 py-3.5 text-[#F5F9FC]">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E6F4EF] text-[#10243A]">
-            <Bot className="h-4 w-4" />
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-[#F5F9FC]">JANSAARTHI AI Assistant</h3>
-            <p className="text-[11px] text-[#E6F4EF]/80">
-              Multilingual Mode: {language.toUpperCase()} • Grounded in Official Portals
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#E8F1FA]/45">
+    <div className="assistant-thread flex h-[calc(100svh-17rem)] min-h-[520px] max-h-[920px] flex-col overflow-hidden bg-[#0B3A3E]">
+      <div className="assistant-messages flex-1 space-y-5 overflow-y-auto bg-[linear-gradient(145deg,#0B3A3E_0%,#0D4547_100%)] px-4 py-6 sm:px-8 lg:px-12">
         {(Array.isArray(messages) ? messages : []).map((msg) => (
           <div
             key={msg.id}
@@ -65,10 +51,10 @@ export default function ChatbotInterface({ messages, onSendMessage, sending }) {
               </div>
             )}
             <div
-              className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+              className={`max-w-[92%] rounded-[1.4rem] px-5 py-4 text-sm leading-relaxed shadow-[0_14px_35px_-30px_rgba(0,0,0,.8)] sm:max-w-[84%] ${
                 msg.role === 'user'
-                  ? 'bg-[#176B52] text-[#F5F9FC]'
-                  : 'bg-[#F5F9FC] border border-[#CBD5E1] text-[#1E293B]'
+                  ? 'border border-emerald-100/10 bg-[#187E70] text-white'
+                  : 'border border-emerald-100/10 bg-[#123F43] text-[#EAF5F0]'
               }`}
             >
               {msg.role === 'assistant' ? (
@@ -122,38 +108,39 @@ export default function ChatbotInterface({ messages, onSendMessage, sending }) {
         ))}
         {sending && (
           <div className="flex items-center gap-2 text-xs text-[#176B52] pl-11">
-            <span className="h-2 w-2 animate-bounce rounded-full bg-[#176B52]" />
-            <span>Searching official scheme guidelines...</span>
+            <span className="h-2 w-2 animate-bounce rounded-full bg-emerald-300" />
+            <span>Checking official scheme sources…</span>
           </div>
         )}
         <div ref={endRef} />
       </div>
 
-      <div className="border-t border-[#CBD5E1] bg-[#F5F9FC] p-3.5 space-y-2.5">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="assistant-composer border-t border-white/10 bg-[#0A363B] p-4 sm:px-7 sm:py-5 space-y-3">
+        <div className="flex flex-wrap gap-2">
           {QUICK_PROMPTS.map((q) => (
             <button
               key={q}
               type="button"
               onClick={() => onSendMessage(q)}
-              className="rounded-full border border-[#CBD5E1] bg-[#E8F1FA] px-3 py-1 text-xs font-medium text-[#10243A] hover:border-[#176B52] hover:bg-[#E6F4EF] transition-colors"
+              className="rounded-full border border-emerald-100/15 bg-white/[0.07] px-3.5 py-2 text-[11px] font-medium text-emerald-50/85 hover:border-emerald-100/40 hover:bg-white/15 transition-colors"
             >
               {q}
             </button>
           ))}
         </div>
-        <form onSubmit={handleSubmit} className="flex gap-2">
+        <form onSubmit={handleSubmit} className="flex gap-2 rounded-2xl border border-white/10 bg-white/[0.06] p-1.5 focus-within:border-emerald-200/50 focus-within:bg-white/[0.09] transition-colors">
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about schemes, documents, or eligibility in EN / HI / TE..."
-            className="flex-1 rounded-full border border-[#CBD5E1] bg-white px-4 py-2.5 text-sm text-[#1E293B] focus:border-[#176B52] focus:outline-none"
+            placeholder="Ask about schemes, documents, or eligibility in EN / HI / TE…"
+            aria-label="Message the AI assistant"
+            className="min-w-0 flex-1 rounded-xl bg-transparent px-4 py-3 text-sm text-white placeholder:text-emerald-50/45 focus:outline-none"
           />
           <button
             type="submit"
             disabled={sending || !input.trim()}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#176B52] px-5 py-2.5 text-sm font-semibold text-[#F5F9FC] hover:bg-[#10243A] disabled:opacity-50 transition-colors"
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-100 px-5 py-3 text-sm font-bold text-[#0A363B] hover:bg-white disabled:opacity-50 transition-colors"
           >
             <Send className="h-4 w-4" />
             <span className="hidden sm:inline">Send</span>

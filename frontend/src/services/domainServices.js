@@ -87,7 +87,7 @@ export const aiService = {
   sendMessage: (payload) =>
     USE_MOCK_API ? mockService.sendChatMessage(payload) : apiClient.post('/chat/query', payload),
   getHistory: async (sessionId) => {
-    if (USE_MOCK_API) return mockService.getChatHistory();
+    if (USE_MOCK_API) return mockService.getChatHistory(sessionId);
     const res = await apiClient.get('/chat/history', {
       params: sessionId ? { session_id: sessionId } : {},
     });
@@ -118,11 +118,11 @@ export const aiService = {
   },
   renameSession: (sessionId, title) =>
     USE_MOCK_API
-      ? Promise.resolve({ id: sessionId, title })
+      ? mockService.renameChatSession(sessionId, title)
       : apiClient.patch(`/chat/sessions/${sessionId}`, { title }),
   deleteSession: (sessionId) =>
     USE_MOCK_API
-      ? Promise.resolve({ message: 'deleted' })
+      ? mockService.deleteChatSession(sessionId)
       : apiClient.delete(`/chat/sessions/${sessionId}`),
   analyzeDocument: (documentId) =>
     USE_MOCK_API

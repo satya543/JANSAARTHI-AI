@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext';
 import { LanguageProvider } from '../context/LanguageContext';
+import { ThemeProvider } from '../context/ThemeContext';
 import { AppRoutes } from '../App';
 import FileUploader from '../components/FileUploader';
 import SchemeComparisonTable from '../components/SchemeComparisonTable';
@@ -9,13 +10,15 @@ import { formatForSpeech, selectPreferredVoice } from '../utils/speechFormatter'
 
 function renderWithProviders(initialEntries = ['/']) {
   return render(
-    <LanguageProvider>
-      <AuthProvider>
-        <MemoryRouter initialEntries={initialEntries}>
-          <AppRoutes />
-        </MemoryRouter>
-      </AuthProvider>
-    </LanguageProvider>
+    <ThemeProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <MemoryRouter initialEntries={initialEntries}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </LanguageProvider>
+    </ThemeProvider>
   );
 }
 
@@ -161,6 +164,55 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
 
     renderWithProviders(['/forgot-password']);
     expect(screen.getByRole('heading', { name: /Reset Password/i })).toBeInTheDocument();
+  });
+
+  it('resumes a saved conversation from Chat History with its previous messages', async () => {
+    localStorage.setItem('jansaarthi_token', 'mock-token');
+    localStorage.setItem('jansaarthi_user', JSON.stringify({ id: 'citizen-1', email: 'citizen@example.in', fullName: 'Satya' }));
+    renderWithProviders(['/assistant/history']);
+
+    const resume = await screen.findByRole('link', { name: /Resume/i });
+    fireEvent.click(resume);
+
+    expect(await screen.findByRole('heading', { name: /AI Scheme & Document Assistant/i })).toBeInTheDocument();
+    expect(await screen.findByText(/Am I eligible for PM-KISAN with 2.4 acres/i)).toBeInTheDocument();
+    const composer = screen.getByLabelText('Message the AI assistant');
+    fireEvent.change(composer, { target: { value: 'Can you clarify the official portal?' } });
+    fireEvent.click(screen.getByRole('button', { name: /Send/i }));
+    expect(await screen.findByText(/Can you clarify the official portal/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Based on JANSAARTHI-AI's verified scheme database/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: /Open chat history/i }));
+    expect(await screen.findByText(/4 messages/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: /Resume/i }));
+    expect(await screen.findByText(/Can you clarify the official portal/i)).toBeInTheDocument();
+  });
+
+  it('searches live scheme choices on the comparison page', async () => {
+    renderWithProviders(['/compare']);
+    const search = screen.getByRole('searchbox', { name: /Search live schemes/i });
+    fireEvent.change(search, { target: { value: 'Ayushman Bharat' } });
+
+    expect(await screen.findByRole('button', { name: /Ayushman Bharat/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Pradhan Mantri Kisan Samman Nidhi/i })).not.toBeInTheDocument();
+  });
+
+  it('hides age for students and offers education-stage choices', () => {
+    renderWithProviders(['/eligibility']);
+    fireEvent.click(screen.getByLabelText('Student'));
+
+    expect(screen.queryByLabelText(/Age \(Years\)/i)).not.toBeInTheDocument();
+    expect(screen.getByText('Education Level')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /B\.Tech \/ Engineering/i })).toBeInTheDocument();
+  });
+
+  it('lets the user switch between system, dark, and light theme states', () => {
+    renderWithProviders(['/']);
+    fireEvent.click(screen.getByRole('button', { name: /Switch to dark mode/i }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+
+    fireEvent.click(screen.getByRole('button', { name: /Switch to light mode/i }));
+    expect(document.documentElement.dataset.theme).toBe('light');
   });
 
   it('renders SchemeComparisonTable safely when required_documents or official_url are missing', () => {

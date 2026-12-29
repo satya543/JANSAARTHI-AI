@@ -122,13 +122,13 @@ export default function DashboardPage() {
                 <Link
                   key={card.label}
                   to={card.to}
-                  className="dashboard-card group rounded-3xl border border-[#10243A]/[0.08] bg-white p-5 shadow-[0_12px_30px_-24px_rgba(16,36,58,.5)] hover:-translate-y-1 hover:border-emerald-700/30 hover:shadow-[0_20px_38px_-24px_rgba(16,36,58,.42)] transition-all duration-500"
+              className="dashboard-card group rounded-3xl border border-emerald-100/10 bg-[#0F4548] p-5 text-white shadow-[0_16px_36px_-28px_rgba(0,0,0,.75)] hover:-translate-y-1 hover:border-emerald-100/30 hover:bg-[#124F51] hover:shadow-[0_24px_42px_-28px_rgba(0,0,0,.8)] transition-all duration-500"
                 >
-                  <div className="flex items-center justify-between text-xs font-medium text-[#607184]">
+                  <div className="flex items-center justify-between text-xs font-medium text-emerald-50/65">
                     <span>{card.label}</span>
-                    <Icon className="h-4 w-4 text-[#10243A]" />
+                    <Icon className="h-4 w-4 text-emerald-200" />
                   </div>
-                  <p className="font-display mt-3 text-3xl text-[#10243A]">{card.value}</p>
+                  <p className="font-display mt-3 text-3xl text-white">{card.value}</p>
                 </Link>
               );
             })}
@@ -148,13 +148,13 @@ export default function DashboardPage() {
               <Link
                 key={qa.to}
                 to={qa.to}
-                className="flex items-start justify-between rounded-2xl border border-[#10243A]/12 bg-[#E8E6DC]/55 p-4 hover:bg-[#E8E6DC] transition-colors"
+                className="flex items-start justify-between rounded-2xl border border-emerald-100/10 bg-[#0F4548] p-4 text-white transition duration-300 hover:-translate-y-0.5 hover:border-emerald-100/25 hover:bg-[#124F51]"
               >
                 <div>
-                  <p className="text-sm font-semibold text-[#10243A]">{qa.title}</p>
-                  <p className="mt-0.5 text-xs text-[#607184]">{qa.desc}</p>
+                  <p className="text-sm font-semibold text-white">{qa.title}</p>
+                  <p className="mt-0.5 text-xs text-emerald-50/60">{qa.desc}</p>
                 </div>
-                <Icon className="h-4 w-4 text-[#10243A] shrink-0 mt-0.5" />
+                <Icon className="h-4 w-4 text-emerald-200 shrink-0 mt-0.5" />
               </Link>
             );
           })}
@@ -162,10 +162,10 @@ export default function DashboardPage() {
 
         {/* Live Schemes & Applications */}
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="dashboard-panel rounded-3xl border border-[#10243A]/[0.08] bg-white p-6 space-y-4 shadow-[0_16px_45px_-38px_rgba(16,36,58,.48)]">
+          <section className="dashboard-panel rounded-3xl border border-emerald-100/10 bg-[#0F4548] p-6 text-white space-y-4 shadow-[0_20px_55px_-40px_rgba(0,0,0,.8)]">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-2xl text-[#10243A]">Verified Schemes</h2>
-              <Link to="/schemes" className="text-xs font-semibold text-[#10243A] hover:underline inline-flex items-center gap-1">
+              <h2 className="font-display text-2xl text-white">Verified Schemes</h2>
+              <Link to="/schemes" className="text-xs font-semibold text-emerald-200 hover:text-white inline-flex items-center gap-1">
                 Browse all <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -177,10 +177,10 @@ export default function DashboardPage() {
                   <Link
                     key={s.id}
                     to={`/schemes/${s.slug || s.id}`}
-                    className="block rounded-2xl border border-[#10243A]/10 bg-[#F5F9FC] p-3.5 hover:border-[#10243A]/30 transition-colors"
+                    className="block rounded-2xl border border-white/10 bg-[#0A363B] p-3.5 hover:border-emerald-100/25 transition-colors"
                   >
-                    <p className="text-sm font-semibold text-[#10243A]">{s.name}</p>
-                    <p className="mt-0.5 text-xs text-[#607184] line-clamp-1">
+                    <p className="text-sm font-semibold text-white">{s.name}</p>
+                    <p className="mt-0.5 text-xs text-emerald-50/55 line-clamp-1">
                       {s.level || 'Central'} • {s.category || 'Welfare'}
                     </p>
                   </Link>
@@ -189,15 +189,15 @@ export default function DashboardPage() {
             )}
           </section>
 
-          <section className="dashboard-panel rounded-3xl border border-[#10243A]/[0.08] bg-white p-6 space-y-4 shadow-[0_16px_45px_-38px_rgba(16,36,58,.48)]">
+          <section className="dashboard-panel rounded-3xl border border-emerald-100/10 bg-[#0F4548] p-6 text-white space-y-4 shadow-[0_20px_55px_-40px_rgba(0,0,0,.8)]">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-2xl text-[#10243A]">Application Drafts</h2>
-              <Link to="/tracker" className="text-xs font-semibold text-[#10243A] hover:underline inline-flex items-center gap-1">
+              <h2 className="font-display text-2xl text-white">Application Drafts</h2>
+              <Link to="/tracker" className="text-xs font-semibold text-emerald-200 hover:text-white inline-flex items-center gap-1">
                 Open tracker <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </div>
             {recentApps.length === 0 ? (
-              <div className="rounded-2xl bg-[#F5F9FC] p-5 text-sm text-[#607184]">
+              <div className="rounded-2xl border border-white/10 bg-[#0A363B] p-5 text-sm text-emerald-50/65">
                 No saved application drafts yet. Open <Link to="/schemes" className="font-semibold text-[#10243A] underline">Schemes</Link> or <Link to="/apply" className="font-semibold text-[#10243A] underline">Smart Apply</Link> to start preparing.
               </div>
             ) : (
@@ -206,9 +206,9 @@ export default function DashboardPage() {
                   <div key={a.id} className="rounded-2xl border border-[#10243A]/10 bg-[#F5F9FC] p-3.5">
                     <div className="flex justify-between text-sm font-semibold text-[#10243A]">
                       <span>{a.scheme_name || a.schemeName}</span>
-                      <span className="font-mono text-xs uppercase text-[#245B9B]">{a.status}</span>
+                    <span className="font-mono text-xs uppercase text-emerald-200">{a.status}</span>
                     </div>
-                    <p className="mt-0.5 font-mono text-xs text-[#607184]">{a.application_number || a.referenceNumber}</p>
+                  <p className="mt-0.5 font-mono text-xs text-emerald-50/50">{a.application_number || a.referenceNumber}</p>
                   </div>
                 ))}
               </div>
