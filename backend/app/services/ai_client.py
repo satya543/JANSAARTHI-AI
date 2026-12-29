@@ -394,6 +394,8 @@ class HybridAIService(HttpAIService):
             language=rag_res.language.value if hasattr(rag_res.language, "value") else str(rag_res.language),
             suggestions=suggestions,
             provider=f"rag:{rag_res.provider_used}",
+            model_used=rag_res.model_used,
+            token_usage=rag_res.token_usage,
             citations=citations,
         )
 

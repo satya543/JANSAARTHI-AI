@@ -45,7 +45,9 @@ class ProfileUpdateRequest(RequestModel):
     state: str | None = Field(default=None, max_length=100)
     district: str | None = Field(default=None, max_length=100)
     category: SocialCategory | None = None
-    annual_income: float | None = Field(default=None, ge=0, le=1_000_000_000)
+    # The canonical Supabase column is INTEGER; accepting a float serialized as
+    # 185000.0 causes PostgreSQL 22P02 on profile saves.
+    annual_income: int | None = Field(default=None, ge=0, le=1_000_000_000)
     occupation: str | None = Field(default=None, max_length=100)
     is_student: bool | None = None
     is_farmer: bool | None = None

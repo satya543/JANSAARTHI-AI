@@ -86,7 +86,7 @@ export default function FileUploader({ selectedFile, onFileSelect }) {
               Drag &amp; drop your official document here
             </p>
             <p className="mt-1 text-xs text-[#1E293B]/75">
-              Supports Aadhaar, PAN, Income/Caste Certificate, Ration Card (PDF, JPG, PNG, DOCX up to 10 MB)
+              Supports Aadhaar, PAN, income/caste, ration, land, bank, education, and disability records (PDF, JPG, PNG, DOCX up to 10 MB)
             </p>
           </div>
           <button

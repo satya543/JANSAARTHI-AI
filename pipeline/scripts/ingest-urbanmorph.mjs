@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { connect } from './db.mjs';
 import { requireVars } from './env.mjs';
+import { getReleaseHash, getReleaseTag } from './release-hash.mjs';
 
 requireVars(['DATABASE_URL', 'JINA_EMBEDDINGS_API_KEY']);
 
@@ -11,16 +12,16 @@ const args = process.argv.slice(2);
 const embedLimitArg = args.find((a) => a.startsWith('--embed-limit='));
 const EMBED_LIMIT = embedLimitArg ? Number(embedLimitArg.split('=')[1]) : 1000;
 
+function sha256(obj) {
+  return crypto.createHash('sha256').update(JSON.stringify(obj)).digest('hex');
+}
+
 function normalizeLevel(raw) {
   const s = (raw || '').toLowerCase();
   if (s.includes('central')) return 'Central';
   if (s.includes('ut') && !s.includes('state')) return 'UT';
   if (s.includes('state')) return 'State';
   return 'Unknown';
-}
-
-function sha256(obj) {
-  return crypto.createHash('sha256').update(JSON.stringify(obj)).digest('hex');
 }
 
 async function batchEmbed(texts, retries = 3) {
@@ -67,8 +68,8 @@ async function main() {
   const fields = data.fields || [];
   const rows = data.rows || [];
   const meta = data.meta || {};
-  const releaseTag = meta.release || meta.snapshot || 'schemes-register-2026.12';
-  const releaseHash = sha256({ releaseTag, count: rows.length });
+  const releaseTag = getReleaseTag(data);
+  const releaseHash = getReleaseHash(data);
 
   console.log(`   Discovered ${rows.length} schemes (release: ${releaseTag}).`);
 

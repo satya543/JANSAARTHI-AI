@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.core.deps import AIServiceDep, CurrentUser, DbDep
+from app.core.deps import AIServiceDep, CurrentUser, DbDep, SettingsDep
 from app.schemas.chat import ChatHistoryResponse, ChatQueryRequest, ChatQueryResponse
 from app.schemas.common import MessageResponse, RequestModel
 from app.services.chat_service import ChatService
@@ -22,8 +22,9 @@ async def chat_query(
     current_user: CurrentUser,
     db: DbDep,
     ai_service: AIServiceDep,
+    settings: SettingsDep,
 ) -> dict:
-    return await ChatService(db).query(current_user, payload, ai_service)
+    return await ChatService(db, settings).query(current_user, payload, ai_service)
 
 
 @router.get("/history", response_model=ChatHistoryResponse, summary="Get chat sessions or messages")

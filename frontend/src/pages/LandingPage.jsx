@@ -1,112 +1,75 @@
-import { useEffect, useRef, useState } from 'react';
+import { createElement, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight,
-  Bot,
-  CheckCircle2,
-  ChevronDown,
-  Compass,
-  FileCheck2,
-  FileLock2,
-  FileSpreadsheet,
-  Languages,
-  Lock,
-  Mic,
-  ScanText,
-  Scale,
-  ShieldCheck,
-  Sparkles,
+  ArrowDownRight, ArrowRight, BadgeCheck, BookOpenCheck, ChevronDown,
+  FileCheck2, FileLock2, GitCompareArrows, Languages, Search, ShieldCheck,
+  Sparkles, Waypoints,
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
-import civicDataVisual from '../assets/civic-data-visual.webp';
+import { useLanguage } from '../context/LanguageContext';
 
-const MARQUEE_FEATURES = [
-  { icon: ScanText, label: 'Tesseract OCR (EN / HI / TE)', badge: 'Document AI' },
-  { icon: Compass, label: '10,494+ Welfare Schemes', badge: 'Central & State' },
-  { icon: Scale, label: 'Deterministic Eligibility Engine', badge: 'Rule Verified' },
-  { icon: FileSpreadsheet, label: 'Smart Form Field Mapping', badge: 'Zero Guesswork' },
-  { icon: Mic, label: 'Multilingual Voice Assistant', badge: 'Speech + TTS' },
-  { icon: Lock, label: 'Private RLS Document Vault', badge: 'Encrypted Storage' },
-  { icon: ShieldCheck, label: 'Password-Protected Accounts', badge: 'Supabase Auth' },
-  { icon: Bot, label: 'Hybrid RAG with Citations', badge: 'Source Grounded' },
-];
-
-const HOW_IT_WORKS_STEPS = [
-  {
-    step: '01',
-    title: 'Create a Secure Citizen Account',
-    desc: 'Register and sign in securely with your email and password through Supabase Auth.',
-    accent: 'bg-[#245B9B]/15 text-[#245B9B]',
-  },
-  {
-    step: '02',
-    title: 'Upload & Extract Official Documents',
-    desc: 'Store Aadhaar, Income, or Caste certificates in private storage and run OCR field extraction.',
-    accent: 'bg-[#176B52]/15 text-[#176B52]',
-  },
-  {
-    step: '03',
-    title: 'Discover Eligible Schemes & Scholarships',
-    desc: 'Match against 10,494+ central and state schemes with transparent eligibility reasons.',
-    accent: 'bg-[#10243A]/10 text-[#10243A]',
-  },
-  {
-    step: '04',
-    title: 'Generate Pre-Filled Application Drafts',
-    desc: 'Review mapped fields, approve every value, and submit on the official .gov.in portal.',
-    accent: 'bg-[#A9DCC7]/50 text-[#10243A]',
-  },
-];
-
-const LANG_PREVIEWS = {
-  en: {
-    label: 'English',
-    sampleQ: 'Am I eligible for PM-KISAN support?',
-    sampleA:
-      'PM-KISAN provides ₹6,000 per year in three ₹2,000 installments to eligible landholding farmer families. Verify land records on pmkisan.gov.in.',
-  },
-  hi: {
-    label: 'हिन्दी',
-    sampleQ: 'क्या मैं पीएम-किसान योजना के लिए पात्र हूँ?',
-    sampleA:
-      'पीएम-किसान योजना के अंतर्गत पात्र किसान परिवारों को ₹6,000 प्रति वर्ष तीन किस्तों में प्रदान किए जाते हैं। आधिकारिक पोर्टल पर विवरण सत्यापित करें।',
-  },
-  te: {
-    label: 'తెలుగు',
-    sampleQ: 'పీఎం-కిసాన్ పథకానికి నేను అర్హుడినా?',
-    sampleA:
-      'పీఎం-కిసాన్ పథకం కింద అర్హులైన రైతు కుటుంబాలకు సంవత్సరానికి ₹6,000 మూడు విడతల్లో అందుతుంది. అధికారిక పోర్టల్‌లో వివరాలు నిర్ధారించుకోండి.',
-  },
+const HERO_COPY = {
+  en: { first: 'Find your next step.', second: 'Know what comes with it.', description: 'Government support can be hard to navigate. Search schemes, understand the paperwork, and prepare a draft in one thoughtful workspace.' },
+  hi: { first: 'अगला कदम खोजें।', second: 'उसकी तैयारी समझें।', description: 'सरकारी सहायता की जानकारी पाना कठिन हो सकता है। योजनाएँ खोजें, ज़रूरी कागज़ात समझें और आवेदन का मसौदा तैयार करें।' },
+  te: { first: 'తదుపరి అడుగు కనుగొనండి.', second: 'కావాల్సిన వివరాలు తెలుసుకోండి.', description: 'ప్రభుత్వ సహాయాన్ని అర్థం చేసుకోవడం కష్టంగా ఉండవచ్చు. పథకాలను వెతకండి, పత్రాలను తెలుసుకోండి, దరఖాస్తు ముసాయిదాను సిద్ధం చేయండి.' },
 };
 
 const FAQS = [
   {
-    q: 'Does JANSAARTHI-AI submit government applications automatically?',
-    a: 'No. JANSAARTHI-AI prepares verified checklists, maps your uploaded documents with field references, and exports structured drafts. You always review and submit on the official .gov.in portal.',
+    q: 'Does JANSAARTHI-AI submit an application for me?',
+    a: 'No. It helps you understand schemes, prepare a checklist, and review a form draft. You stay in control and submit through the official government portal.',
   },
   {
-    q: 'How is my personal document privacy protected?',
-    a: 'Documents are stored in private Supabase Storage isolated by Row Level Security (RLS). Uploaded text is treated strictly as untrusted data, never as AI instructions, and PII is redacted from logs.',
+    q: 'Can I use my documents to prepare a form?',
+    a: 'You can upload documents to your private vault. Extracted details are suggestions for you to verify. Sensitive values remain subject to your review before they are used in a draft.',
   },
   {
-    q: 'Which languages are supported for voice and AI answers?',
-    a: 'English, Hindi (हिन्दी), and Telugu (తెలుగు) are supported across the UI, OCR extraction, hybrid RAG retrieval, and voice assistant.',
+    q: 'Which languages can I use?',
+    a: 'The platform supports English, Hindi, and Telugu for its interface and AI assistance.',
   },
   {
-    q: 'How do I sign in to my citizen account?',
-    a: 'Use the email address and password connected to your Supabase account. Login and registration do not require an email OTP.',
+    q: 'Where do scheme details come from?',
+    a: 'Scheme records are drawn from the project catalogue and show source information where available. Confirm current rules, deadlines, and submissions on the official portal.',
   },
 ];
 
+const JOURNEY = [
+  { number: '01', icon: Search, title: 'Start with your goal', text: 'Search a scheme or tell the assistant what you are trying to do. Compare options side by side.' },
+  { number: '02', icon: FileLock2, title: 'Gather the right papers', text: 'Keep certificates in your private document vault and review the details the system can read.' },
+  { number: '03', icon: FileCheck2, title: 'Prepare with confidence', text: 'Check the eligibility notes and build a form draft you can review before visiting an official portal.' },
+];
+
+const TOOLS = [
+  { icon: Waypoints, label: 'Scheme discovery', text: 'Browse and compare Central and State programme records.' },
+  { icon: Languages, label: 'Three languages', text: 'Get help in English, Hindi, or Telugu.' },
+  { icon: BookOpenCheck, label: 'Plain-language guidance', text: 'Understand requirements and what a form field is asking.' },
+  { icon: ShieldCheck, label: 'Your review comes first', text: 'Check extracted details and every draft before using it.' },
+];
+
+function CivicOrbit() {
+  return (
+    <svg className="civic-orbit absolute inset-0 h-full w-full" viewBox="0 0 640 480" fill="none" aria-hidden="true">
+      <path d="M51 330 169 246 270 294 363 160 566 96M116 430l136-88 106 36 108-88 124 22M221 68l48 100 94-8 78 90 111 10" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 9" />
+      {[['51','330'],['169','246'],['270','294'],['363','160'],['566','96'],['116','430'],['252','342'],['358','378'],['466','290'],['590','312'],['221','68'],['269','168'],['363','160'],['441','250'],['552','260']].map(([cx, cy], index) => (
+        <g key={`${cx}-${cy}-${index}`}>
+          <circle cx={cx} cy={cy} r={index % 4 === 0 ? 8 : 4} fill={index % 4 === 0 ? '#D17842' : '#5277B3'} />
+          <circle cx={cx} cy={cy} r={index % 4 === 0 ? 14 : 9} stroke="currentColor" strokeOpacity=".32" />
+        </g>
+      ))}
+      <path d="M490 350h88m-44-44v88" stroke="currentColor" strokeOpacity=".28" />
+      <circle cx="534" cy="350" r="28" stroke="currentColor" strokeOpacity=".32" />
+    </svg>
+  );
+}
+
 export default function LandingPage() {
-  const { t } = useLanguage();
   const { isAuthenticated } = useAuth();
+  const { language } = useLanguage();
+  const heroCopy = HERO_COPY[language] || HERO_COPY.en;
   const [openFaq, setOpenFaq] = useState(0);
-  const [previewLang, setPreviewLang] = useState('en');
-  const heroRef = useRef(null);
+
   useEffect(() => {
     const nodes = document.querySelectorAll('[data-reveal]');
     if (!('IntersectionObserver' in window)) {
@@ -120,425 +83,130 @@ export default function LandingPage() {
           observer.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.14, rootMargin: '0px 0px -40px 0px' });
+    }, { threshold: 0.12 });
     nodes.forEach((node) => observer.observe(node));
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    const hero = heroRef.current;
-    if (!hero || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
-    let frame = 0;
-    const update = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const bounds = hero.getBoundingClientRect();
-        const progress = Math.max(0, Math.min(1, -bounds.top / Math.max(bounds.height, 1)));
-        hero.style.setProperty('--hero-parallax', `${progress * -28}px`);
-      });
-    };
-    window.addEventListener('scroll', update, { passive: true });
-    update();
-    return () => {
-      window.removeEventListener('scroll', update);
-      cancelAnimationFrame(frame);
-    };
-  }, []);
-
   return (
-    <div className="cinema-home min-h-screen flex flex-col bg-[#0A363B] text-[#EAF5F0]">
+    <div className="min-h-screen bg-[#F4F0E8] text-[#17243A]">
       <Navbar />
-
-      <main className="flex-1 overflow-x-hidden">
-        {/* 1. Hero Section: Deep Navy + Royal Blue + Mint Civic AI Visual */}
-        <section
-          ref={heroRef}
-          className="cinema-hero relative border-b border-white/10 text-[#F5F9FC]"
-        >
-          <div className="hero-image-wrap pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-            <img src={civicDataVisual} alt="" className="hero-image h-full w-full object-cover" />
-          </div>
-          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(100deg,rgba(10,25,31,.96)_0%,rgba(13,35,40,.89)_48%,rgba(15,46,45,.68)_100%)]" />
-          <div className="pointer-events-none absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_20%_20%,#A9DCC7_0%,transparent_42%),radial-gradient(circle_at_85%_30%,#245B9B_0%,transparent_45%)]" />
-
-          <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-22">
-            <div className="grid items-center gap-12 lg:grid-cols-12">
-              <div
-                className="hero-copy lg:col-span-6 space-y-6"
-              >
-                <div className="inline-flex items-center gap-2 rounded-full border border-[#A9DCC7]/40 bg-[#176B52]/30 px-4 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A9DCC7]">
-                  <span className="h-2 w-2 rounded-full bg-[#A9DCC7] animate-pulse" />
-                  <span>JANSAARTHI-AI • EN / HI / TE Civic Intelligence</span>
-                </div>
-
-                <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] leading-[1.06] text-white">
-                  <span>{t.hero.line1}</span> <br />
-                  <span className="italic text-[#A9DCC7]">{t.hero.line2}</span>
-                </h1>
-
-                <p className="max-w-xl text-base leading-relaxed text-[#D7E6F5]">
-                  {t.hero.subtitle}
-                </p>
-
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  {isAuthenticated ? (
-                    <Link
-                      to="/dashboard"
-                      className="inline-flex items-center gap-2 rounded-full bg-[#A9DCC7] px-7 py-3.5 text-sm font-bold text-[#10243A] hover:bg-white transition-colors shadow-lg"
-                    >
-                      <span>Open Citizen Workspace</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  ) : (
-                    <>
-                      <Link
-                        to="/register"
-                        className="inline-flex items-center gap-2 rounded-full bg-[#A9DCC7] px-7 py-3.5 text-sm font-bold text-[#10243A] hover:bg-white transition-colors shadow-lg"
-                      >
-                        <span>Create a Citizen Account</span>
-                        <ArrowRight className="h-4 w-4" />
-                      </Link>
-                      <Link
-                        to="/login"
-                        className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-7 py-3.5 text-sm font-semibold text-white hover:bg-white/20 transition-colors"
-                      >
-                        <span>Citizen Sign In</span>
-                      </Link>
-                    </>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-3 gap-4 border-t border-white/15 pt-6 max-w-lg">
-                  <div>
-                    <p className="font-display text-2xl font-bold text-white">10,494+</p>
-                    <p className="text-xs text-[#A9DCC7]">Indexed Schemes</p>
-                  </div>
-                  <div>
-                    <p className="font-display text-2xl font-bold text-white">3</p>
-                    <p className="text-xs text-[#A9DCC7]">Languages (EN/HI/TE)</p>
-                  </div>
-                  <div>
-                    <p className="font-display text-2xl font-bold text-white">Secure</p>
-                    <p className="text-xs text-[#A9DCC7]">Password Sign In</p>
-                  </div>
-                </div>
+      <main className="overflow-hidden">
+        <section className="relative border-b border-[#DFD7C9] bg-[#F4F0E8]">
+          <div className="mx-auto grid max-w-7xl items-center gap-9 px-5 pb-16 pt-12 sm:px-8 sm:pt-16 lg:min-h-[650px] lg:grid-cols-[1.04fr_.96fr] lg:gap-12 lg:px-10 lg:py-20">
+            <div className="relative z-10 max-w-2xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#D8CEBD] bg-white/75 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[.15em] text-[#526684]">
+                <span className="h-2 w-2 rounded-full bg-[#D17842]" /> Civic help, made clearer
               </div>
-
-              {/* Distinctive AI Pipeline Visual with Subtle Parallax */}
-              <div
-                className="hero-visual lg:col-span-6"
-              >
-                <div className="rounded-3xl border border-[#A9DCC7]/25 bg-[#0B1929]/85 p-6 shadow-2xl backdrop-blur-md">
-                  <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#245B9B] text-white">
-                        <Sparkles className="h-4 w-4 text-[#A9DCC7]" />
-                      </span>
-                      <div>
-                        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#A9DCC7]">
-                          Live Citizen AI Pipeline
-                        </p>
-                        <p className="text-[11px] text-[#D7E6F5]/80">
-                          Private Storage → Tesseract OCR → Eligibility Match
-                        </p>
-                      </div>
-                    </div>
-                    <span className="rounded-full bg-[#176B52] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
-                      RLS Verified
-                    </span>
-                  </div>
-
-                  <div className="mt-5 space-y-3">
-                    <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <FileLock2 className="h-5 w-5 text-[#A9DCC7]" />
-                        <div>
-                          <p className="text-xs font-semibold text-white">Income_Certificate_2026.pdf</p>
-                          <p className="text-[11px] text-[#D7E6F5]/70">Private Bucket • AES-256</p>
-                        </div>
-                      </div>
-                      <span className="rounded-full bg-[#245B9B]/40 px-2.5 py-0.5 text-[10px] font-semibold text-[#A9DCC7]">
-                        Secured
-                      </span>
-                    </div>
-
-                    <div className="rounded-2xl border border-[#A9DCC7]/25 bg-[#176B52]/20 p-4">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#A9DCC7]">
-                        Extracted Structured Fields
-                      </p>
-                      <div className="mt-2.5 grid grid-cols-2 gap-2.5 text-xs">
-                        <div className="rounded-xl bg-[#0B1929]/70 px-3 py-2">
-                          <span className="block text-[10px] text-[#D7E6F5]/70">Annual Income</span>
-                          <span className="font-semibold text-white">₹1,20,000</span>
-                        </div>
-                        <div className="rounded-xl bg-[#0B1929]/70 px-3 py-2">
-                          <span className="block text-[10px] text-[#D7E6F5]/70">State / District</span>
-                          <span className="font-semibold text-white">Andhra Pradesh</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <CheckCircle2 className="h-5 w-5 text-[#A9DCC7]" />
-                        <div>
-                          <p className="text-xs font-semibold text-white">3 Eligible Welfare Schemes Matched</p>
-                          <p className="text-[11px] text-[#D7E6F5]/70">Pre-filled Form Draft Ready for Review</p>
-                        </div>
-                      </div>
-                      <span className="text-xs font-bold text-[#A9DCC7]">98% Match</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 2. Infinite Horizontal Feature Marquee */}
-        <section className="border-b border-[#10243A]/10 bg-white py-5 marquee-container overflow-hidden">
-          <div className="animate-marquee flex items-center gap-4">
-            {[...MARQUEE_FEATURES, ...MARQUEE_FEATURES].map((feat, idx) => {
-              const Icon = feat.icon;
-              return (
-                <div
-                  key={`${feat.label}-${idx}`}
-                  className="inline-flex shrink-0 items-center gap-3 rounded-full border border-[#10243A]/12 bg-[#F5F9FC] px-4 py-2 shadow-xs"
-                >
-                  <Icon className="h-4 w-4 text-[#245B9B]" />
-                  <span className="text-xs font-semibold text-[#10243A]">{feat.label}</span>
-                  <span className="rounded-full bg-[#176B52]/12 px-2 py-0.5 text-[10px] font-bold text-[#176B52]">
-                    {feat.badge}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* 3. How It Works (Scroll Reveal) */}
-        <section className="py-16 sm:py-20 bg-[#F5F9FC]">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div
-              data-reveal
-              className="reveal max-w-2xl"
-            >
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#245B9B]">
-                Citizen Workflow
+              <h1 className="mt-6 max-w-[12ch] font-display text-[2.8rem] font-semibold leading-[1.02] tracking-[-.045em] text-[#17243A] sm:text-6xl lg:text-[4.25rem]">
+                {heroCopy.first} <span className="text-[#315995]">{heroCopy.second}</span>
+              </h1>
+              <p className="mt-5 max-w-xl text-base leading-7 text-[#586579] sm:text-lg">
+                {heroCopy.description}
               </p>
-              <h2 className="font-display mt-2 text-3xl sm:text-4xl text-[#10243A]">
-                How JANSAARTHI-AI Works
-              </h2>
-              <p className="mt-2 text-sm text-[#4B5E73]">
-                Four structured steps from verified sign-in to official portal readiness.
-              </p>
-            </div>
-
-            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {HOW_IT_WORKS_STEPS.map((item, idx) => (
-                <div
-                  data-reveal
-                  key={item.step}
-                  style={{ transitionDelay: `${idx * 75}ms` }}
-                  className="reveal rounded-3xl border border-[#10243A]/10 bg-white p-6 shadow-xs hover:border-[#245B9B]/40 transition-colors"
-                >
-                  <span className={`inline-flex rounded-full px-3 py-1 font-mono text-xs font-bold ${item.accent}`}>
-                    STEP {item.step}
-                  </span>
-                  <h3 className="mt-4 text-base font-bold text-[#10243A]">{item.title}</h3>
-                  <p className="mt-2 text-xs leading-relaxed text-[#4B5E73]">{item.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 4. Document Intelligence & Scheme Discovery Split Showcase */}
-        <section className="border-y border-[#10243A]/10 bg-white py-16 sm:py-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid gap-10 lg:grid-cols-12 items-start">
-            <div
-              data-reveal
-              className="reveal lg:col-span-6 space-y-6"
-            >
-              <div className="rounded-3xl border border-[#10243A]/12 bg-[#F5F9FC] p-6 sm:p-8">
-                <div className="inline-flex items-center gap-2 rounded-full bg-[#176B52]/12 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#176B52]">
-                  <ScanText className="h-3.5 w-3.5" /> Document Intelligence
-                </div>
-                <h3 className="font-display mt-3 text-2xl text-[#10243A]">
-                  Private Vault + Multilingual OCR
-                </h3>
-                <p className="mt-2 text-sm text-[#4B5E73]">
-                  Upload PDF, JPG, or PNG certificates up to 10 MB. Files are stored in a private Supabase bucket
-                  and processed by Tesseract OCR across English, Hindi, and Telugu.
-                </p>
-                <div className="mt-5 grid grid-cols-2 gap-3 text-xs">
-                  <div className="rounded-2xl bg-white p-3.5 border border-[#10243A]/10">
-                    <FileCheck2 className="h-4 w-4 text-[#176B52] mb-1.5" />
-                    <p className="font-bold text-[#10243A]">Original File Preserved</p>
-                    <p className="text-[#4B5E73]">Retry OCR anytime from Document History.</p>
-                  </div>
-                  <div className="rounded-2xl bg-white p-3.5 border border-[#10243A]/10">
-                    <Lock className="h-4 w-4 text-[#245B9B] mb-1.5" />
-                    <p className="font-bold text-[#10243A]">Signed Downloads</p>
-                    <p className="text-[#4B5E73]">Short-lived URLs scoped to owner ID.</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-3xl border border-[#10243A]/12 bg-[#10243A] p-6 sm:p-8 text-white">
-                <div className="inline-flex items-center gap-2 rounded-full bg-[#245B9B]/40 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#A9DCC7]">
-                  <FileSpreadsheet className="h-3.5 w-3.5" /> Form Assistant &amp; Eligibility
-                </div>
-                <h3 className="font-display mt-3 text-2xl text-white">
-                  Smart Form Mapping &amp; Deterministic Eligibility
-                </h3>
-                <p className="mt-2 text-sm text-[#D7E6F5]">
-                  Check eligibility across state, income, category, and occupation rules, then map extracted
-                  certificate fields into a downloadable application draft.
-                </p>
-              </div>
-            </div>
-
-            {/* Interactive Multilingual Scheme Discovery Preview */}
-            <div
-              data-reveal
-              className="reveal lg:col-span-6 rounded-3xl border border-[#10243A]/12 bg-[#F5F9FC] p-6 sm:p-8"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#245B9B]">
-                    Scheme Discovery &amp; Multilingual RAG
-                  </p>
-                  <h3 className="font-display mt-1 text-2xl text-[#10243A]">
-                    Ask in English, हिन्दी, or తెలుగు
-                  </h3>
-                </div>
-                <div className="flex gap-1.5 rounded-full border border-[#10243A]/15 bg-white p-1">
-                  {Object.entries(LANG_PREVIEWS).map(([code, item]) => (
-                    <button
-                      key={code}
-                      type="button"
-                      onClick={() => setPreviewLang(code)}
-                      className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                        previewLang === code
-                          ? 'bg-[#10243A] text-white'
-                          : 'text-[#4B5E73] hover:text-[#10243A]'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-6 space-y-4">
-                <div className="rounded-2xl border border-[#245B9B]/20 bg-white p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#245B9B]">
-                    Citizen Question ({LANG_PREVIEWS[previewLang].label})
-                  </p>
-                  <p className="mt-1 text-sm font-semibold text-[#10243A]">
-                    {LANG_PREVIEWS[previewLang].sampleQ}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-[#176B52]/25 bg-[#E6F4EF] p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#176B52]">
-                    Verified Grounded Answer
-                  </p>
-                  <p className="mt-1 text-sm leading-relaxed text-[#10243A]">
-                    {LANG_PREVIEWS[previewLang].sampleA}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#10243A]/10 pt-5">
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4B5E73]">
-                  <Languages className="h-4 w-4 text-[#245B9B]" />
-                  Powered by Hybrid Vector + Keyword Search
-                </span>
-                <Link
-                  to="/schemes"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#245B9B] hover:underline"
-                >
-                  Explore 10,494+ Schemes <ArrowRight className="h-3.5 w-3.5" />
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link to={isAuthenticated ? '/dashboard' : '/register'} className="inline-flex items-center gap-2 rounded-full bg-[#203A66] px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#203A66]/15 transition hover:-translate-y-0.5 hover:bg-[#315995]">
+                  {isAuthenticated ? 'Open your workspace' : 'Create your workspace'} <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link to="/schemes" className="inline-flex items-center gap-2 rounded-full border border-[#CFC6B8] bg-white/60 px-6 py-3.5 text-sm font-semibold text-[#263956] transition hover:border-[#203A66] hover:bg-white">
+                  Explore schemes <ArrowDownRight className="h-4 w-4" />
                 </Link>
               </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 5. Security, Privacy & FAQ Section */}
-        <section className="py-16 sm:py-20 bg-[#F5F9FC]">
-          <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-            <div className="text-center mb-10">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#176B52]/25 bg-[#E6F4EF] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#176B52]">
-                <ShieldCheck className="h-3.5 w-3.5" /> Security &amp; Privacy First
+              <div className="mt-9 flex flex-wrap gap-x-6 gap-y-2 border-t border-[#D9D1C3] pt-5 text-xs font-medium text-[#6B7481]">
+                <span className="inline-flex items-center gap-1.5"><BadgeCheck className="h-4 w-4 text-[#315995]" /> Review every detail</span>
+                <span className="inline-flex items-center gap-1.5"><Languages className="h-4 w-4 text-[#315995]" /> English · हिन्दी · తెలుగు</span>
               </div>
-              <h2 className="font-display mt-3 text-3xl text-[#10243A]">
-                Frequently Asked Questions
-              </h2>
             </div>
 
-            <div className="space-y-3">
-              {FAQS.map((item, idx) => {
-                const open = openFaq === idx;
-                return (
-                  <div
-                    key={item.q}
-                    className="rounded-2xl border border-[#10243A]/12 bg-white overflow-hidden"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setOpenFaq(open ? -1 : idx)}
-                      className="flex w-full items-center justify-between px-5 py-4 text-left text-sm font-semibold text-[#10243A]"
-                      aria-expanded={open}
-                    >
-                      <span>{item.q}</span>
-                      <ChevronDown
-                        className={`h-4 w-4 text-[#245B9B] transition-transform ${
-                          open ? 'rotate-180' : ''
-                        }`}
-                      />
-                    </button>
-                    {open && (
-                      <div className="border-t border-[#10243A]/10 px-5 py-4 text-xs leading-relaxed text-[#4B5E73]">
-                        {item.a}
-                      </div>
-                    )}
+            <div className="relative min-h-[390px] overflow-hidden rounded-[2rem] bg-[#203A66] p-5 text-white shadow-2xl shadow-[#203A66]/15 sm:min-h-[450px] sm:p-8 lg:min-h-[500px]">
+              <CivicOrbit />
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_60%_42%,rgba(82,119,179,.28),transparent_54%)]" />
+              <div className="relative z-10 flex h-full min-h-[350px] flex-col justify-between sm:min-h-[390px]">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#CAD7EF]">A calmer route through the details</p>
+                    <p className="mt-2 font-display text-2xl sm:text-3xl">One question at a time.</p>
                   </div>
-                );
-              })}
+                  <span className="rounded-2xl border border-white/15 bg-white/10 p-3"><Sparkles className="h-5 w-5 text-[#F0BB7B]" /></span>
+                </div>
+                <div className="ml-auto w-full max-w-sm space-y-3">
+                  <div className="rounded-2xl rounded-br-md border border-white/10 bg-[#172943]/90 p-4 shadow-xl backdrop-blur">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#F0BB7B]">Your question</p>
+                    <p className="mt-2 text-sm leading-6 text-white">What documents should I prepare before applying?</p>
+                  </div>
+                  <div className="rounded-2xl rounded-bl-md border border-[#B9CBE9]/20 bg-[#E6ECF5] p-4 text-[#17243A] shadow-xl">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#315995]">A useful starting point</p>
+                    <p className="mt-2 text-sm leading-6">Open a scheme to see its recorded documents and source. Requirements can differ by programme and state.</p>
+                    <div className="mt-3 flex items-center gap-2 border-t border-[#CBD5E3] pt-3 text-[11px] font-semibold text-[#526684]"><FileCheck2 className="h-4 w-4" /> Confirm details on the official portal</div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-[#C8D3E6]">
+                  <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5">Discover</span><ArrowRight className="h-3 w-3" />
+                  <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5">Understand</span><ArrowRight className="h-3 w-3" />
+                  <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5">Prepare</span>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* 6. Final CTA */}
-        <section className="bg-gradient-to-r from-[#10243A] via-[#245B9B] to-[#176B52] py-14 text-white">
-          <div className="mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8 space-y-5">
-            <h2 className="font-display text-3xl sm:text-4xl text-white">
-              Ready to Unlock Your Eligible Government Benefits?
-            </h2>
-            <p className="mx-auto max-w-2xl text-sm text-[#D7E6F5]">
-              Create your private citizen account and start exploring schemes in English, Hindi, or Telugu.
-            </p>
-            <div className="flex flex-wrap justify-center gap-3 pt-2">
-              <Link
-                to={isAuthenticated ? '/dashboard' : '/register'}
-                className="inline-flex items-center gap-2 rounded-full bg-[#A9DCC7] px-7 py-3 text-sm font-bold text-[#10243A] hover:bg-white transition-colors"
-              >
-                <span>{isAuthenticated ? 'Go to Dashboard' : 'Create Citizen Account'}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                to="/how-it-works"
-                className="inline-flex items-center gap-2 rounded-full border border-white/30 px-7 py-3 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
-              >
-                <span>Learn How It Works</span>
-              </Link>
+        <section className="border-b border-[#DFD7C9] bg-white py-5">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
+            <p className="max-w-xs text-xs leading-5 text-[#667184]">A practical toolkit for the moments between finding a programme and filling in its application.</p>
+            <div className="flex flex-wrap gap-2 text-[11px] font-semibold text-[#33435D]">
+              {['Scheme search', 'Eligibility guidance', 'Private document vault', 'Form preparation'].map((label) => <span key={label} className="rounded-full border border-[#E1DDD5] bg-[#F8F6F1] px-3.5 py-2">{label}</span>)}
             </div>
+          </div>
+        </section>
+
+        <section className="bg-[#F4F0E8] py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+            <div data-reveal className="reveal flex flex-col justify-between gap-4 md:flex-row md:items-end">
+              <div><p className="text-[11px] font-bold uppercase tracking-[.18em] text-[#D17842]">From question to next step</p><h2 className="mt-3 max-w-xl font-display text-3xl leading-tight text-[#17243A] sm:text-4xl">A clear path through a complicated process.</h2></div>
+              <p className="max-w-sm text-sm leading-6 text-[#687385]">Keep the moving parts together, and take each decision at your own pace.</p>
+            </div>
+            <div className="mt-9 grid gap-4 lg:grid-cols-3">
+              {JOURNEY.map(({ number, icon: Icon, title, text }, index) => <article data-reveal key={number} style={{ transitionDelay: `${index * 90}ms` }} className="reveal group rounded-[1.6rem] border border-[#DED7CA] bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-[#B8C7DE] hover:shadow-xl hover:shadow-[#203A66]/[.06] sm:p-7">
+                <div className="flex items-center justify-between"><span className="font-mono text-xs font-bold tracking-widest text-[#D17842]">{number}</span><span className="rounded-xl bg-[#E8EDF5] p-2.5 text-[#315995] transition group-hover:bg-[#203A66] group-hover:text-white">{createElement(Icon, { className: 'h-5 w-5' })}</span></div>
+                <h3 className="mt-8 font-display text-xl text-[#17243A]">{title}</h3><p className="mt-2 text-sm leading-6 text-[#687385]">{text}</p>
+              </article>)}
+            </div>
+          </div>
+        </section>
+
+        <section className="bg-white py-16 sm:py-20">
+          <div className="mx-auto grid max-w-7xl gap-9 px-5 sm:px-8 lg:grid-cols-[.85fr_1.15fr] lg:items-start lg:px-10">
+            <div data-reveal className="reveal lg:sticky lg:top-28">
+              <p className="text-[11px] font-bold uppercase tracking-[.18em] text-[#315995]">Made for real-life paperwork</p>
+              <h2 className="mt-3 font-display text-3xl leading-tight text-[#17243A] sm:text-4xl">Useful tools, with your judgement in the loop.</h2>
+              <p className="mt-4 max-w-md text-sm leading-6 text-[#687385]">Public programmes use different rules and forms. JANSAARTHI-AI helps organize the information while keeping official sources and your own review in view.</p>
+              <Link to="/how-it-works" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#315995] hover:text-[#D17842]">See how it works <ArrowRight className="h-4 w-4" /></Link>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {TOOLS.map(({ icon: Icon, label, text }, index) => <article data-reveal key={label} style={{ transitionDelay: `${index * 60}ms` }} className="reveal rounded-[1.4rem] border border-[#E1DDD5] bg-[#F8F6F1] p-5 transition hover:border-[#C4D1E4] hover:bg-white">
+                <span className="inline-flex rounded-xl bg-white p-2.5 text-[#315995] shadow-sm">{createElement(Icon, { className: 'h-5 w-5' })}</span><h3 className="mt-5 text-sm font-bold text-[#17243A]">{label}</h3><p className="mt-2 text-xs leading-5 text-[#6B7481]">{text}</p>
+              </article>)}
+            </div>
+          </div>
+        </section>
+
+        <section className="bg-[#E9EDF4] py-16 sm:py-20">
+          <div className="mx-auto max-w-4xl px-5 sm:px-8">
+            <div className="mb-8 text-center"><p className="text-[11px] font-bold uppercase tracking-[.18em] text-[#315995]">Straight answers</p><h2 className="mt-3 font-display text-3xl text-[#17243A]">A few things you might be wondering.</h2></div>
+            <div className="space-y-3">{FAQS.map((item, index) => { const open = openFaq === index; return <div key={item.q} className="overflow-hidden rounded-2xl border border-[#D5DCE7] bg-white">
+              <button type="button" onClick={() => setOpenFaq(open ? -1 : index)} aria-expanded={open} className="flex w-full items-center justify-between gap-5 px-5 py-4 text-left text-sm font-semibold text-[#17243A] hover:bg-[#FBFAF7]"><span>{item.q}</span><ChevronDown className={`h-4 w-4 shrink-0 text-[#315995] transition-transform ${open ? 'rotate-180' : ''}`} /></button>
+              {open && <p className="border-t border-[#E4E7EC] px-5 py-4 text-sm leading-6 text-[#657184]">{item.a}</p>}
+            </div>; })}</div>
+          </div>
+        </section>
+
+        <section className="bg-[#203A66] px-5 py-14 text-white sm:px-8 sm:py-16">
+          <div className="mx-auto flex max-w-7xl flex-col justify-between gap-7 sm:flex-row sm:items-center lg:px-2">
+            <div><p className="text-[11px] font-bold uppercase tracking-[.18em] text-[#F0BB7B]">Your next step starts here</p><h2 className="mt-3 max-w-2xl font-display text-3xl leading-tight sm:text-4xl">Make the process feel a little more manageable.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-[#D6DEEC]">Explore a scheme, prepare a document checklist, and keep your application notes in one place.</p></div>
+            <Link to={isAuthenticated ? '/dashboard' : '/register'} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#F0BB7B] px-6 py-3.5 text-sm font-bold text-[#17243A] transition hover:-translate-y-0.5 hover:bg-white">{isAuthenticated ? 'Go to your workspace' : 'Get started'} <ArrowRight className="h-4 w-4" /></Link>
           </div>
         </section>
       </main>
-
       <Footer />
     </div>
   );

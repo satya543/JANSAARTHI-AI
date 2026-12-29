@@ -3,13 +3,13 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Government scheme ingestion pipeline: urbanmorph Schemes Register to Supabase with Gemini embeddings",
+  "description": "Government scheme ingestion pipeline: Urbanmorph Schemes Register to Supabase with Jina v3 embeddings",
   "scripts": {
     "db:check": "node scripts/db-check.mjs",
-    "ingest": "node scripts/ingest-schemes.mjs",
-    "embed": "node scripts/embed-schemes.mjs",
-    "verify": "node scripts/verify-ingestion.mjs",
-    "sync:check": "node scripts/check-for-release.mjs"
+    "ingest": "node scripts/ingest-urbanmorph.mjs --embed-limit=20000",
+    "embed": "node scripts/jina-embed.mjs",
+    "sync:daily": "node scripts/daily-sync.mjs",
+    "test": "node --test"
   },
   "dependencies": {
     "dotenv": "^16.4.5",

@@ -29,8 +29,8 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
 
   it('renders V3 Landing Page with minimal 4-link nav and switches languages (EN -> HI -> TE)', () => {
     renderWithProviders(['/']);
-    expect(screen.getByText(/Government Services\./i)).toBeInTheDocument();
-    expect(screen.getByText(/Made Simple for Everyone\./i)).toBeInTheDocument();
+    const heroHeading = screen.getByRole('heading', { level: 1 });
+    expect(heroHeading).toHaveTextContent(/Find your next step\..*Know what comes with it\./i);
 
     // Minimal 4-link public navbar (no public AI Assistant / Explore Schemes shortcuts)
     const nav = screen.getByLabelText('Primary navigation');
@@ -41,10 +41,10 @@ describe('JANSAARTHI-AI Editorial Redesign Suite', () => {
 
     const langSelect = screen.getByLabelText('Select Language');
     fireEvent.change(langSelect, { target: { value: 'hi' } });
-    expect(screen.getByText(/सरकारी सेवाएं।/i)).toBeInTheDocument();
+    expect(heroHeading).toHaveTextContent(/अगला कदम खोजें।.*उसकी तैयारी समझें।/);
 
     fireEvent.change(langSelect, { target: { value: 'te' } });
-    expect(screen.getByText(/ప్రభుత్వ సేవలు\./i)).toBeInTheDocument();
+    expect(heroHeading).toHaveTextContent(/తదుపరి అడుగు కనుగొనండి\..*కావాల్సిన వివరాలు తెలుసుకోండి\./);
   });
 
   it('renders the password recovery code page and Admin login page', () => {

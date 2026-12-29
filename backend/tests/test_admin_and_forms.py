@@ -223,6 +223,25 @@ def test_gemini_aadhaar_fields_are_normalized_for_vault_mapping():
     assert fields["gender"] == "Female"
 
 
+def test_gemini_land_and_school_fields_are_normalized_for_vault_mapping():
+    from app.services.gemini_document_service import _canonical_document_fields
+
+    land = _canonical_document_fields(
+        "land_record",
+        {"Survey Number": "SYN-14", "Land Area": "1.25 acres", "District": "Guntur"},
+    )
+    school = _canonical_document_fields(
+        "marksheet",
+        {"Student Name": "Synthetic Student", "Hall Ticket Number": "SYN-2026", "Percentage": 82.5},
+    )
+    assert land["survey_number"] == "SYN-14"
+    assert land["land_area"] == "1.25 acres"
+    assert land["district"] == "Guntur"
+    assert school["full_name"] == "Synthetic Student"
+    assert school["roll_number"] == "SYN-2026"
+    assert school["percentage"] == 82.5
+
+
 def test_gemini_response_parser_reads_candidate_parts_and_json_fences():
     from app.services.gemini_document_service import GeminiDocumentService
 

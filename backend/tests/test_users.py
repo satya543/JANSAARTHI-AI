@@ -23,7 +23,7 @@ async def test_get_and_update_profile(client):
             "gender": "female",
             "state": "Telangana",
             "category": "obc",
-            "annual_income": 150000.5,
+            "annual_income": 150000,
             "occupation": "farmer",
             "is_student": False,
             "is_farmer": True,
@@ -36,7 +36,7 @@ async def test_get_and_update_profile(client):
     assert body["date_of_birth"] == "1995-05-15"
     assert body["gender"] == "female"
     assert body["category"] == "obc"
-    assert body["annual_income"] == 150000.5
+    assert body["annual_income"] == 150000
     assert body["is_farmer"] is True
     assert body["disability_percentage"] == 10
 
@@ -83,6 +83,11 @@ async def test_profile_validation_errors(client):
         "/api/v1/users/me", headers=headers, json={"annual_income": -1}
     )
     assert negative_income.status_code == 422
+
+    fractional_income = await client.patch(
+        "/api/v1/users/me", headers=headers, json={"annual_income": 150000.5}
+    )
+    assert fractional_income.status_code == 422
 
     bad_disability = await client.patch(
         "/api/v1/users/me", headers=headers, json={"disability_percentage": 150}

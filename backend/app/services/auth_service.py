@@ -11,6 +11,7 @@ from typing import Any
 
 from app.core.config import Settings
 from app.core.exceptions import ForbiddenError
+from app.core.monitoring import USER_REGISTRATIONS_TOTAL, mark_active_user
 from app.integrations.supabase.auth import SupabaseAuthAdapter
 from app.models.enums import UserRole
 from app.repositories.users import UserRepository
@@ -31,6 +32,7 @@ class AuthService:
         self.auth = auth_adapter or SupabaseAuthAdapter(settings)
 
     def _token_response(self, access_token: str, expires_in: int, user: dict[str, Any]) -> dict[str, Any]:
+        mark_active_user(str(user.get("id") or "unknown"))
         return {
             "access_token": access_token,
             "token_type": "bearer",
@@ -83,6 +85,7 @@ class AuthService:
             profile = updated or profile
         profile.setdefault("role", UserRole.citizen.value)
         profile.setdefault("is_active", True)
+        USER_REGISTRATIONS_TOTAL.inc()
         return self._token_response(result.access_token, result.expires_in, profile)
 
     async def login(self, payload: LoginRequest) -> dict[str, Any]:
@@ -149,6 +152,7 @@ class AuthService:
             profile = updated or profile
         profile.setdefault("role", UserRole.citizen.value)
         profile.setdefault("is_active", True)
+        USER_REGISTRATIONS_TOTAL.inc()
         return self._token_response(result.access_token, result.expires_in, profile)
 
     async def logout(self, access_token: str) -> dict[str, Any]:

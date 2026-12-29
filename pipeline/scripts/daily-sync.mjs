@@ -1,6 +1,8 @@
-import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { connect } from './db.mjs';
 import { requireVars } from './env.mjs';
+import { getReleaseHash, getReleaseTag } from './release-hash.mjs';
 
 requireVars(['DATABASE_URL']);
 
@@ -12,15 +14,14 @@ async function checkDailyRelease() {
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} checking Urbanmorph release`);
   const data = await res.json();
-  const meta = data.meta || {};
-  const releaseTag = meta.release || meta.snapshot || 'schemes-register-2026.12';
+  const releaseTag = getReleaseTag(data);
   const count = (data.rows || []).length;
-  const releaseHash = crypto
-    .createHash('sha256')
-    .update(JSON.stringify({ releaseTag, count }))
-    .digest('hex');
+  // Hash the record content, not just the row count, so edits to an existing
+  // scheme are detected even when the source release metadata is unchanged.
+  const releaseHash = getReleaseHash(data);
 
   const client = await connect();
+  let needsIngest = false;
   try {
     const prev = await client.query(`
       SELECT release_tag, release_hash FROM public.scheme_sync_history
@@ -39,14 +40,23 @@ async function checkDailyRelease() {
       return;
     }
 
-    console.log(`Daily check: NEW RELEASE DETECTED (${releaseTag}, count=${count}). Run ingest-urbanmorph.mjs to sync.`);
+    console.log(`Daily check: NEW OR UPDATED RECORDS DETECTED (${releaseTag}, count=${count}).`);
     await client.query(
       `INSERT INTO public.scheme_sync_history (source_name, release_tag, release_hash, status, records_discovered, completed_at)
        VALUES ('urbanmorph/schemes', $1, $2, 'checked', $3, NOW())`,
       [releaseTag, releaseHash, count]
     );
+    needsIngest = true;
   } finally {
     await client.end();
+  }
+
+  if (needsIngest) {
+    console.log('Starting scheme upsert and Jina v3 embedding refresh...');
+    execFileSync(process.execPath, [
+      fileURLToPath(new URL('./ingest-urbanmorph.mjs', import.meta.url)),
+      '--embed-limit=20000',
+    ], { stdio: 'inherit', env: process.env });
   }
 }
 

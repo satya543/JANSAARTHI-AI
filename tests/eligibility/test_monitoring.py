@@ -46,5 +46,5 @@ def test_prometheus_and_grafana_configs_are_valid():
 
     assert dash_path.exists()
     dash_cfg = json.loads(dash_path.read_text(encoding="utf-8"))
-    assert dash_cfg["title"] == "JANSAARTHI-AI Service Overview"
+    assert dash_cfg["title"] == "JANSAARTHI-AI Local Operations"
     assert len(dash_cfg["panels"]) >= 6

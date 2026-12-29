@@ -18,8 +18,8 @@ from app.core.exceptions import (
     UnsupportedMediaTypeError,
 )
 from app.repositories.base import BaseRepository
-from app.services.gemini_document_service import DOCX_MIME, GeminiDocumentService
 from app.schemas.common import RequestModel
+from app.services.gemini_document_service import DOCX_MIME, GeminiDocumentService
 from app.utils.time import utcnow
 from fastapi import APIRouter, File, Form, Response, UploadFile, status
 from pydantic import Field
@@ -385,7 +385,7 @@ def _match_field_definition(label: str) -> dict[str, Any] | None:
         candidates = (key.replace("_", " "), str(definition["label"]), *definition.get("hints", ()), *definition.get("vault_keys", ()), *_FORM_FIELD_ALIASES.get(key, ()))
         for candidate in candidates:
             alias = _normalize_field_label(str(candidate))
-            if alias and (normalized == alias or (len(alias) > 4 and alias in normalized)):
+            if alias and normalized == alias:
                 return definition
     return None
 
@@ -675,8 +675,8 @@ async def extract_and_map_form(
                     source_doc_id = doc.get("id")
                     source_doc_name = doc.get("file_name") or doc.get("original_filename") or "Document Vault"
                     page_num = int(combined_ext.get("page_number") or 1)
-                    confidence = 0.94
-                    mapping_status = "VERIFIED_FROM_DOCUMENT"
+                    confidence = 1.0
+                    mapping_status = "EXACT_FIELD_MATCH_FROM_DOCUMENT"
                     break
             if matched_val is None:
                 normalized_vault = {
@@ -693,8 +693,8 @@ async def extract_and_map_form(
                         source_doc_id = doc.get("id")
                         source_doc_name = doc.get("file_name") or doc.get("original_filename") or "Document Vault"
                         page_num = int(combined_ext.get("page_number") or 1)
-                        confidence = 0.94
-                        mapping_status = "VERIFIED_FROM_DOCUMENT"
+                        confidence = 1.0
+                        mapping_status = "EXACT_FIELD_MATCH_FROM_DOCUMENT"
                         break
             if matched_val is not None:
                 break

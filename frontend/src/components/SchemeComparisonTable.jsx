@@ -134,7 +134,7 @@ export default function SchemeComparisonTable({ schemes = [], onRemove }) {
   ];
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-[#CBD5E1] bg-white shadow-sm">
+    <div className="scheme-comparison overflow-x-auto rounded-2xl border border-[#CBD5E1] bg-white shadow-sm">
       <table className="min-w-full divide-y divide-[#CBD5E1] text-left text-sm">
         <thead className="bg-[#10243A] text-[#F5F9FC]">
           <tr>
@@ -162,7 +162,7 @@ export default function SchemeComparisonTable({ schemes = [], onRemove }) {
         </thead>
         <tbody className="divide-y divide-[#CBD5E1]">
           {rows.map((row) => (
-            <tr key={row.label} className="hover:bg-[#F5F9FC]">
+            <tr key={row.label} className="group transition-colors">
               <td className="px-4 py-3 text-xs font-bold uppercase tracking-wide text-[#176B52] bg-[#E8F1FA]/40 align-top">
                 {row.label}
               </td>

@@ -1,0 +1,47 @@
+name: Daily Scheme Catalog Sync
+
+on:
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-scheme-catalog-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-catalog:
+    name: Check source and refresh changed records
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: pipeline
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      JINA_EMBEDDINGS_API_KEY: ${{ secrets.JINA_EMBEDDINGS_API_KEY }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: pipeline/package-lock.json
+
+      - name: Install pipeline dependencies
+        run: npm ci
+
+      - name: Validate required repository secrets
+        shell: bash
+        run: |
+          test -n "$DATABASE_URL" || { echo "::error::Add DATABASE_URL to GitHub Actions secrets."; exit 1; }
+          test -n "$JINA_EMBEDDINGS_API_KEY" || { echo "::error::Add JINA_EMBEDDINGS_API_KEY to GitHub Actions secrets."; exit 1; }
+
+      - name: Check Urbanmorph and sync changed schemes
+        run: npm run sync:daily

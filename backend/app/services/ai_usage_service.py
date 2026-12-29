@@ -10,9 +10,9 @@ from app.core.config import Settings
 from app.core.monitoring import (
     AI_REQUEST_FAILURES_TOTAL,
     AI_REQUESTS_TOTAL,
+    GEMINI_ESTIMATED_COST_USD,
     GEMINI_INPUT_TOKENS,
     GEMINI_OUTPUT_TOKENS,
-    GEMINI_ESTIMATED_COST_USD,
 )
 from app.repositories.base import BaseRepository
 from app.utils.time import utcnow

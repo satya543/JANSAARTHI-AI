@@ -197,7 +197,7 @@ export default function FormAssistantPage() {
                       <p className="text-sm font-semibold text-[#10243A]">{field.label}</p>
                       <p className="text-[11px] text-[#607184]">
                         Source: {field.source_document_name || 'Document Vault'} (p. {field.page_number || 1}) •{' '}
-                        {Math.round((field.confidence || 0.85) * 100)}% confidence
+                        {Math.round((field.confidence ?? 0) * 100)}% field-name match
                       </p>
                     </div>
                     <div className="sm:col-span-5">
@@ -210,7 +210,7 @@ export default function FormAssistantPage() {
                     </div>
                     <div className="sm:col-span-3 text-right">
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F4EF] px-2.5 py-1 text-[11px] font-semibold text-[#176B52]">
-                        <ShieldAlert className="h-3 w-3" /> {field.status || 'VERIFIED_FROM_DOCUMENT'}
+                        <ShieldAlert className="h-3 w-3" /> {field.status === 'EXACT_FIELD_MATCH_FROM_DOCUMENT' ? 'Exact match · review value' : (field.status || 'Review suggested value')}
                       </span>
                     </div>
                   </div>

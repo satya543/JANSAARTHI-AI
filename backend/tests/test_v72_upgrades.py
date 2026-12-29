@@ -79,11 +79,19 @@ async def test_form_assistant_extract_maps_vault_and_explains_fields(client: Asy
     assert body["form_structure"]["form_title"]
     mapped = {m["field_key"]: m for m in body["mapped_fields"]}
     assert mapped["full_name"]["value"] == "Sita Devi"
-    assert mapped["full_name"]["status"] == "VERIFIED_FROM_DOCUMENT"
+    assert mapped["full_name"]["status"] == "EXACT_FIELD_MATCH_FROM_DOCUMENT"
+    assert mapped["full_name"]["confidence"] == 1.0
     assert mapped["annual_income"]["value"] == "95000"
     assert "ఆదాయ" in mapped["annual_income"]["explanation"]
     missing_keys = {m["field_key"] for m in body["missing_fields"]}
     assert "bank_account" in missing_keys
+
+
+def test_form_field_definition_requires_an_exact_canonical_label() -> None:
+    from app.api.v1.forms import _match_field_definition
+
+    assert _match_field_definition("Applicant Name")["field_key"] == "full_name"
+    assert _match_field_definition("Applicant Name, Date of Birth") is None
 
 
 @pytest.mark.asyncio

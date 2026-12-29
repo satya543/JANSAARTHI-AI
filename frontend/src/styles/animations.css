@@ -35,23 +35,34 @@
   50% { transform: translate3d(-10px, 12px, 0) rotate(5deg); }
 }
 
-.cinema-hero {
-  isolation: isolate;
-  min-height: min(740px, calc(100svh - 4.5rem));
-  background: #14242b;
+@keyframes civic-map-drift {
+  to { transform: rotate(360deg); }
 }
 
-.assistant-art,
-.compare-art {
-  background-image: url('../assets/civic-data-visual.webp');
-  background-repeat: no-repeat;
-  background-size: cover;
-  background-position: 75% center;
-  opacity: .48;
-  filter: saturate(.9) contrast(1.05);
+.cinema-hero { isolation: isolate; }
+
+.civic-orbit {
+  background:
+    radial-gradient(circle at 56% 48%, rgba(244, 240, 232, .92) 0 2px, transparent 3px),
+    radial-gradient(ellipse at center, transparent 35%, rgba(68, 105, 160, .16) 35.2% 35.6%, transparent 36%),
+    radial-gradient(ellipse at center, transparent 56%, rgba(68, 105, 160, .14) 56.2% 56.6%, transparent 57%),
+    radial-gradient(ellipse at center, transparent 76%, rgba(68, 105, 160, .12) 76.2% 76.6%, transparent 77%);
+  mask-image: linear-gradient(115deg, transparent, #000 20% 86%, transparent);
+  transform-origin: 50% 50%;
+  animation: civic-map-drift 90s linear infinite;
 }
 
-.compare-art { opacity: .28; background-position: 80% 55%; }
+.civic-orbit::before,
+.civic-orbit::after {
+  position: absolute;
+  content: '';
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(213, 228, 250, .65), transparent);
+  transform: rotate(-24deg);
+}
+
+.civic-orbit::before { width: 112%; left: -4%; top: 40%; }
+.civic-orbit::after { width: 92%; left: 9%; top: 65%; transform: rotate(17deg); }
 
 .assistant-page, .compare-page, .history-card, .history-hero {
   animation: cinematic-arrive 720ms var(--ease-cinematic) both;
@@ -61,35 +72,53 @@
 
 .workspace-canvas {
   background:
-    radial-gradient(ellipse at 70% 4%, rgba(55, 151, 133, .16), transparent 38%),
-    linear-gradient(150deg, #0a363b 0%, #0b3e43 55%, #0a3439 100%);
+    radial-gradient(ellipse at 76% 0%, rgba(214, 224, 240, .46), transparent 36%),
+    #F4F0E8;
 }
-
-.cinema-home main > section:not(.cinema-hero):not(.cinema-cta) {
-  background-color: #0b3a3e !important;
-  border-color: rgba(207, 240, 226, .1) !important;
-}
-
-.cinema-home [class~='bg-white'] { background-color: #12464a !important; }
-.cinema-home [class~='bg-[#F5F9FC]'],
-.cinema-home [class~='bg-[#E8F1FA]'] { background-color: #0d4144 !important; }
-.cinema-home [class~='bg-[#E6F4EF]'] { background-color: rgba(182, 232, 210, .13) !important; }
-.cinema-home [class~='text-[#10243A]'],
-.cinema-home [class~='text-[#1E293B]'],
-.cinema-home [class~='text-[#222C28]'] { color: #eaf5f0 !important; }
-.cinema-home [class~='text-[#4B5E73]'],
-.cinema-home [class~='text-[#607184]'] { color: rgba(234, 245, 240, .66) !important; }
-.cinema-home [class~='text-[#245B9B]'],
-.cinema-home [class~='text-[#176B52]'] { color: #a8dfce !important; }
-.cinema-home [class*='border-[#10243A]'] { border-color: rgba(207, 240, 226, .13) !important; }
 
 .eligibility-art {
-  background-image: url('../assets/civic-data-visual.webp');
-  background-repeat: no-repeat;
-  background-size: cover;
-  background-position: 80% 57%;
-  opacity: .24;
+  background-image:
+    radial-gradient(circle at 74% 26%, rgba(209, 120, 66, .14) 0 6%, transparent 6.2%),
+    radial-gradient(ellipse at 72% 28%, transparent 0 26%, rgba(49, 89, 149, .16) 26.2% 26.5%, transparent 26.8%),
+    radial-gradient(ellipse at 72% 28%, transparent 0 44%, rgba(49, 89, 149, .12) 44.2% 44.5%, transparent 44.8%);
+  opacity: .75;
 }
+
+html[data-theme='light'] [class~='bg-[#0A363B]'],
+html[data-theme='light'] [class~='bg-[#0D4144]'],
+html[data-theme='light'] [class~='bg-[#176B52]'],
+html[data-theme='light'] [class~='bg-[#0B3A3E]'],
+html[data-theme='light'] [class~='bg-[#0D4547]'],
+html[data-theme='light'] [class~='bg-[#092F34]'],
+html[data-theme='light'] [class~='bg-[#123F43]'],
+html[data-theme='light'] [class~='bg-[#0F4548]'],
+html[data-theme='light'] [class~='bg-[#124F51]'],
+html[data-theme='light'] [class~='bg-[#153B4A]'] { background-color: #203A66 !important; }
+html[data-theme='light'] [class~='bg-emerald-100'],
+html[data-theme='light'] [class~='bg-[#E6F4EF]'],
+html[data-theme='light'] [class~='bg-[#E1EBDD]'] { background-color: #E8EDF5 !important; }
+html[data-theme='light'] [class~='text-emerald-100'],
+html[data-theme='light'] [class~='text-emerald-200'],
+html[data-theme='light'] [class~='text-[#176B52]'] { color: #315995 !important; }
+html[data-theme='light'] [class*='border-emerald-'] { border-color: rgba(49, 89, 149, .2) !important; }
+
+html[data-theme='dark'] [class~='bg-[#0A363B]'],
+html[data-theme='dark'] [class~='bg-[#0D4144]'],
+html[data-theme='dark'] [class~='bg-[#176B52]'],
+html[data-theme='dark'] [class~='bg-[#0B3A3E]'],
+html[data-theme='dark'] [class~='bg-[#0D4547]'],
+html[data-theme='dark'] [class~='bg-[#092F34]'],
+html[data-theme='dark'] [class~='bg-[#123F43]'],
+html[data-theme='dark'] [class~='bg-[#0F4548]'],
+html[data-theme='dark'] [class~='bg-[#124F51]'],
+html[data-theme='dark'] [class~='bg-[#153B4A]'] { background-color: #203A66 !important; }
+html[data-theme='dark'] [class~='bg-emerald-100'],
+html[data-theme='dark'] [class~='bg-[#E6F4EF]'],
+html[data-theme='dark'] [class~='bg-[#E1EBDD]'] { background-color: #2B3C5B !important; }
+html[data-theme='dark'] [class~='text-emerald-100'],
+html[data-theme='dark'] [class~='text-emerald-200'],
+html[data-theme='dark'] [class~='text-[#176B52]'] { color: #C2D2EE !important; }
+html[data-theme='dark'] [class*='border-emerald-'] { border-color: rgba(194, 210, 238, .18) !important; }
 
 .eligibility-form [class~='text-[#10243A]'] { color: #eaf5f0 !important; }
 .eligibility-form input[type='checkbox'] { accent-color: #bce8d5; }
@@ -106,33 +135,47 @@
 
 html[data-theme='dark'] {
   color-scheme: dark;
-  --color-bg: #081e23;
-  --color-surface: #10383d;
-  --color-surface-hover: #17474a;
-  --color-text: #e5f3ef;
-  --color-text-muted: #a2c0b7;
+  --color-bg: #111A2B;
+  --color-surface: #1A2740;
+  --color-surface-hover: #263653;
+  --color-text: #EDF1F8;
+  --color-text-muted: #A9B6C9;
 }
 
 html[data-theme='dark'] body,
 html[data-theme='dark'] .bg-\[\#F5F9FC\],
 html[data-theme='dark'] .bg-\[\#E8F1FA\] {
-  background-color: #081e23 !important;
-  color: #e5f3ef !important;
+  background-color: #111A2B !important;
+  color: #EDF1F8 !important;
 }
 
-html[data-theme='dark'] [class~='bg-white'] { background-color: #10383d !important; }
+html[data-theme='dark'] .workspace-canvas { background: #111A2B !important; }
+html[data-theme='dark'] [class~='bg-white'] { background-color: #1A2740 !important; }
 html[data-theme='dark'] [class~='bg-[#F5F9FC]'],
-html[data-theme='dark'] [class~='bg-[#E8F1FA]'] { background-color: #0c3035 !important; }
+html[data-theme='dark'] [class~='bg-[#E8F1FA]'] { background-color: #1D2A43 !important; }
 html[data-theme='dark'] [class~='bg-[#E6F4EF]'],
-html[data-theme='dark'] [class~='bg-[#E1EBDD]'] { background-color: #174b47 !important; }
+html[data-theme='dark'] [class~='bg-[#E1EBDD]'] { background-color: #263653 !important; }
 html[data-theme='dark'] [class~='text-[#10243A]'],
 html[data-theme='dark'] [class~='text-[#1E293B]'],
 html[data-theme='dark'] [class~='text-[#222C28]'] { color: #e7f4ef !important; }
 html[data-theme='dark'] [class~='text-[#607184]'],
 html[data-theme='dark'] [class~='text-[#727B73]'],
-html[data-theme='dark'] [class~='text-[#4B5E73]'] { color: #a8c7bf !important; }
+html[data-theme='dark'] [class~='text-[#4B5E73]'] { color: #A9B6C9 !important; }
 html[data-theme='dark'] [class*='border-[#10243A]'],
-html[data-theme='dark'] [class*='border-[#CBD5E1]'] { border-color: rgba(198, 232, 218, .16) !important; }
+html[data-theme='dark'] [class*='border-[#CBD5E1]'] { border-color: rgba(205, 217, 236, .16) !important; }
+
+.scheme-comparison tbody tr:hover td {
+  background-color: #EEF1F6 !important;
+  color: #19263D !important;
+}
+
+.scheme-comparison tbody tr:hover td p,
+.scheme-comparison tbody tr:hover td a { color: #19263D !important; }
+
+html[data-theme='dark'] .scheme-comparison tbody tr:hover td {
+  background-color: #DCE5F1 !important;
+  color: #19263D !important;
+}
 
 .hero-copy, .hero-visual {
   animation: cinematic-arrive 900ms var(--ease-cinematic) both;
@@ -198,7 +241,7 @@ html[data-theme='dark'] [class*='border-[#CBD5E1]'] { border-color: rgba(198, 23
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-copy, .hero-visual, .dashboard-stage > *, .dashboard-orbit {
+  .hero-copy, .hero-visual, .dashboard-stage > *, .dashboard-orbit, .civic-orbit {
     animation: none !important;
   }
   .reveal { opacity: 1; transform: none; filter: none; }

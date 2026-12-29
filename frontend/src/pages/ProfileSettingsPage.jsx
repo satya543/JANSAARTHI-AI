@@ -14,7 +14,7 @@ const profileSchema = z.object({
   phone: z.string().min(10, 'Enter valid phone number'),
   state: z.string().min(2),
   district: z.string().min(2, 'District is required'),
-  annualIncome: z.coerce.number().min(0),
+  annualIncome: z.coerce.number().int('Enter income in whole rupees').min(0).max(1000000000),
   category: z.enum(['General', 'OBC', 'SC', 'ST', 'EWS']),
   occupation: z.enum(['Farmer', 'Student', 'MSME', 'Daily Wage', 'Salaried', 'Unemployed']),
   preferredLanguage: z.enum(['en', 'hi', 'te']),
@@ -62,7 +62,7 @@ export default function ProfileSettingsPage() {
         phone: data.phone,
         state: data.state,
         district: data.district,
-        annual_income: Number(data.annualIncome),
+        annual_income: Math.trunc(Number(data.annualIncome)),
         category: data.category,
         occupation: data.occupation,
       });
@@ -133,6 +133,7 @@ export default function ProfileSettingsPage() {
             <FormField label="Annual Family Income (INR)" error={errors.annualIncome?.message}>
               <input
                 type="number"
+                step="1"
                 {...register('annualIncome')}
                 className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm focus:border-[#176B52] focus:outline-none"
               />

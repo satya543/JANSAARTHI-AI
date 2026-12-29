@@ -16,13 +16,16 @@ from ai_engine.rag import (
 
 
 def test_rag_prompt_covers_scholarship_reimbursement_and_source_gaps():
-    from jansaarthi_ai.rag import SYSTEM_PROMPT, _INTENT_SYNONYMS
+    from jansaarthi_ai.rag import _INTENT_SYNONYMS, SYSTEM_PROMPT
 
     assert "fee reimbursement" in _INTENT_SYNONYMS["scholarship"]
     assert "tuition fee" in _INTENT_SYNONYMS["scholarship"]
     assert "required documents" in SYSTEM_PROMPT.lower()
     assert "state variants" in SYSTEM_PROMPT.lower()
     assert "never fill those gaps" in SYSTEM_PROMPT.lower()
+    assert "cite the evidence for each scheme-specific claim" in SYSTEM_PROMPT.lower()
+    assert "never silently map a near-match" in SYSTEM_PROMPT.lower()
+    assert "never expose complete aadhaar or bank-account numbers" in SYSTEM_PROMPT.lower()
 
 
 def test_chunking_preserves_page_numbers(sample_scheme_pdf: Path):

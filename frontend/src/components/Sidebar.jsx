@@ -57,8 +57,8 @@ export default function Sidebar({ open, onClose }) {
   ];
 
   const navContent = (
-    <div className="flex h-full flex-col justify-between py-5 px-3.5 bg-[#0D4144] text-emerald-50 overflow-y-auto">
-      <div className="space-y-5">
+    <div className="flex h-full min-h-0 flex-col py-5 px-3.5 bg-[#182843] text-[#F5F1E9]">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pb-4">
         <div className="flex items-center justify-between px-3 lg:hidden">
           <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-100">
             {t.nav.workspace}
@@ -89,8 +89,8 @@ export default function Sidebar({ open, onClose }) {
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition-all ${
                       isActive
-                        ? 'bg-[#BCE8D5] text-[#0A363B] shadow-[0_10px_28px_-16px_rgba(0,0,0,.9)]'
-                        : 'text-emerald-50/75 hover:bg-white/10 hover:text-white'
+                      ? 'bg-[#DCE7F7] text-[#17243A] shadow-[0_10px_28px_-16px_rgba(0,0,0,.55)]'
+                      : 'text-[#E7EDF7]/75 hover:bg-white/10 hover:text-white'
                     }`
                   }
                 >
@@ -103,10 +103,10 @@ export default function Sidebar({ open, onClose }) {
         ))}
       </div>
 
-      <div className="mt-6 rounded-2xl border border-emerald-100/15 bg-[#0A363B] p-4 text-xs text-emerald-50/70">
+      <div className="mt-4 shrink-0 rounded-2xl border border-white/10 bg-[#202F49] p-4 text-xs text-[#D9E2EF]/75">
         <div className="flex items-center gap-1.5 font-semibold text-emerald-50">
-          <ShieldCheck className="h-4 w-4 text-emerald-200" />
-          <span>Official Verification</span>
+          <ShieldCheck className="h-4 w-4 text-[#D7A45B]" />
+          <span className="text-[#F4F0E8]">Official Verification</span>
         </div>
         <p className="mt-1.5 leading-relaxed">{t.nav.officialNotice}</p>
       </div>
@@ -115,14 +115,14 @@ export default function Sidebar({ open, onClose }) {
 
   return (
     <>
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-white/10 bg-[#0D4144]">
+      <aside className="sticky top-[72px] hidden h-[calc(100svh-72px)] w-64 shrink-0 border-r border-white/10 bg-[#182843] lg:block">
         {navContent}
       </aside>
 
       {open && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div className="fixed inset-0 bg-[#10243A]/40 backdrop-blur-sm" onClick={onClose} />
-          <aside className="relative z-10 w-72 max-w-[85vw] border-r border-white/10 bg-[#0D4144] shadow-2xl">
+          <aside className="relative z-10 h-full w-72 max-w-[85vw] border-r border-white/10 bg-[#182843] shadow-2xl">
             {navContent}
           </aside>
         </div>

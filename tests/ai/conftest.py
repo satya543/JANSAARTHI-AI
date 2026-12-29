@@ -83,7 +83,13 @@ class FakeGroqClient:
         self.chat = self
         self.completions = self
 
-    def create(self, model: str, messages: list[dict], temperature: float) -> SimpleNamespace:
+    def create(
+        self,
+        model: str,
+        messages: list[dict],
+        temperature: float,
+        max_tokens: int | None = None,
+    ) -> SimpleNamespace:
         self.calls.append({"model": model, "messages": messages, "temperature": temperature})
         return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=self.reply))])
 

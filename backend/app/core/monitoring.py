@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import time
 import hashlib
 import threading
-from datetime import UTC, datetime, timedelta
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
 
 from prometheus_client import Counter, Gauge, Histogram
 
@@ -184,7 +184,7 @@ async def record_authenticated_activity(db: object, user_id: str) -> None:
             },
             on_conflict="user_id",
         )
-    except Exception:
+    except Exception:  # noqa: BLE001 - monitoring cannot block application requests
         # Monitoring must never make an otherwise valid application request fail.
         # Keep the throttle timestamp so a missing migration does not turn every
         # authenticated request into a failed Supabase write attempt.
@@ -198,7 +198,7 @@ async def refresh_shared_active_user_count(db: object) -> int:
         count = await db["user_activity"].count_documents(  # type: ignore[index]
             {"last_seen_at": {"$gte": cutoff.isoformat()}}
         )
-    except Exception:
+    except Exception:  # noqa: BLE001 - fall back when shared telemetry is unavailable
         return refresh_active_user_count()
     ACTIVE_USERS.set(count)
     return count

@@ -116,30 +116,29 @@ export default function ComparePage() {
   return (
     <AppLayout>
       <div className="compare-page space-y-6">
-        <header className="relative isolate overflow-hidden rounded-[2rem] border border-emerald-100/10 bg-[#0A363B] p-7 text-white shadow-[0_28px_80px_-54px_rgba(0,0,0,.85)] sm:p-9">
-          <div className="compare-art pointer-events-none absolute inset-0 -z-10" />
-          <p className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.22em] text-emerald-200"><GitCompare className="h-4 w-4" /> Evidence led discovery</p>
-          <h1 className="mt-2 font-display text-3xl text-white sm:text-4xl">Compare government schemes</h1>
-          <p className="mt-2 max-w-2xl text-sm text-emerald-50/70">Search the live catalogue, choose two or three schemes, and review their benefits and eligibility side by side.</p>
+        <header className="relative overflow-hidden rounded-[2rem] border border-[#D9D1C3] bg-[#F8F5EE] p-6 text-[#17243A] shadow-[0_24px_65px_-48px_rgba(32,58,102,.25)] sm:p-8">
+          <p className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.22em] text-[#315995]"><GitCompare className="h-4 w-4" /> Evidence-led discovery</p>
+          <h1 className="mt-2 font-display text-3xl text-[#17243A] sm:text-4xl">Compare government schemes</h1>
+          <p className="mt-2 max-w-2xl text-sm text-[#657184]">Search the live catalogue, choose two or three schemes, and review their benefits and eligibility side by side.</p>
 
           <div className="mt-6 grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(280px,.55fr)]">
             <div>
               <label className="relative block">
                 <span className="sr-only">Search live schemes</span>
-                <Search className="absolute left-4 top-3.5 h-5 w-5 text-emerald-200/75" />
+                <Search className="absolute left-4 top-3.5 h-5 w-5 text-[#657A9D]" />
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search the live scheme catalogue…"
-                  className="w-full rounded-2xl border border-emerald-100/20 bg-[#062D32]/70 py-3.5 pl-12 pr-4 text-sm text-white placeholder:text-emerald-50/45 outline-none transition focus:border-emerald-200/70 focus:ring-4 focus:ring-emerald-200/10"
+                  className="w-full rounded-2xl border border-[#D2CCBF] bg-white py-3.5 pl-12 pr-4 text-sm text-[#17243A] placeholder:text-[#8992A0] outline-none transition focus:border-[#5277B3] focus:ring-4 focus:ring-[#5277B3]/10"
                 />
               </label>
-              <div className="mt-3 flex items-center justify-between text-[11px] text-emerald-50/60">
+              <div className="mt-3 flex items-center justify-between text-[11px] text-[#737D8C]">
                 <span>{search.trim() ? `Search results for “${search.trim()}”` : 'Browse the current catalogue'}</span>
                 <span>{searching ? 'Searching…' : `${availableSchemes.length} results`}</span>
               </div>
-              {searchError && <p className="mt-3 text-xs text-rose-200" role="alert">{searchError}</p>}
+              {searchError && <p className="mt-3 text-xs text-rose-700" role="alert">{searchError}</p>}
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {availableSchemes.map((scheme) => {
                   const id = scheme.slug || scheme.id;
@@ -151,31 +150,31 @@ export default function ComparePage() {
                       aria-pressed={active}
                       onClick={() => toggleScheme(id)}
                       disabled={!active && selectedIds.length >= 3}
-                      className={`group flex min-h-20 items-start gap-3 rounded-2xl border p-3 text-left transition duration-300 disabled:cursor-not-allowed disabled:opacity-40 ${active ? 'border-emerald-200/60 bg-emerald-100/15' : 'border-white/10 bg-white/[0.045] hover:border-emerald-100/30 hover:bg-white/[0.08]'}`}
+                      className={`group flex min-h-20 items-start gap-3 rounded-2xl border p-3 text-left transition duration-300 disabled:cursor-not-allowed disabled:opacity-40 ${active ? 'border-[#5277B3] bg-[#E8EDF5]' : 'border-[#DFD9CE] bg-white hover:border-[#8FA6C8] hover:bg-[#F0F3F8]'}`}
                     >
-                      <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${active ? 'bg-emerald-100 text-[#0A363B]' : 'bg-white/10 text-emerald-100'}`}>{active ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}</span>
+                      <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${active ? 'bg-[#203A66] text-white' : 'bg-[#EEF1F6] text-[#526684]'}`}>{active ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}</span>
                       <span className="min-w-0">
-                        <span className="block line-clamp-2 text-xs font-semibold leading-relaxed text-white">{scheme.name || scheme.code || id}</span>
-                        <span className="mt-1 block text-[10px] text-emerald-50/55">{scheme.state || scheme.level || 'Central / State'}{scheme.category ? ` · ${scheme.category}` : ''}</span>
+                        <span className="block line-clamp-2 text-xs font-semibold leading-relaxed text-[#17243A]">{scheme.name || scheme.code || id}</span>
+                        <span className="mt-1 block text-[10px] text-[#707B8B]">{scheme.state || scheme.level || 'Central / State'}{scheme.category ? ` · ${scheme.category}` : ''}</span>
                       </span>
                     </button>
                   );
                 })}
-                {!searching && availableSchemes.length === 0 && !searchError && <p className="col-span-2 rounded-2xl border border-white/10 bg-white/[0.04] p-5 text-sm text-emerald-50/65">No schemes match this search. Try a shorter name or ministry.</p>}
+                {!searching && availableSchemes.length === 0 && !searchError && <p className="col-span-2 rounded-2xl border border-[#DFD9CE] bg-white p-5 text-sm text-[#687385]">No schemes match this search. Try a shorter name or ministry.</p>}
               </div>
             </div>
 
-            <aside className="rounded-[1.5rem] border border-emerald-100/15 bg-[#062D32]/55 p-4 sm:p-5">
+            <aside className="rounded-[1.5rem] border border-[#D9D1C3] bg-[#203A66] p-4 text-white shadow-lg shadow-[#203A66]/10 sm:p-5">
               <div className="flex items-center justify-between gap-3">
-                <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-emerald-200">Comparison set</p><p className="mt-1 text-sm font-semibold text-white">{selectedIds.length} of 3 selected</p></div>
-                {selectedIds.length > 0 && <button type="button" onClick={() => setSelectedIds([])} className="text-[11px] font-semibold text-emerald-100/65 hover:text-white">Clear all</button>}
+                <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#F0BB7B]">Comparison set</p><p className="mt-1 text-sm font-semibold text-white">{selectedIds.length} of 3 selected</p></div>
+                {selectedIds.length > 0 && <button type="button" onClick={() => setSelectedIds([])} className="text-[11px] font-semibold text-[#D6DEEC] hover:text-white">Clear all</button>}
               </div>
               <div className="mt-4 space-y-2">
                 {selectedSchemes.map((scheme) => {
                   const id = scheme.slug || scheme.id;
-                  return <div key={id} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2.5"><p className="min-w-0 line-clamp-2 text-xs font-medium text-white">{scheme.name || id}</p><button type="button" onClick={() => toggleScheme(id)} aria-label={`Remove ${scheme.name || id}`} className="shrink-0 rounded-lg p-1.5 text-emerald-100/65 hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button></div>;
+                  return <div key={id} className="flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/10 px-3 py-2.5"><p className="min-w-0 line-clamp-2 text-xs font-medium text-white">{scheme.name || id}</p><button type="button" onClick={() => toggleScheme(id)} aria-label={`Remove ${scheme.name || id}`} className="shrink-0 rounded-lg p-1.5 text-[#CBD7E9] hover:bg-white/15 hover:text-white"><X className="h-4 w-4" /></button></div>;
                 })}
-                {selectedIds.length === 0 && <p className="rounded-xl border border-dashed border-white/15 p-4 text-xs leading-relaxed text-emerald-50/50">Choose schemes from the live search results. Their comparison appears below.</p>}
+                {selectedIds.length === 0 && <p className="rounded-xl border border-dashed border-white/20 p-4 text-xs leading-relaxed text-[#D6DEEC]">Choose schemes from the live search results. Their comparison appears below.</p>}
               </div>
             </aside>
           </div>
