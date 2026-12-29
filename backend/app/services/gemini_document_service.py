@@ -217,6 +217,35 @@ class GeminiDocumentService:
             raise RuntimeError("Gemini did not return a response")
         return self._response_json(response)
 
+    def _generate_form_text(self, prompt: str, raw: bytes | None = None, mime_type: str | None = None) -> str:
+        """Fallback to plain text when Gemini returns no parseable JSON for a form image."""
+        from google.genai import types
+
+        contents: list[Any] = [prompt]
+        if raw is not None and mime_type:
+            if mime_type == DOCX_MIME:
+                contents.insert(0, self._docx_text(raw))
+            else:
+                contents.insert(0, types.Part.from_bytes(data=raw, mime_type=mime_type))
+        response = self._get_client().models.generate_content(
+            model=self.settings.gemini_document_model,
+            contents=contents,
+            config={"temperature": 0.1},
+        )
+        try:
+            direct_text = getattr(response, "text", None)
+        except Exception:
+            direct_text = None
+        if isinstance(direct_text, str) and direct_text.strip():
+            return direct_text.strip()[:20000]
+        for candidate in getattr(response, "candidates", None) or []:
+            content = getattr(candidate, "content", None)
+            for part in getattr(content, "parts", None) or []:
+                part_text = getattr(part, "text", None)
+                if isinstance(part_text, str) and part_text.strip() and not getattr(part, "thought", False):
+                    return part_text.strip()[:20000]
+        raise AIServiceError("Gemini returned no readable form text.", "gemini_invalid_response", status_code=502)
+
     async def analyze_document(self, raw: bytes, filename: str, content_type: str) -> dict[str, Any]:
         prompt = f"""Analyze the attached citizen document ({filename!r}) and return JSON only.
 Extract only values visibly present in the document. Never infer, complete, or guess a personal value.
@@ -259,8 +288,18 @@ Keep the form text and field labels in their original language. If a value is pr
             prompt += "\n\nForm text supplied by the user:\n" + form_text[:20000]
         try:
             result = await asyncio.to_thread(self._generate_json, prompt, raw, content_type) if raw else await asyncio.to_thread(self._generate_json, prompt)
-        except AIServiceError:
-            raise
+        except AIServiceError as exc:
+            if exc.error_code != "gemini_invalid_response":
+                raise
+            # Keep the same image/model path, but avoid JSON-mode parsing if the
+            # provider returned an HTTP 200 response with an incompatible body.
+            text_prompt = f"""Read the attached government application form. Return plain text only, with one field per line in this format: Field label: value. Leave value empty when the form field is blank. Start with the form title and issuing authority if visible. Do not guess, infer, or include sample values as applicant data. Preserve the original script and language.\nRequested output language: {language}."""
+            try:
+                extracted_text = await asyncio.to_thread(self._generate_form_text, text_prompt, raw, content_type) if raw else await asyncio.to_thread(self._generate_form_text, text_prompt)
+                return {"form_title": "", "issuing_authority": "", "text": extracted_text}
+            except Exception as retry_exc:
+                logger.warning("Gemini plain-text form retry failed (%s)", type(retry_exc).__name__)
+                raise exc
         except Exception as exc:
             logger.warning("Gemini form analysis failed (%s)", type(exc).__name__)
             raise AIServiceError("Gemini could not analyze this form. Please retry or paste its field labels.", "gemini_form_failed", status_code=502) from exc

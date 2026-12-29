@@ -243,3 +243,18 @@ def test_gemini_response_parser_unwraps_json_encoded_as_a_string():
 
     response = type("Response", (), {"text": '"{\\"form_title\\":\\"Test Form\\",\\"fields\\":[]}"', "parsed": None, "candidates": []})()
     assert GeminiDocumentService._response_json(response) == {"form_title": "Test Form", "fields": []}
+
+
+async def test_gemini_form_retries_plain_text_when_json_response_is_unreadable(monkeypatch):
+    from app.core.exceptions import AIServiceError
+    from app.services.gemini_document_service import GeminiDocumentService
+
+    service = GeminiDocumentService(Settings(_env_file=None, gemini_api_key="test"))
+
+    def invalid_json(*_args, **_kwargs):
+        raise AIServiceError("unreadable", "gemini_invalid_response", status_code=502)
+
+    monkeypatch.setattr(service, "_generate_json", invalid_json)
+    monkeypatch.setattr(service, "_generate_form_text", lambda *_args, **_kwargs: "Applicant Name: \nAnnual Income: ")
+    result = await service.analyze_form(b"synthetic image", "image/png", "", "en")
+    assert result["text"] == "Applicant Name: \nAnnual Income: "
